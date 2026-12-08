@@ -1,0 +1,25 @@
+/* Shared-component styles added by the people phase-2 group (tokens only, no hex). */
+
+/* KeyValueTable */
+.tbl.kv th[scope='row'] { width: 40%; font-weight: 600; color: var(--text); }
+
+/* FeedList */
+.feed li { display: flex; justify-content: space-between; gap: var(--s4); padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
+.feed li:last-child { border-bottom: 0; }
+.feed .cap { white-space: nowrap; }
+
+/* SettingRow */
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+.setting-ctl { flex: none; }
+
+/* Layout helpers for the people & ops screens (detail cards, settings column, notes under a table). */
+.measure-detail { max-width: 720px; }
+.measure-settings { max-width: 820px; }
+.measure-field { max-width: 280px; }
+.after-table { margin-top: var(--s4); }
+.after-table + .after-table { margin-top: var(--s2); }
+.gap-below { margin-bottom: var(--s4); }
+.card-actions { margin-top: var(--s3); }
+.icon-list { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s3); }
+.icon-list li { display: flex; align-items: center; gap: var(--s2); }
+.help-below { margin: var(--s1) 0 var(--s3); }

@@ -1,0 +1,4210 @@
+{
+  "demo": true,
+  "note": "Sample data for the prototype — not a real user",
+  "conventions": {
+    "kg": "Dumbbell weights are per dumbbell. Bodyweight exercises use kg 0 (added weight only).",
+    "skipped_set": "A skipped set has done: false and reps: null and is left out of volume.",
+    "timezone": "Times are IST (+05:30)."
+  },
+  "demo_auth": {
+    "demo": true,
+    "note": "Fake prototype values, not secrets. Never used by a real backend.",
+    "existing_account_email": "demo@workoutiq.app",
+    "existing_account_user": "Aarav (the demo user above)",
+    "demo_password": "workoutiq-demo",
+    "demo_password_note": "Demo-only. Works only in the prototype.",
+    "verify_code": "123456",
+    "reset_link_label": "Demo link (prototype)",
+    "resend_cooldown_s": 30
+  },
+  "user": {
+    "name": "Aarav",
+    "units": "kg",
+    "experience": "intermediate",
+    "goal": "muscle_building",
+    "equipment_preset": "full_gym",
+    "equipment_ids": [
+      "barbell",
+      "dumbbells",
+      "cable",
+      "smith_machine",
+      "resistance_bands",
+      "bodyweight",
+      "kettlebells",
+      "gym_machines",
+      "bench",
+      "pull_up_bar"
+    ],
+    "diet_type": "non_vegetarian",
+    "diet_modifiers": [
+      "high_protein"
+    ],
+    "height_cm": 176,
+    "date_of_birth": "1998-08-14",
+    "sex_for_formulas": "male",
+    "sex_for_formulas_note": "Demo value for the BMR and daily calories formulas only, as if answered in onboarding (optional field). It prefills the calculators; it is never taken from anatomical_model.",
+    "activity_level": "moderate",
+    "anatomical_model": "male",
+    "days_per_week": 4,
+    "workout_minutes": 60
+  },
+  "subscription": {
+    "demo": true,
+    "plan": "premium",
+    "label": "Premium (demo)",
+    "price_id": "yearly",
+    "started_on": "2026-11-03",
+    "renews_on": "2027-11-03",
+    "note": "Demo plan. No payment was made. The prototype sidebar switches between free and premium; new users start on free."
+  },
+  "favourites": {
+    "demo": true,
+    "exercise_ids": [
+      "incline_dumbbell_press",
+      "romanian_deadlift",
+      "face_pull",
+      "hammer_curl"
+    ]
+  },
+  "settings": {
+    "demo": true,
+    "theme": "dark",
+    "language": "en",
+    "notifications": {
+      "enabled": true,
+      "reminder_time": "18:00",
+      "workout_reminders": true,
+      "scheduled_workouts": true,
+      "hydration_reminders": false,
+      "workout_completion": true,
+      "progress_reports": true,
+      "personal_records": true
+    }
+  },
+  "active_program_id": "upper_lower_4day",
+  "today": {
+    "date": "2026-12-03",
+    "day": "thu",
+    "routine_id": "ul_upper_b"
+  },
+  "home_states": {
+    "demo": true,
+    "note": "Dates for the Home states in the sidebar. Every number shown comes from history; nothing here is new training data.",
+    "planned": {
+      "date": "2026-12-03",
+      "day": "thu",
+      "routine_id": "ul_upper_b"
+    },
+    "in_progress": {
+      "date": "2026-12-03",
+      "day": "thu",
+      "routine_id": "ul_upper_b",
+      "note": "Uses the v0.3 active workout for this routine."
+    },
+    "done_today": {
+      "date": "2026-12-03",
+      "day": "thu",
+      "routine_id": "ul_upper_b",
+      "session_source_id": "w_2026_11_26",
+      "note": "Prototype shortcut: shows the 26 Nov Upper B session as if finished today, re-dated to 2026-12-03 18:30. Not added to history.",
+      "next": {
+        "date": "2026-12-04",
+        "day": "fri",
+        "routine_id": "ul_lower_b"
+      }
+    },
+    "rest_day": {
+      "date": "2026-12-02",
+      "day": "wed",
+      "note": "Wednesday has no routine in upper_lower_4day or the custom routines. History is read as of this date, so the 1 Dec session is the latest.",
+      "next": {
+        "date": "2026-12-03",
+        "day": "thu",
+        "routine_id": "ul_upper_b"
+      }
+    }
+  },
+  "progress": {
+    "demo": true,
+    "note": "Sample body, food and water data for the Progress screens. Not real measurements.",
+    "as_of": "2026-12-03T14:00:00+05:30",
+    "weight_log": [
+      {
+        "date": "2026-09-10",
+        "kg": 73.8
+      },
+      {
+        "date": "2026-09-17",
+        "kg": 74.1
+      },
+      {
+        "date": "2026-09-24",
+        "kg": 73.9
+      },
+      {
+        "date": "2026-10-01",
+        "kg": 74.3
+      },
+      {
+        "date": "2026-10-08",
+        "kg": 74.4
+      },
+      {
+        "date": "2026-10-15",
+        "kg": 74.2
+      },
+      {
+        "date": "2026-10-22",
+        "kg": 74.6
+      },
+      {
+        "date": "2026-10-29",
+        "kg": 74.8
+      },
+      {
+        "date": "2026-11-05",
+        "kg": 74.7
+      },
+      {
+        "date": "2026-11-12",
+        "kg": 75.0
+      },
+      {
+        "date": "2026-11-19",
+        "kg": 75.2
+      },
+      {
+        "date": "2026-11-26",
+        "kg": 75.1
+      },
+      {
+        "date": "2026-12-03",
+        "kg": 75.4
+      }
+    ],
+    "measurements_note": "Tape measurements in cm. Arm is relaxed, right side.",
+    "measurements": [
+      {
+        "date": "2026-09-10",
+        "chest_cm": 98.0,
+        "waist_cm": 81.0,
+        "arm_cm": 35.0,
+        "thigh_cm": 56.0,
+        "hip_cm": 95.0
+      },
+      {
+        "date": "2026-10-08",
+        "chest_cm": 98.5,
+        "waist_cm": 81.0,
+        "arm_cm": 35.3,
+        "thigh_cm": 56.3,
+        "hip_cm": 95.0
+      },
+      {
+        "date": "2026-11-05",
+        "chest_cm": 99.0,
+        "waist_cm": 81.5,
+        "arm_cm": 35.5,
+        "thigh_cm": 56.5,
+        "hip_cm": 95.5
+      },
+      {
+        "date": "2026-12-03",
+        "chest_cm": 99.5,
+        "waist_cm": 81.5,
+        "arm_cm": 35.8,
+        "thigh_cm": 57.0,
+        "hip_cm": 95.5
+      }
+    ],
+    "food_log": {
+      "date": "2026-12-03",
+      "entries": [
+        {
+          "id": "fl_1",
+          "meal": "breakfast",
+          "food_id": "egg_boiled",
+          "portion_id": "piece",
+          "quantity": 3,
+          "logged_at": "2026-12-03T08:15:00+05:30"
+        },
+        {
+          "id": "fl_2",
+          "meal": "breakfast",
+          "food_id": "bread_whole_wheat",
+          "portion_id": "slice",
+          "quantity": 2,
+          "logged_at": "2026-12-03T08:15:00+05:30"
+        },
+        {
+          "id": "fl_3",
+          "meal": "breakfast",
+          "food_id": "milk_toned",
+          "portion_id": "glass",
+          "quantity": 1,
+          "logged_at": "2026-12-03T08:16:00+05:30"
+        },
+        {
+          "id": "fl_4",
+          "meal": "breakfast",
+          "food_id": "banana",
+          "portion_id": "piece",
+          "quantity": 1,
+          "logged_at": "2026-12-03T08:16:00+05:30"
+        },
+        {
+          "id": "fl_5",
+          "meal": "lunch",
+          "food_id": "rice_white",
+          "portion_id": "katori",
+          "quantity": 1.5,
+          "logged_at": "2026-12-03T13:20:00+05:30"
+        },
+        {
+          "id": "fl_6",
+          "meal": "lunch",
+          "food_id": "dal_cooked",
+          "portion_id": "katori",
+          "quantity": 1,
+          "logged_at": "2026-12-03T13:20:00+05:30"
+        },
+        {
+          "id": "fl_7",
+          "meal": "lunch",
+          "food_id": "chicken_breast",
+          "portion_id": "g",
+          "quantity": 150,
+          "logged_at": "2026-12-03T13:21:00+05:30"
+        },
+        {
+          "id": "fl_8",
+          "meal": "lunch",
+          "food_id": "mixed_veg",
+          "portion_id": "katori",
+          "quantity": 1,
+          "logged_at": "2026-12-03T13:21:00+05:30"
+        },
+        {
+          "id": "fl_9",
+          "meal": "lunch",
+          "food_id": "curd",
+          "portion_id": "katori",
+          "quantity": 1,
+          "logged_at": "2026-12-03T13:22:00+05:30"
+        }
+      ]
+    },
+    "water_log": {
+      "date": "2026-12-03",
+      "glass_ml": 250,
+      "glasses": 5
+    }
+  },
+  "history": [
+    {
+      "id": "w_2026_10_05",
+      "routine_id": "ul_upper_a",
+      "name": "Upper A",
+      "started_at": "2026-10-05T18:30:00+05:30",
+      "duration_s": 3840,
+      "exercises": [
+        {
+          "exercise_id": "flat_bench_press",
+          "sets": [
+            {
+              "kg": 62.5,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 62.5,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 62.5,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 62.5,
+              "reps": 6,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "barbell_row",
+          "sets": [
+            {
+              "kg": 52.5,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 52.5,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 52.5,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 52.5,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "incline_dumbbell_press",
+          "sets": [
+            {
+              "kg": 18,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 18,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 18,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "lat_pulldown",
+          "sets": [
+            {
+              "kg": 40,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "lateral_raise",
+          "sets": [
+            {
+              "kg": 5,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 5,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 5,
+              "reps": 13,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "barbell_curl",
+          "sets": [
+            {
+              "kg": 22.5,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 22.5,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 22.5,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "rope_pushdown",
+          "sets": [
+            {
+              "kg": 17.5,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 17.5,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 17.5,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_10_06",
+      "routine_id": "ul_lower_a",
+      "name": "Lower A",
+      "started_at": "2026-10-06T18:40:00+05:30",
+      "duration_s": 3540,
+      "exercises": [
+        {
+          "exercise_id": "barbell_squat",
+          "sets": [
+            {
+              "kg": 82.5,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 82.5,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 82.5,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 82.5,
+              "reps": 6,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "romanian_deadlift",
+          "sets": [
+            {
+              "kg": 65,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 65,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 65,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_press",
+          "sets": [
+            {
+              "kg": 110,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 110,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 110,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_curl",
+          "sets": [
+            {
+              "kg": 32.5,
+              "reps": 13,
+              "done": true
+            },
+            {
+              "kg": 32.5,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 32.5,
+              "reps": 11,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "calf_raise",
+          "sets": [
+            {
+              "kg": 45,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_10_08",
+      "routine_id": "ul_upper_b",
+      "name": "Upper B",
+      "started_at": "2026-10-08T18:35:00+05:30",
+      "duration_s": 3600,
+      "exercises": [
+        {
+          "exercise_id": "overhead_press",
+          "sets": [
+            {
+              "kg": 37.5,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 37.5,
+              "reps": 6,
+              "done": true
+            },
+            {
+              "kg": 37.5,
+              "reps": 6,
+              "done": true
+            },
+            {
+              "kg": 37.5,
+              "reps": 5,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "pull_up",
+          "sets": [
+            {
+              "kg": 0,
+              "reps": 5,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 4,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 3,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 3,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "dumbbell_bench_press",
+          "sets": [
+            {
+              "kg": 20,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "seated_cable_row",
+          "sets": [
+            {
+              "kg": 40,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "face_pull",
+          "sets": [
+            {
+              "kg": 12.5,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 12.5,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 12.5,
+              "reps": 14,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "hammer_curl",
+          "sets": [
+            {
+              "kg": 8,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 8,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 8,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "overhead_extension",
+          "sets": [
+            {
+              "kg": 14,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 14,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 14,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_10_09",
+      "routine_id": "ul_lower_b",
+      "name": "Lower B",
+      "started_at": "2026-10-09T19:00:00+05:30",
+      "duration_s": 3540,
+      "exercises": [
+        {
+          "exercise_id": "deadlift",
+          "sets": [
+            {
+              "kg": 105,
+              "reps": 5,
+              "done": true
+            },
+            {
+              "kg": 105,
+              "reps": 5,
+              "done": true
+            },
+            {
+              "kg": 105,
+              "reps": 4,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "bulgarian_split_squat",
+          "sets": [
+            {
+              "kg": 10,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 10,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 10,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "hip_thrust",
+          "sets": [
+            {
+              "kg": 75,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 75,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 75,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_extension",
+          "sets": [
+            {
+              "kg": 30,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 30,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 30,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "seated_calf_raise",
+          "sets": [
+            {
+              "kg": 25,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 25,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 25,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 25,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "hanging_leg_raise",
+          "sets": [
+            {
+              "kg": 0,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 6,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 5,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_10_12",
+      "routine_id": "ul_upper_a",
+      "name": "Upper A",
+      "started_at": "2026-10-12T18:45:00+05:30",
+      "duration_s": 3780,
+      "exercises": [
+        {
+          "exercise_id": "flat_bench_press",
+          "sets": [
+            {
+              "kg": 62.5,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 62.5,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 62.5,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 62.5,
+              "reps": 6,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "barbell_row",
+          "sets": [
+            {
+              "kg": 52.5,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 52.5,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 52.5,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 52.5,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "incline_dumbbell_press",
+          "sets": [
+            {
+              "kg": 18,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 18,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 18,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "lat_pulldown",
+          "sets": [
+            {
+              "kg": 40,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "lateral_raise",
+          "sets": [
+            {
+              "kg": 5,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 5,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 5,
+              "reps": 13,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "barbell_curl",
+          "sets": [
+            {
+              "kg": 22.5,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 22.5,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 22.5,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "rope_pushdown",
+          "sets": [
+            {
+              "kg": 17.5,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 17.5,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 17.5,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_10_13",
+      "routine_id": "ul_lower_a",
+      "name": "Lower A",
+      "started_at": "2026-10-13T18:30:00+05:30",
+      "duration_s": 3480,
+      "exercises": [
+        {
+          "exercise_id": "barbell_squat",
+          "sets": [
+            {
+              "kg": 82.5,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 82.5,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 82.5,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 82.5,
+              "reps": 6,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "romanian_deadlift",
+          "sets": [
+            {
+              "kg": 65,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 65,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 65,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_press",
+          "sets": [
+            {
+              "kg": 110,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 110,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 110,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_curl",
+          "sets": [
+            {
+              "kg": 32.5,
+              "reps": 13,
+              "done": true
+            },
+            {
+              "kg": 32.5,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 32.5,
+              "reps": 11,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "calf_raise",
+          "sets": [
+            {
+              "kg": 45,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_10_15",
+      "routine_id": "ul_upper_b",
+      "name": "Upper B",
+      "started_at": "2026-10-15T18:40:00+05:30",
+      "duration_s": 3720,
+      "exercises": [
+        {
+          "exercise_id": "overhead_press",
+          "sets": [
+            {
+              "kg": 37.5,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 37.5,
+              "reps": 6,
+              "done": true
+            },
+            {
+              "kg": 37.5,
+              "reps": 6,
+              "done": true
+            },
+            {
+              "kg": 37.5,
+              "reps": 5,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "pull_up",
+          "sets": [
+            {
+              "kg": 0,
+              "reps": 5,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 4,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 3,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 3,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "dumbbell_bench_press",
+          "sets": [
+            {
+              "kg": 20,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "seated_cable_row",
+          "sets": [
+            {
+              "kg": 40,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "face_pull",
+          "sets": [
+            {
+              "kg": 12.5,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 12.5,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 12.5,
+              "reps": 14,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "hammer_curl",
+          "sets": [
+            {
+              "kg": 8,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 8,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 8,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "overhead_extension",
+          "sets": [
+            {
+              "kg": 14,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 14,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 14,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_10_19",
+      "routine_id": "ul_upper_a",
+      "name": "Upper A",
+      "started_at": "2026-10-19T18:35:00+05:30",
+      "duration_s": 3780,
+      "exercises": [
+        {
+          "exercise_id": "flat_bench_press",
+          "sets": [
+            {
+              "kg": 65,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 65,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 65,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 65,
+              "reps": 6,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "barbell_row",
+          "sets": [
+            {
+              "kg": 55,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 55,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 55,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 55,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "incline_dumbbell_press",
+          "sets": [
+            {
+              "kg": 20,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "lat_pulldown",
+          "sets": [
+            {
+              "kg": 45,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "lateral_raise",
+          "sets": [
+            {
+              "kg": 6,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 6,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 6,
+              "reps": 13,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "barbell_curl",
+          "sets": [
+            {
+              "kg": 25,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 25,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 25,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "rope_pushdown",
+          "sets": [
+            {
+              "kg": 20,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_10_20",
+      "routine_id": "ul_lower_a",
+      "name": "Lower A",
+      "started_at": "2026-10-20T19:00:00+05:30",
+      "duration_s": 3480,
+      "exercises": [
+        {
+          "exercise_id": "barbell_squat",
+          "sets": [
+            {
+              "kg": 85,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 85,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 85,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 85,
+              "reps": 6,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "romanian_deadlift",
+          "sets": [
+            {
+              "kg": 70,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 70,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 70,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_press",
+          "sets": [
+            {
+              "kg": 120,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 120,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 120,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_curl",
+          "sets": [
+            {
+              "kg": 35,
+              "reps": 13,
+              "done": true
+            },
+            {
+              "kg": 35,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 35,
+              "reps": 11,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "calf_raise",
+          "sets": [
+            {
+              "kg": 50,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 50,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 50,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 50,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_10_22",
+      "routine_id": "ul_upper_b",
+      "name": "Upper B",
+      "started_at": "2026-10-22T18:45:00+05:30",
+      "duration_s": 3720,
+      "exercises": [
+        {
+          "exercise_id": "overhead_press",
+          "sets": [
+            {
+              "kg": 40,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 6,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 6,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 5,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "pull_up",
+          "sets": [
+            {
+              "kg": 0,
+              "reps": 6,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 5,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 4,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 3,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "dumbbell_bench_press",
+          "sets": [
+            {
+              "kg": 22,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 22,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 22,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "seated_cable_row",
+          "sets": [
+            {
+              "kg": 45,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "face_pull",
+          "sets": [
+            {
+              "kg": 15,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 15,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 15,
+              "reps": 14,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "hammer_curl",
+          "sets": [
+            {
+              "kg": 10,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 10,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 10,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "overhead_extension",
+          "sets": [
+            {
+              "kg": 16,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 16,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 16,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_10_23",
+      "routine_id": "ul_lower_b",
+      "name": "Lower B",
+      "started_at": "2026-10-23T18:30:00+05:30",
+      "duration_s": 3480,
+      "exercises": [
+        {
+          "exercise_id": "deadlift",
+          "sets": [
+            {
+              "kg": 110,
+              "reps": 5,
+              "done": true
+            },
+            {
+              "kg": 110,
+              "reps": 5,
+              "done": true
+            },
+            {
+              "kg": 110,
+              "reps": 4,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "bulgarian_split_squat",
+          "sets": [
+            {
+              "kg": 12,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 12,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 12,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "hip_thrust",
+          "sets": [
+            {
+              "kg": 80,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 80,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 80,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_extension",
+          "sets": [
+            {
+              "kg": 35,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 35,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 35,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "seated_calf_raise",
+          "sets": [
+            {
+              "kg": 30,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 30,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 30,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 30,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "hanging_leg_raise",
+          "sets": [
+            {
+              "kg": 0,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 6,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_10_26",
+      "routine_id": "ul_upper_a",
+      "name": "Upper A",
+      "started_at": "2026-10-26T18:40:00+05:30",
+      "duration_s": 3720,
+      "exercises": [
+        {
+          "exercise_id": "flat_bench_press",
+          "sets": [
+            {
+              "kg": 65,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 65,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 65,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 65,
+              "reps": 6,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "barbell_row",
+          "sets": [
+            {
+              "kg": 55,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 55,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 55,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 55,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "incline_dumbbell_press",
+          "sets": [
+            {
+              "kg": 20,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "lat_pulldown",
+          "sets": [
+            {
+              "kg": 45,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "lateral_raise",
+          "sets": [
+            {
+              "kg": 6,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 6,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 6,
+              "reps": 13,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "barbell_curl",
+          "sets": [
+            {
+              "kg": 25,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 25,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 25,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "rope_pushdown",
+          "sets": [
+            {
+              "kg": 20,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_10_27",
+      "routine_id": "ul_lower_a",
+      "name": "Lower A",
+      "started_at": "2026-10-27T18:35:00+05:30",
+      "duration_s": 3600,
+      "exercises": [
+        {
+          "exercise_id": "barbell_squat",
+          "sets": [
+            {
+              "kg": 85,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 85,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 85,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 85,
+              "reps": 6,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "romanian_deadlift",
+          "sets": [
+            {
+              "kg": 70,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 70,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 70,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_press",
+          "sets": [
+            {
+              "kg": 120,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 120,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 120,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_curl",
+          "sets": [
+            {
+              "kg": 35,
+              "reps": 13,
+              "done": true
+            },
+            {
+              "kg": 35,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 35,
+              "reps": 11,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "calf_raise",
+          "sets": [
+            {
+              "kg": 50,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 50,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 50,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 50,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_10_30",
+      "routine_id": "ul_lower_b",
+      "name": "Lower B",
+      "started_at": "2026-10-30T19:00:00+05:30",
+      "duration_s": 3480,
+      "exercises": [
+        {
+          "exercise_id": "deadlift",
+          "sets": [
+            {
+              "kg": 110,
+              "reps": 5,
+              "done": true
+            },
+            {
+              "kg": 110,
+              "reps": 5,
+              "done": true
+            },
+            {
+              "kg": 110,
+              "reps": 4,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "bulgarian_split_squat",
+          "sets": [
+            {
+              "kg": 12,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 12,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 12,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "hip_thrust",
+          "sets": [
+            {
+              "kg": 80,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 80,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 80,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_extension",
+          "sets": [
+            {
+              "kg": 35,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 35,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 35,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "seated_calf_raise",
+          "sets": [
+            {
+              "kg": 30,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 30,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 30,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 30,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "hanging_leg_raise",
+          "sets": [
+            {
+              "kg": 0,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 6,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_11_02",
+      "routine_id": "ul_upper_a",
+      "name": "Upper A",
+      "started_at": "2026-11-02T18:45:00+05:30",
+      "duration_s": 3720,
+      "exercises": [
+        {
+          "exercise_id": "flat_bench_press",
+          "sets": [
+            {
+              "kg": 67.5,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 67.5,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 67.5,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 67.5,
+              "reps": 6,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "barbell_row",
+          "sets": [
+            {
+              "kg": 57.5,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 57.5,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 57.5,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 57.5,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "incline_dumbbell_press",
+          "sets": [
+            {
+              "kg": 22,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 22,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 22,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "lat_pulldown",
+          "sets": [
+            {
+              "kg": 50,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 50,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 50,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "lateral_raise",
+          "sets": [
+            {
+              "kg": 7,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 7,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 7,
+              "reps": 13,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "barbell_curl",
+          "sets": [
+            {
+              "kg": 27.5,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 27.5,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 27.5,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "rope_pushdown",
+          "sets": [
+            {
+              "kg": 22.5,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 22.5,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 22.5,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_11_03",
+      "routine_id": "ul_lower_a",
+      "name": "Lower A",
+      "started_at": "2026-11-03T18:30:00+05:30",
+      "duration_s": 3600,
+      "exercises": [
+        {
+          "exercise_id": "barbell_squat",
+          "sets": [
+            {
+              "kg": 87.5,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 87.5,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 87.5,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 87.5,
+              "reps": 6,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "romanian_deadlift",
+          "sets": [
+            {
+              "kg": 75,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 75,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 75,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_press",
+          "sets": [
+            {
+              "kg": 130,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 130,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 130,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_curl",
+          "sets": [
+            {
+              "kg": 37.5,
+              "reps": 13,
+              "done": true
+            },
+            {
+              "kg": 37.5,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 37.5,
+              "reps": 11,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "calf_raise",
+          "sets": [
+            {
+              "kg": 55,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 55,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 55,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 55,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_11_05",
+      "routine_id": "ul_upper_b",
+      "name": "Upper B",
+      "started_at": "2026-11-05T18:40:00+05:30",
+      "duration_s": 3660,
+      "exercises": [
+        {
+          "exercise_id": "overhead_press",
+          "sets": [
+            {
+              "kg": 42.5,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 42.5,
+              "reps": 6,
+              "done": true
+            },
+            {
+              "kg": 42.5,
+              "reps": 6,
+              "done": true
+            },
+            {
+              "kg": 42.5,
+              "reps": 5,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "pull_up",
+          "sets": [
+            {
+              "kg": 0,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 6,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 5,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 4,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "dumbbell_bench_press",
+          "sets": [
+            {
+              "kg": 24,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 24,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 24,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "seated_cable_row",
+          "sets": [
+            {
+              "kg": 50,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 50,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 50,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "face_pull",
+          "sets": [
+            {
+              "kg": 17.5,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 17.5,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 17.5,
+              "reps": 14,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "hammer_curl",
+          "sets": [
+            {
+              "kg": 12,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 12,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 12,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "overhead_extension",
+          "sets": [
+            {
+              "kg": 18,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 18,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 18,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_11_06",
+      "routine_id": "ul_lower_b",
+      "name": "Lower B",
+      "started_at": "2026-11-06T18:35:00+05:30",
+      "duration_s": 3420,
+      "exercises": [
+        {
+          "exercise_id": "deadlift",
+          "sets": [
+            {
+              "kg": 115,
+              "reps": 5,
+              "done": true
+            },
+            {
+              "kg": 115,
+              "reps": 5,
+              "done": true
+            },
+            {
+              "kg": 115,
+              "reps": 4,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "bulgarian_split_squat",
+          "sets": [
+            {
+              "kg": 14,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 14,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 14,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "hip_thrust",
+          "sets": [
+            {
+              "kg": 85,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 85,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 85,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_extension",
+          "sets": [
+            {
+              "kg": 40,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "seated_calf_raise",
+          "sets": [
+            {
+              "kg": 35,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 35,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 35,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 35,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "hanging_leg_raise",
+          "sets": [
+            {
+              "kg": 0,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 7,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_11_10",
+      "routine_id": "ul_lower_a",
+      "name": "Lower A",
+      "started_at": "2026-11-10T19:00:00+05:30",
+      "duration_s": 3600,
+      "exercises": [
+        {
+          "exercise_id": "barbell_squat",
+          "sets": [
+            {
+              "kg": 87.5,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 87.5,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 87.5,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 87.5,
+              "reps": 6,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "romanian_deadlift",
+          "sets": [
+            {
+              "kg": 75,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 75,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 75,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_press",
+          "sets": [
+            {
+              "kg": 130,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 130,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 130,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_curl",
+          "sets": [
+            {
+              "kg": 37.5,
+              "reps": 13,
+              "done": true
+            },
+            {
+              "kg": 37.5,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 37.5,
+              "reps": 11,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "calf_raise",
+          "sets": [
+            {
+              "kg": 55,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 55,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 55,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 55,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_11_12",
+      "routine_id": "ul_upper_b",
+      "name": "Upper B",
+      "started_at": "2026-11-12T18:35:00+05:30",
+      "duration_s": 3720,
+      "exercises": [
+        {
+          "exercise_id": "overhead_press",
+          "sets": [
+            {
+              "kg": 45,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 6,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 6,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 5,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "pull_up",
+          "sets": [
+            {
+              "kg": 0,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 6,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 5,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "dumbbell_bench_press",
+          "sets": [
+            {
+              "kg": 26,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 26,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 26,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "seated_cable_row",
+          "sets": [
+            {
+              "kg": 55,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 55,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 55,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "face_pull",
+          "sets": [
+            {
+              "kg": 20,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 14,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "hammer_curl",
+          "sets": [
+            {
+              "kg": 14,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 14,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 14,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "overhead_extension",
+          "sets": [
+            {
+              "kg": 20,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 20,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_11_16",
+      "routine_id": "ul_upper_a",
+      "name": "Upper A",
+      "started_at": "2026-11-16T18:40:00+05:30",
+      "duration_s": 3840,
+      "exercises": [
+        {
+          "exercise_id": "flat_bench_press",
+          "sets": [
+            {
+              "kg": 70,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 70,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 70,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 70,
+              "reps": 6,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "barbell_row",
+          "sets": [
+            {
+              "kg": 60,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 60,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 60,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 60,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "incline_dumbbell_press",
+          "sets": [
+            {
+              "kg": 24,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 24,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 24,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "lat_pulldown",
+          "sets": [
+            {
+              "kg": 55,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 55,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 55,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "lateral_raise",
+          "sets": [
+            {
+              "kg": 8,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 8,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 8,
+              "reps": 13,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "barbell_curl",
+          "sets": [
+            {
+              "kg": 30,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 30,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 30,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "rope_pushdown",
+          "sets": [
+            {
+              "kg": 25,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 25,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 25,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_11_17",
+      "routine_id": "ul_lower_a",
+      "name": "Lower A",
+      "started_at": "2026-11-17T18:30:00+05:30",
+      "duration_s": 3600,
+      "exercises": [
+        {
+          "exercise_id": "barbell_squat",
+          "sets": [
+            {
+              "kg": 90,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 90,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 90,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 90,
+              "reps": 6,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "romanian_deadlift",
+          "sets": [
+            {
+              "kg": 80,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 80,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 80,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_press",
+          "sets": [
+            {
+              "kg": 140,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 140,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 140,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_curl",
+          "sets": [
+            {
+              "kg": 40,
+              "reps": 13,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 11,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "calf_raise",
+          "sets": [
+            {
+              "kg": 60,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 60,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 60,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 60,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_11_19",
+      "routine_id": "ul_upper_b",
+      "name": "Upper B",
+      "started_at": "2026-11-19T18:45:00+05:30",
+      "duration_s": 3660,
+      "exercises": [
+        {
+          "exercise_id": "overhead_press",
+          "sets": [
+            {
+              "kg": 45,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 6,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 6,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "pull_up",
+          "sets": [
+            {
+              "kg": 0,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 6,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "dumbbell_bench_press",
+          "sets": [
+            {
+              "kg": 28,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 28,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 28,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "seated_cable_row",
+          "sets": [
+            {
+              "kg": 57.5,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 57.5,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 57.5,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "face_pull",
+          "sets": [
+            {
+              "kg": 22.5,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 22.5,
+              "reps": 13,
+              "done": true
+            },
+            {
+              "kg": 22.5,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "hammer_curl",
+          "sets": [
+            {
+              "kg": 14,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 14,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 14,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "overhead_extension",
+          "sets": [
+            {
+              "kg": 22,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 22,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 22,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_11_23",
+      "routine_id": "ul_upper_a",
+      "name": "Upper A",
+      "started_at": "2026-11-23T18:40:00+05:30",
+      "duration_s": 3900,
+      "exercises": [
+        {
+          "exercise_id": "flat_bench_press",
+          "sets": [
+            {
+              "kg": 72.5,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 72.5,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 72.5,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 70,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "barbell_row",
+          "sets": [
+            {
+              "kg": 62.5,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 62.5,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 62.5,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 62.5,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "incline_dumbbell_press",
+          "sets": [
+            {
+              "kg": 26,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 26,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 26,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "lat_pulldown",
+          "sets": [
+            {
+              "kg": 57.5,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 57.5,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 57.5,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "lateral_raise",
+          "sets": [
+            {
+              "kg": 8,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 8,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 8,
+              "reps": 14,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "barbell_curl",
+          "sets": [
+            {
+              "kg": 30,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 30,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 30,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "rope_pushdown",
+          "sets": [
+            {
+              "kg": 27.5,
+              "reps": 13,
+              "done": true
+            },
+            {
+              "kg": 27.5,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 27.5,
+              "reps": 11,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_11_26",
+      "routine_id": "ul_upper_b",
+      "name": "Upper B",
+      "started_at": "2026-11-26T18:30:00+05:30",
+      "duration_s": 3780,
+      "exercises": [
+        {
+          "exercise_id": "overhead_press",
+          "sets": [
+            {
+              "kg": 47.5,
+              "reps": 6,
+              "done": true
+            },
+            {
+              "kg": 47.5,
+              "reps": 6,
+              "done": true
+            },
+            {
+              "kg": 47.5,
+              "reps": 5,
+              "done": true
+            },
+            {
+              "kg": 47.5,
+              "reps": 5,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "pull_up",
+          "sets": [
+            {
+              "kg": 0,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 6,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "dumbbell_bench_press",
+          "sets": [
+            {
+              "kg": 28,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 28,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 28,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "seated_cable_row",
+          "sets": [
+            {
+              "kg": 60,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 60,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 60,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "face_pull",
+          "sets": [
+            {
+              "kg": 22.5,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 22.5,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 22.5,
+              "reps": 14,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "hammer_curl",
+          "sets": [
+            {
+              "kg": 16,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 16,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 16,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "overhead_extension",
+          "sets": [
+            {
+              "kg": 22,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 22,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 22,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_11_27",
+      "routine_id": "ul_lower_b",
+      "name": "Lower B",
+      "started_at": "2026-11-27T19:00:00+05:30",
+      "duration_s": 3540,
+      "exercises": [
+        {
+          "exercise_id": "deadlift",
+          "sets": [
+            {
+              "kg": 120,
+              "reps": 5,
+              "done": true
+            },
+            {
+              "kg": 120,
+              "reps": 5,
+              "done": true
+            },
+            {
+              "kg": 120,
+              "reps": 4,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "bulgarian_split_squat",
+          "sets": [
+            {
+              "kg": 16,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 16,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 16,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "hip_thrust",
+          "sets": [
+            {
+              "kg": 90,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 90,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 90,
+              "reps": 9,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_extension",
+          "sets": [
+            {
+              "kg": 45,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 45,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "seated_calf_raise",
+          "sets": [
+            {
+              "kg": 40,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 14,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "hanging_leg_raise",
+          "sets": [
+            {
+              "kg": 0,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 0,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": null
+    },
+    {
+      "id": "w_2026_12_01",
+      "routine_id": "ul_lower_a",
+      "name": "Lower A",
+      "started_at": "2026-12-01T19:20:00+05:30",
+      "duration_s": 2460,
+      "exercises": [
+        {
+          "exercise_id": "barbell_squat",
+          "sets": [
+            {
+              "kg": 92.5,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 92.5,
+              "reps": 7,
+              "done": true
+            },
+            {
+              "kg": 92.5,
+              "reps": 6,
+              "done": true
+            },
+            {
+              "kg": 92.5,
+              "reps": null,
+              "done": false
+            }
+          ]
+        },
+        {
+          "exercise_id": "romanian_deadlift",
+          "sets": [
+            {
+              "kg": 85,
+              "reps": 9,
+              "done": true
+            },
+            {
+              "kg": 85,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 85,
+              "reps": 8,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_press",
+          "sets": [
+            {
+              "kg": 150,
+              "reps": 11,
+              "done": true
+            },
+            {
+              "kg": 150,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 150,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "exercise_id": "leg_curl",
+          "sets": [
+            {
+              "kg": 42.5,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 42.5,
+              "reps": 11,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "notes": "Short on time. Skipped the last squat set, cut leg curls to 2 sets and left out calf raises."
+    }
+  ],
+  "custom_routines": [
+    {
+      "id": "custom_my_arm_day",
+      "name": "My arm day",
+      "focus": "Arms",
+      "created_at": "2026-11-28T10:15:00+05:30",
+      "estimated_minutes": 30,
+      "scheduled_day": "sat",
+      "exercises": [
+        {
+          "exercise_id": "preacher_curl",
+          "sets": 3,
+          "reps": "8–12",
+          "rest_s": 60,
+          "notes": null,
+          "kg": 25
+        },
+        {
+          "exercise_id": "rope_pushdown",
+          "sets": 3,
+          "reps": "10–15",
+          "rest_s": 60,
+          "notes": null,
+          "kg": 27.5
+        },
+        {
+          "exercise_id": "incline_dumbbell_curl",
+          "sets": 3,
+          "reps": "8–12",
+          "rest_s": 60,
+          "notes": null,
+          "kg": 10
+        },
+        {
+          "exercise_id": "skull_crusher",
+          "sets": 3,
+          "reps": "8–12",
+          "rest_s": 75,
+          "notes": null,
+          "kg": 25
+        },
+        {
+          "exercise_id": "hammer_curl",
+          "sets": 3,
+          "reps": "8–12",
+          "rest_s": 60,
+          "notes": null,
+          "kg": 16
+        },
+        {
+          "exercise_id": "reverse_wrist_curl",
+          "sets": 2,
+          "reps": "12–20",
+          "rest_s": 45,
+          "notes": null,
+          "kg": 6
+        }
+      ]
+    }
+  ]
+}

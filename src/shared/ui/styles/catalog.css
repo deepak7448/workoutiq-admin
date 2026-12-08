@@ -1,0 +1,34 @@
+/* Shared-component styles added by the catalog phase-2 group (tokens only, no hex). */
+
+/* ListField (exercise steps, mistakes, safety notes) */
+.listed { display: flex; flex-direction: column; gap: var(--s2); }
+.listed .li { display: flex; align-items: flex-start; gap: var(--s2); }
+.listed .li .n { min-width: 24px; padding-top: 10px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.listed .li .in { flex: 1; }
+.listed-add { margin-top: var(--s2); }
+.ro-list.ro-num, .ro-list.ro-bul { list-style: decimal; padding-left: var(--s5); display: flex; flex-direction: column; flex-wrap: nowrap; gap: var(--s1); white-space: normal; }
+.ro-list.ro-bul { list-style: disc; }
+
+/* three short fields in one row (sets, reps, rest) */
+.form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); }
+@media (max-width: 760px) { .form-grid-3 { grid-template-columns: minmax(0, 1fr); } }
+
+/* a table split into groups (muscles by group): the group row */
+.tbl tr.grp th { background: color-mix(in srgb, var(--card-2) 45%, var(--card)); font-size: var(--fs-cap); color: var(--text-2); }
+
+/* the role swatch inside a chip (mapping editor) */
+.pchip .legend { margin: 0; }
+
+/* media versions list */
+.ver-list { display: flex; flex-direction: column; gap: var(--s2); }
+.ver-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.sticky-top { position: sticky; top: 0; }
+.form-grid > .full { grid-column: 1 / -1; }
+
+/* mapping role card (Primary / Secondary): title, help line, chips and the Add row evenly spaced */
+.role-card { display: flex; flex-direction: column; gap: var(--s3); }
+.role-card > .card-title { margin-bottom: 0; }
+.role-card > .help { margin-top: calc(-1 * var(--s2)); }
+/* a pick list + Add button row: the select takes the card's width, the button sits at its end */
+.toolbar.pick-row { flex-wrap: nowrap; margin-bottom: 0; }
+.pick-row > .fld { flex: 1; }

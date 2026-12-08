@@ -1,0 +1,210 @@
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { t } from '@/shared/copy';
+import { Providers } from '@/shared/layout/Providers';
+import { setMode } from '@/shared/lib/api/connection';
+import { useToast } from '@/shared/store/toast';
+import { Button } from '@/shared/ui/Button';
+import { DataTable, type Column } from '@/shared/ui/DataTable';
+import { Dialog } from '@/shared/ui/Dialog';
+import { SelectField, TextField } from '@/shared/ui/Field';
+import { FilterChips } from '@/shared/ui/FilterChips';
+import { Tabs } from '@/shared/ui/Tabs';
+
+const wrap = (ui: React.ReactNode) => render(<Providers><div data-app-root>{ui}</div></Providers>);
+
+describe('fields', () => {
+  it('error: aria-invalid + aria-describedby pointing at help and error, visible required mark', () => {
+    wrap(<TextField label="Name" required help="Shown in the app" error="Enter a name." />);
+    const input = screen.getByLabelText(/Name/);
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAccessibleDescription('Shown in the app Enter a name.');
+    expect(screen.getByText('Enter a name.').closest('.field-err')).not.toBeNull();
+  });
+  it('select has an empty choice by default and none with placeholder=null', () => {
+    const { rerender } = wrap(<SelectField label="Level" options={[{ value: 'a', label: 'A' }]} />);
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+    rerender(<Providers><div data-app-root><SelectField label="Level" placeholder={null} options={[{ value: 'a', label: 'A' }]} /></div></Providers>);
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+  });
+});
+
+describe('buttons', () => {
+  it('offline turns the primary action secondary and points it at the offline banner', () => {
+    setMode('offline');
+    wrap(<Button variant="primary">Save</Button>);
+    const b = screen.getByRole('button', { name: 'Save' });
+    expect(b).toHaveClass('btn-secondary');
+    expect(b).toHaveAttribute('aria-describedby', 'offbar-msg');
+  });
+  it('aria-disabled ignores clicks but stays focusable', async () => {
+    const fn = vi.fn();
+    wrap(<Button aria-disabled onClick={fn}>Go</Button>);
+    await userEvent.click(screen.getByRole('button', { name: 'Go' }));
+    expect(fn).not.toHaveBeenCalled();
+  });
+});
+
+function DialogHarness() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>Open</button>
+      <Dialog open={open} title="Delete exercise?" description="This can't be undone." onClose={() => setOpen(false)} actions={<><button type="button" onClick={() => setOpen(false)}>Cancel</button><button type="button">Delete</button></>}>
+        <label>Type the name <input /></label>
+      </Dialog>
+    </>
+  );
+}
+
+describe('dialog', () => {
+  it('labelled + described, focus moves in, Tab is trapped, Escape closes, focus returns to the opener', async () => {
+    const user = userEvent.setup();
+    wrap(<DialogHarness />);
+    const opener = screen.getByRole('button', { name: 'Open' });
+    await user.click(opener);
+    const dlg = screen.getByRole('dialog', { name: 'Delete exercise?' });
+    expect(dlg).toHaveAttribute('aria-modal', 'true');
+    // described by its intro sentence only, never the whole body (the field's label isn't read twice)
+    expect(dlg).toHaveAccessibleDescription("This can't be undone.");
+    expect(screen.getByLabelText('Type the name')).toHaveFocus();
+    expect(document.querySelector('[data-app-root]')).toHaveAttribute('inert');
+    await user.tab();
+    await user.tab();
+    expect(within(dlg).getByRole('button', { name: 'Delete' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByLabelText('Type the name')).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await act(() => new Promise((r) => requestAnimationFrame(() => r(null))));
+    expect(opener).toHaveFocus();
+  });
+});
+
+function ToastHarness({ onUndo }: { onUndo?: () => void }) {
+  const toast = useToast();
+  return (
+    <>
+      <button type="button" onClick={() => toast.show('Saved', 'success')}>ok</button>
+      <button type="button" onClick={() => toast.show("Couldn't save. You're offline.", 'error', { key: 'e' })}>err</button>
+      <button type="button" onClick={() => toast.show('Moved to draft', 'success', { action: { label: t('toast.undo'), fn: onUndo ?? (() => undefined) } })}>undo</button>
+    </>
+  );
+}
+
+describe('toasts', () => {
+  it('error is an alert, others are status; typed prefix; close button; no Retry', async () => {
+    const user = userEvent.setup();
+    wrap(<ToastHarness />);
+    await user.click(screen.getByRole('button', { name: 'ok' }));
+    await user.click(screen.getByRole('button', { name: 'err' }));
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent(`${t('toast.type_error')}: Couldn't save`);
+    expect(screen.getAllByRole('status').some((s) => s.textContent?.includes('Saved'))).toBe(true);
+    expect(screen.getAllByRole('button', { name: t('toast.dismiss') })).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
+  });
+  it('at most 3, newest on top; same key replaces', async () => {
+    const user = userEvent.setup();
+    wrap(<ToastHarness />);
+    for (let i = 0; i < 4; i++) await user.click(screen.getByRole('button', { name: 'ok' }));
+    await user.click(screen.getByRole('button', { name: 'err' }));
+    await user.click(screen.getByRole('button', { name: 'err' }));
+    const toasts = document.querySelectorAll('.toast');
+    expect(toasts).toHaveLength(3);
+    expect(toasts[0]).toHaveAttribute('data-type', 'error');
+    expect(document.querySelectorAll('.toast[data-type="error"]')).toHaveLength(1);
+  });
+  it('success hides after 8 s; error stays', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    wrap(<ToastHarness />);
+    act(() => { screen.getByRole('button', { name: 'ok' }).click(); screen.getByRole('button', { name: 'err' }).click(); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(8100); });
+    expect(document.querySelectorAll('.toast')).toHaveLength(1);
+    expect(document.querySelector('.toast')).toHaveAttribute('data-type', 'error');
+  });
+  it('Undo runs its action and closes the toast', async () => {
+    const user = userEvent.setup();
+    const undo = vi.fn();
+    wrap(<ToastHarness onUndo={undo} />);
+    await user.click(screen.getByRole('button', { name: 'undo' }));
+    await user.click(screen.getByRole('button', { name: t('toast.undo') }));
+    expect(undo).toHaveBeenCalledOnce();
+    expect(document.querySelectorAll('.toast')).toHaveLength(0);
+  });
+});
+
+interface Row { id: string; name: string; sets: number }
+const ROWS: Row[] = Array.from({ length: 30 }, (_, i) => ({ id: `r${i}`, name: `Exercise ${String(i).padStart(2, '0')}`, sets: (i * 7) % 5 }));
+const COLS: Column<Row>[] = [
+  { id: 'name', header: 'Name', cell: (r) => r.name, sortValue: (r) => r.name, rowHeader: true },
+  { id: 'sets', header: 'Sets', cell: (r) => r.sets, sortValue: (r) => r.sets, num: true },
+];
+
+describe('data table', () => {
+  it('sorts with aria-sort and paginates', async () => {
+    const user = userEvent.setup();
+    wrap(<DataTable label="Exercises" rows={ROWS} columns={COLS} rowKey={(r) => r.id} pageSize={10} />);
+    const th = screen.getByRole('columnheader', { name: /Name/ });
+    expect(th).toHaveAttribute('aria-sort', 'none');
+    await user.click(within(th).getByRole('button'));
+    expect(th).toHaveAttribute('aria-sort', 'ascending');
+    await user.click(within(th).getByRole('button'));
+    expect(th).toHaveAttribute('aria-sort', 'descending');
+    expect(screen.getAllByRole('rowheader')[0]).toHaveTextContent('Exercise 29');
+    expect(screen.getAllByRole('rowheader')).toHaveLength(10);
+    await user.click(screen.getByRole('button', { name: t('pagination.next') }));
+    expect(screen.getAllByRole('rowheader')[0]).toHaveTextContent('Exercise 19');
+    expect(screen.getByText(t('pagination.range', { start: 11, end: 20, total: 30 }))).toBeInTheDocument();
+  });
+  it('empty and loading states', () => {
+    const { rerender } = wrap(<DataTable label="Exercises" rows={[]} columns={COLS} rowKey={(r) => r.id} empty={<p>No exercises yet</p>} />);
+    expect(screen.getByText('No exercises yet')).toBeInTheDocument();
+    rerender(<Providers><div data-app-root><DataTable label="Exercises" rows={[]} columns={COLS} rowKey={(r) => r.id} loading /></div></Providers>);
+    expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
+  });
+});
+
+describe('chips and tabs', () => {
+  it('filter chips are toggle buttons', async () => {
+    const user = userEvent.setup();
+    const on = vi.fn();
+    wrap(<FilterChips label="Status" value={['draft']} onChange={on} options={[{ value: 'draft', label: 'Draft' }, { value: 'pub', label: 'Published' }]} />);
+    expect(screen.getByRole('button', { name: 'Draft' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'Published' }));
+    expect(on).toHaveBeenCalledWith(['pub']);
+  });
+  it('tabs move with arrow keys', async () => {
+    const user = userEvent.setup();
+    function H() { const [v, setV] = useState('a'); return <Tabs label="Views" idPrefix="t" value={v} onChange={setV} tabs={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]} />; }
+    wrap(<H />);
+    screen.getByRole('tab', { name: 'A' }).focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'B' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'B' })).toHaveFocus();
+  });
+});
+
+describe('upload field', () => {
+  it('idle: labelled file input + hint; uploading: progress with %, Cancel; error under the control', async () => {
+    const { UploadField } = await import('@/shared/ui/UploadField');
+    const onFile = vi.fn();
+    const onCancel = vi.fn();
+    const base = { chooseLabel: 'Choose GLB', accept: '.glb', hint: 'GLB up to 40 MB', pct: 0, progressText: (p: number) => `Uploading ${p}%`, progressLabel: 'Upload progress', cancelLabel: 'Cancel upload', onFile, onCancel };
+    const { rerender } = wrap(<UploadField {...base} phase="idle" error="This file isn't a .glb." />);
+    const input = screen.getByLabelText('Choose GLB');
+    expect(input).toHaveAttribute('type', 'file');
+    expect(input).toHaveAccessibleDescription(/GLB up to 40 MB.*This file isn't a \.glb\./);
+    await userEvent.upload(input, new File(['x'], 'm.glb', { type: 'model/gltf-binary' }));
+    expect(onFile).toHaveBeenCalledOnce();
+    rerender(<Providers><div data-app-root><UploadField {...base} phase="uploading" pct={42} /></div></Providers>);
+    const bar = screen.getByRole('progressbar', { name: 'Upload progress' });
+    expect(bar).toHaveAttribute('value', '42');
+    expect(bar).toHaveAttribute('aria-valuetext', 'Uploading 42%');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel upload' }));
+    expect(onCancel).toHaveBeenCalledOnce();
+  });
+});

@@ -1,0 +1,380 @@
+{
+  "version": "0.4",
+  "source_note": "workoutIQ content team draft (v0.4). Inputs and the 6 goals from spec §4; diet types from spec §16; equipment ids from equipment.json; program ids from programs.json.",
+  "voice": "PRODUCT.md: plain verbs, sentence case, no hype.",
+  "storage_note": "Height is stored in cm and weight in kg. ft-in and lb are display and input conversions only.",
+  "progress_label": "Step {n} of {total}",
+  "steps": [
+    {
+      "id": "about",
+      "n": 1,
+      "title": "About you",
+      "helper": "Your name shows on your profile. Your date of birth is used to check your age.",
+      "skippable": false,
+      "fields": ["full_name", "date_of_birth"]
+    },
+    {
+      "id": "body",
+      "n": 2,
+      "title": "Your body",
+      "helper": "Used for calculators and estimates. You can change units any time.",
+      "skippable": false,
+      "fields": ["height_cm", "weight_kg", "sex_for_formulas"],
+      "optional_fields": ["sex_for_formulas"],
+      "optional_note": "The step itself can't be skipped, but sex_for_formulas can be left empty. Next works without it."
+    },
+    {
+      "id": "model",
+      "n": 3,
+      "title": "Your 3D body",
+      "helper": "Pick the anatomical model you want to explore.",
+      "skippable": false,
+      "fields": ["anatomical_model"]
+    },
+    {
+      "id": "training",
+      "n": 4,
+      "title": "Training",
+      "helper": "Tell us where you're starting and what you want from training.",
+      "skippable": false,
+      "fields": ["experience", "goal"]
+    },
+    {
+      "id": "schedule",
+      "n": 5,
+      "title": "Schedule",
+      "helper": "Used to suggest a program that fits your week and your equipment.",
+      "skippable": false,
+      "fields": ["days_per_week", "workout_minutes", "equipment_preset", "equipment_ids"]
+    },
+    {
+      "id": "food",
+      "n": 6,
+      "title": "Food",
+      "helper": "Used for meal suggestions later. You can skip this and set it in Profile.",
+      "skippable": true,
+      "fields": ["diet_type", "diet_modifiers"]
+    }
+  ],
+  "fields": {
+    "full_name": {
+      "label": "Full name",
+      "input": "text",
+      "required": true,
+      "helper": null,
+      "autocomplete": "name",
+      "prefill_from_social": true,
+      "validation": { "trim": true, "min_length": 1, "max_length": 60 },
+      "errors": {
+        "required": "Enter your name.",
+        "too_long": "Use 60 characters or fewer."
+      }
+    },
+    "date_of_birth": {
+      "label": "Date of birth",
+      "input": "date",
+      "required": true,
+      "helper": "You need to be 18 or older to create an account.",
+      "display_format": "DD MM YYYY",
+      "validation": { "min_age_years": 18, "max_age_years": 100, "age_computed_on": "today, in the user's timezone" },
+      "errors": {
+        "required": "Enter your date of birth.",
+        "invalid": "Enter a real date, for example 14 08 1998.",
+        "future": "Your date of birth can't be in the future. Check the year.",
+        "under_min_age": "You need to be 18 or older to create an account.",
+        "over_max_age": "Check the year. Ages over 100 aren't accepted."
+      }
+    },
+    "height_cm": {
+      "label": "Height",
+      "input": "number_with_unit_toggle",
+      "required": true,
+      "helper": null,
+      "units": {
+        "default": "cm",
+        "options": [
+          { "id": "cm", "label": "cm" },
+          { "id": "ft_in", "label": "ft in" }
+        ]
+      },
+      "validation": {
+        "cm": { "min": 120, "max": 230, "step": 1 },
+        "ft_in": {
+          "feet": { "min": 4, "max": 7, "step": 1 },
+          "inches": { "min": 0, "max": 11, "step": 1 },
+          "display_range": "4 ft 0 in to 7 ft 6 in",
+          "note": "Converted to cm, rounded to the nearest whole cm, then checked against the cm range."
+        }
+      },
+      "conversion": {
+        "cm_per_inch": 2.54,
+        "exact": true,
+        "cm_to_ft_in": "total_in = round(cm / 2.54); ft = floor(total_in / 12); in = total_in mod 12",
+        "ft_in_to_cm": "cm = round((ft * 12 + in) * 2.54)"
+      },
+      "errors": {
+        "required": "Enter your height.",
+        "not_a_number": "Enter your height as a number.",
+        "out_of_range_cm": "Enter a height between 120 and 230 cm.",
+        "out_of_range_ft_in": "Enter a height between 4 ft 0 in and 7 ft 6 in.",
+        "inches_out_of_range": "Inches go from 0 to 11."
+      }
+    },
+    "weight_kg": {
+      "label": "Weight",
+      "input": "number_with_unit_toggle",
+      "required": true,
+      "helper": null,
+      "units": {
+        "default": "kg",
+        "options": [
+          { "id": "kg", "label": "kg" },
+          { "id": "lb", "label": "lb" }
+        ]
+      },
+      "validation": {
+        "kg": { "min": 30, "max": 250, "step": 0.5 },
+        "lb": { "min": 67, "max": 551, "step": 1 }
+      },
+      "conversion": {
+        "kg_per_lb": 0.45359237,
+        "exact": true,
+        "kg_to_lb": "lb = round(kg / 0.45359237)",
+        "lb_to_kg": "kg = round_to_0.5(lb * 0.45359237)"
+      },
+      "errors": {
+        "required": "Enter your weight.",
+        "not_a_number": "Enter your weight as a number.",
+        "out_of_range_kg": "Enter a weight between 30 and 250 kg.",
+        "out_of_range_lb": "Enter a weight between 67 and 551 lb."
+      }
+    },
+    "sex_for_formulas": {
+      "label": "Sex for calorie formulas",
+      "input": "single_choice_list",
+      "required": false,
+      "optional_marker": true,
+      "default": null,
+      "helper": "Used only to estimate calories. You can skip it.",
+      "options": [
+        { "id": "male", "label": "Male" },
+        { "id": "female", "label": "Female" },
+        { "id": "prefer_not_to_say", "label": "Prefer not to say" }
+      ],
+      "stored_values": "male, female, prefer_not_to_say, or null when skipped. Only male and female prefill the calculators (calculators.json shared_inputs.sex_for_formula.prefill_rule).",
+      "decided": "2026-12-06, by the user (PLAN.md open question 9): ask once in onboarding, optional, explained as used only for calorie formulas.",
+      "note": "Used only by the BMR and daily calories formulas. Separate from anatomical_model: neither is set from, or suggests, the other (PRODUCT.md). The model step stays neutral and doesn't mention this answer.",
+      "errors": {}
+    },
+    "anatomical_model": {
+      "label": "Anatomical model",
+      "input": "single_choice_cards",
+      "required": true,
+      "default": null,
+      "helper": "You can change this any time",
+      "options": [
+        { "id": "male", "label": "Male model" },
+        { "id": "female", "label": "Female model" }
+      ],
+      "note": "A display setting for the 3D explorer only. Not stored as, or inferred from, the user's gender (PRODUCT.md).",
+      "errors": { "required": "Choose a model to continue." }
+    },
+    "experience": {
+      "label": "Experience",
+      "input": "single_choice_list",
+      "required": true,
+      "default": null,
+      "helper": null,
+      "options": [
+        {
+          "id": "beginner",
+          "label": "Beginner",
+          "description": "New to the gym, or back after a long break. Still learning the main lifts."
+        },
+        {
+          "id": "intermediate",
+          "label": "Intermediate",
+          "description": "Training regularly for 6 months or more. Comfortable with the main lifts."
+        },
+        {
+          "id": "advanced",
+          "label": "Advanced",
+          "description": "Training consistently for several years. You plan your own sets, reps and progression."
+        }
+      ],
+      "errors": { "required": "Choose your experience level." }
+    },
+    "goal": {
+      "label": "Main goal",
+      "input": "single_choice_list",
+      "required": true,
+      "default": null,
+      "helper": "Pick the one that matters most right now.",
+      "options": [
+        { "id": "muscle_building", "label": "Muscle building" },
+        { "id": "fat_loss", "label": "Fat loss" },
+        { "id": "strength", "label": "Strength" },
+        { "id": "general_fitness", "label": "General fitness" },
+        { "id": "muscle_definition", "label": "Muscle definition" },
+        { "id": "weight_maintenance", "label": "Weight maintenance" }
+      ],
+      "errors": { "required": "Choose a goal." }
+    },
+    "days_per_week": {
+      "label": "Days per week",
+      "input": "segmented",
+      "required": true,
+      "default": null,
+      "helper": "How many days you can train in a normal week.",
+      "options": [
+        { "id": 1, "label": "1" },
+        { "id": 2, "label": "2" },
+        { "id": 3, "label": "3" },
+        { "id": 4, "label": "4" },
+        { "id": 5, "label": "5" },
+        { "id": 6, "label": "6" },
+        { "id": 7, "label": "7" }
+      ],
+      "validation": { "min": 1, "max": 7, "step": 1 },
+      "errors": { "required": "Choose how many days you can train." }
+    },
+    "workout_minutes": {
+      "label": "Workout length",
+      "input": "segmented",
+      "required": true,
+      "default": null,
+      "helper": "Not counting warm-up.",
+      "options": [
+        { "id": 20, "label": "20 min" },
+        { "id": 30, "label": "30 min" },
+        { "id": 45, "label": "45 min" },
+        { "id": 60, "label": "60 min" },
+        { "id": 75, "label": "75 min" },
+        { "id": 90, "label": "90 min" }
+      ],
+      "errors": { "required": "Choose a workout length." }
+    },
+    "equipment_preset": {
+      "label": "Where you train",
+      "input": "single_choice_cards",
+      "required": true,
+      "default": null,
+      "helper": "Pick the closest one, then adjust the list below.",
+      "options": [
+        {
+          "id": "full_gym",
+          "label": "Full gym",
+          "description": "Barbells, dumbbells, cables and machines.",
+          "equipment_ids": ["barbell", "dumbbells", "cable", "smith_machine", "resistance_bands", "bodyweight", "kettlebells", "gym_machines", "bench", "pull_up_bar"]
+        },
+        {
+          "id": "home_dumbbells",
+          "label": "Home dumbbells",
+          "description": "A pair of dumbbells and your bodyweight.",
+          "equipment_ids": ["dumbbells", "bodyweight"]
+        },
+        {
+          "id": "bodyweight_only",
+          "label": "Bodyweight only",
+          "description": "No equipment.",
+          "equipment_ids": ["bodyweight"]
+        }
+      ],
+      "errors": { "required": "Choose where you train." }
+    },
+    "equipment_ids": {
+      "label": "Your equipment",
+      "input": "multi_choice_chips",
+      "required": true,
+      "helper": "Selecting a preset fills this in. Tap to add or remove items.",
+      "options_source": "equipment.json",
+      "options": ["barbell", "dumbbells", "cable", "smith_machine", "resistance_bands", "bodyweight", "kettlebells", "gym_machines", "bench", "pull_up_bar"],
+      "validation": { "min_selected": 1 },
+      "errors": { "required": "Select at least one item. Choose Bodyweight if you have no equipment." },
+      "derive_preset_when_edited": {
+        "note": "If the user edits the list, the preset used for program matching is derived from it. First rule that matches wins.",
+        "rules": [
+          { "if_any_of": ["barbell", "cable", "smith_machine", "gym_machines"], "preset": "full_gym" },
+          { "if_any_of": ["dumbbells", "kettlebells"], "preset": "home_dumbbells" },
+          { "else": true, "preset": "bodyweight_only" }
+        ]
+      }
+    },
+    "diet_type": {
+      "label": "Diet",
+      "input": "single_choice_list",
+      "required": false,
+      "default": null,
+      "helper": null,
+      "options": [
+        { "id": "vegetarian", "label": "Vegetarian" },
+        { "id": "non_vegetarian", "label": "Non-vegetarian" },
+        { "id": "vegan", "label": "Vegan" }
+      ],
+      "errors": {}
+    },
+    "diet_modifiers": {
+      "label": "Also prefer",
+      "input": "multi_choice_chips",
+      "required": false,
+      "default": [],
+      "helper": "Optional. Pick any that apply.",
+      "options": [
+        { "id": "high_protein", "label": "High-protein" },
+        { "id": "budget_friendly", "label": "Budget-friendly" }
+      ],
+      "errors": {}
+    }
+  },
+  "program_matching": {
+    "note": "Deterministic lookup: table[preset][experience][days_per_week - 1]. Only free programs are suggested at onboarding, so a new user is never pointed at a locked plan (PRODUCT.md: no paywall in the core flow). Goal and workout length are not used yet. Premium programs stay reachable from Browse programs.",
+    "inputs": ["days_per_week", "experience", "equipment_preset"],
+    "candidate_programs": ["full_body_2day", "beginner_3day", "bodyweight_3day", "home_3day", "full_body_3day", "upper_lower_4day"],
+    "table": {
+      "full_gym": {
+        "beginner":     ["full_body_2day", "full_body_2day", "beginner_3day", "beginner_3day", "beginner_3day", "beginner_3day", "beginner_3day"],
+        "intermediate": ["full_body_2day", "full_body_2day", "full_body_3day", "upper_lower_4day", "upper_lower_4day", "upper_lower_4day", "upper_lower_4day"],
+        "advanced":     ["full_body_2day", "full_body_2day", "full_body_3day", "upper_lower_4day", "upper_lower_4day", "upper_lower_4day", "upper_lower_4day"]
+      },
+      "home_dumbbells": {
+        "beginner":     ["home_3day", "home_3day", "home_3day", "home_3day", "home_3day", "home_3day", "home_3day"],
+        "intermediate": ["home_3day", "home_3day", "home_3day", "home_3day", "home_3day", "home_3day", "home_3day"],
+        "advanced":     ["home_3day", "home_3day", "home_3day", "home_3day", "home_3day", "home_3day", "home_3day"]
+      },
+      "bodyweight_only": {
+        "beginner":     ["bodyweight_3day", "bodyweight_3day", "bodyweight_3day", "bodyweight_3day", "bodyweight_3day", "bodyweight_3day", "bodyweight_3day"],
+        "intermediate": ["bodyweight_3day", "bodyweight_3day", "bodyweight_3day", "bodyweight_3day", "bodyweight_3day", "bodyweight_3day", "bodyweight_3day"],
+        "advanced":     ["bodyweight_3day", "bodyweight_3day", "bodyweight_3day", "bodyweight_3day", "bodyweight_3day", "bodyweight_3day", "bodyweight_3day"]
+      }
+    },
+    "fallback": {
+      "program_id": "beginner_3day",
+      "when": "Any input is missing or outside the table (should not happen after validation)."
+    },
+    "why_template": "{days_label}, {experience_label}, {preset_label}",
+    "why_labels": {
+      "days_label": { "one": "1 day a week", "other": "{n} days a week" },
+      "experience_label": { "beginner": "beginner", "intermediate": "intermediate", "advanced": "advanced" },
+      "preset_label": { "full_gym": "full gym", "home_dumbbells": "home dumbbells", "bodyweight_only": "bodyweight" }
+    },
+    "why_example": "3 days a week, beginner, bodyweight",
+    "why_display": "Shown after copy_entry plan_why_prefix, e.g. \"Based on your answers: 5 days a week, advanced, full gym\". It describes the user's answers, not the program; fit notes describe how the program differs.",
+    "fit_example": {
+      "answers": "5 days a week, advanced, full gym",
+      "program_id": "upper_lower_4day",
+      "notes": ["This plan has 4 sessions a week. Your other days stay open.", "Written for intermediate lifters. Add sets, reps or weight as you need."]
+    },
+    "fit_notes": {
+      "note": "Show every note whose rule applies, one per line, in fit_rules order (days, then level). Each note starts by naming what differs, so two stacked notes read as a list. No notes means an exact fit. Every matched program fits its preset's equipment (checked by tools/check_onboarding.py), so there is no equipment note.",
+      "fewer_days": "This plan has {program_days} sessions a week. At {n} a week, do the next session each time you train.",
+      "more_days": "This plan has {program_days} sessions a week. Your other days stay open.",
+      "level_below": "Written for {program_level} lifters. Add sets, reps or weight as you need."
+    },
+    "fit_rules_mode": "all_applicable_in_order",
+    "fit_rules": [
+      { "id": "fewer_days", "order": 1, "group": "days", "when": "days_per_week < program.days_per_week" },
+      { "id": "more_days", "order": 1, "group": "days", "when": "days_per_week > program.days_per_week" },
+      { "id": "level_below", "order": 2, "group": "level", "when": "experience rank > program.level rank (beginner 0, intermediate 1, advanced 2)" }
+    ]
+  }
+}

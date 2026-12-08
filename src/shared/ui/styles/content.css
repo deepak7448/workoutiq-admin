@@ -1,0 +1,33 @@
+/* Shared-component styles added by the content phase-2 group (tokens only, no hex).
+   Used by features/programs, features/nutrition and features/featured. */
+
+/* form grids with 3 / 4 columns (routine header, macros per 100 g) and the 7-day schedule */
+.form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4) var(--s5); }
+.form-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4) var(--s5); }
+.week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s3); }
+@media (max-width: 1100px) { .week-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .form-grid-3, .form-grid-4 { grid-template-columns: minmax(0, 1fr); }
+  .week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* program editor: routine cards, compact number inputs in the exercise table, the add row */
+.routine { margin-top: var(--s3); }
+.routine-sub { margin: var(--s3) 0 var(--s2); }
+.routine-add { margin: var(--s3) 0 0; }
+.routine-add .fld { min-width: 280px; }
+.in.in-sets { width: 72px; }
+.in.in-reps { width: 120px; }
+.in.in-rest { width: 88px; }
+
+/* read-only lists (week schedule, food servings) */
+.ro-week, .ro-list { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); }
+.ro-list { flex-direction: column; gap: var(--s1); }
+.ro-week b { font-weight: 600; margin-right: var(--s1); }
+
+/* food servings: label + grams + remove on one line */
+.portions { display: flex; flex-direction: column; gap: var(--s3); }
+.portion-row { display: flex; gap: var(--s3); align-items: flex-start; }
+.portion-row > .fld { flex: 1; }
+.portion-row > .fld:nth-child(2) { flex: 0 0 140px; }
+.portion-rm { margin-top: 22px; }

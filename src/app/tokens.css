@@ -1,0 +1,108 @@
+/* Look B · Midnight + Electric blue ("tech glass"), chosen 2026-12-06. Prototype: fitzone-prototype-v1.html.
+ workoutIQ design tokens, look B: canonical source for the v1 file (tokens.css stays canonical for look A).
+   Same variable names as tokens.css, plus --stage-2, --hero-top, --r-hero, --r-pill.
+   Anatomy tokens (--muscle-base, --muscle-related, --muscle-line, --stage-body, --stage-rec-*) are copied
+   unchanged from tokens.css so the body looks the same; --muscle-selected is ice white (fix round 1: 4.86:1 vs base, 1.51:1 vs related,
+   so selected vs related never rests on hue alone). */
+:root{
+  --bg:#070A12;
+  --bg-2:#0B101B;
+  --card:#101726;
+  --card-2:#172033;
+  --line:#223049;
+  --line-strong:#66768F;
+  --text:#EAF0FA;
+  --text-2:#9CAAC0;
+  --text-3:#7886A0;
+  --accent:#1F6FE5;
+  --on-accent:#FFFFFF;
+  --accent-text:#4DA3FF;
+  --accent-soft:#4DA3FF24;
+  --accent-edge:#4DA3FF;
+  --error:#F07178;
+  --error-text:#FF9A9F;
+  --success:#4FD49B;
+  --success-text:#7BE0AE;
+  --warning:#F2B44C;
+  --warning-text:#FFC978;
+  --focus:#FFFFFF;
+  --stage:#09101C;
+  --stage-2:#14213A;
+  --stage-text:#FFFFFF;
+  --stage-text-2:#AAB5BF;
+  --stage-focus:#FFFFFF;
+  --scrim:#03060DD1;
+  --muscle-base:#716C67;
+  --muscle-related:#D4C4F5;
+  --muscle-selected:#F2F8FF;
+  --muscle-line:#0A0B0C;
+  --stage-body:#212327;
+  --stage-rec-ready:#536673;
+  --stage-rec-recovering:#6B9CBA;
+  --stage-rec-fatigued:#6AE6FF;
+  --rec-ready:#3FA7B8;
+  --rec-recovering:#7CCAD6;
+  --rec-fatigued:#CFEFF4;
+  --macro-protein:#8FC7C9;
+  --macro-carbs:#D6BC8A;
+  --macro-fat:#C9A2C6;
+  --font-display:'Space Grotesk',system-ui,sans-serif;
+  --font-ui:'Space Grotesk',system-ui,sans-serif;
+
+  --fs-timer:64px;   --lh-timer:1;
+  --fs-display:40px; --lh-display:1.05;
+  --fs-h1:28px;      --lh-h1:1.15;
+  --fs-h2:20px;      --lh-h2:1.25;
+  --fs-body:16px;    --lh-body:1.5;
+  --fs-sm:14px;      --lh-sm:1.45;
+  --fs-cap:12px;     --lh-cap:1.35;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px; --s10:40px;
+  --gutter:20px; --section:32px;
+  --tap:48px; --tap-gym:56px;
+  --ease:cubic-bezier(.25,1,.5,1);
+  --t-fast:150ms; --t-base:220ms; --t-3d:300ms;
+  --z-nav:20; --z-mini:25; --z-scrim:30; --z-sheet:40; --z-toast:50;
+  --r-card:24px; --r-input:16px; --r-seg:10px; --r-chip:999px; --r-sheet:28px;
+  --r-hero:28px; --r-pill:999px;
+  /* proposed additions */
+  --hl:#FFFFFF0F;
+  --plate:#0E1422;
+  --hatch:#1A2438;
+  --hero-top:#14213A;
+}
+
+[data-theme="light"]{
+  --hl:#FFFFFFB3;
+  --plate:#E6ECF4;
+  --hatch:#D8E0EB;
+  --hero-top:#E1EAF8;
+  --bg:#F3F6FB;
+  --scrim:#0B132273;
+  --bg-2:#E8EDF5;
+  --card:#FFFFFF;
+  --card-2:#EEF2F8;
+  --line:#D3DCE8;
+  --line-strong:#74839A;
+  --text:#0B1322;
+  --text-2:#435069;
+  --text-3:#7A879C;
+  --accent:#1E6AD8;
+  --on-accent:#FFFFFF;
+  --accent-text:#1A5FC4;
+  --accent-soft:#1E6AD81F;
+  --accent-edge:#1A5FC4;
+  --focus:#0B1322;
+  --error:#C9353F;
+  --error-text:#B3261E;
+  --success:#17784D;
+  --success-text:#17784D;
+  --warning:#A86400;
+  --warning-text:#8A5200;
+  --rec-ready:#2F86A0;
+  --rec-recovering:#1F7686;
+  --rec-fatigued:#134B57;
+  --macro-protein:#3A6B80;
+  --macro-carbs:#7D6633;
+  --macro-fat:#8C5A76;
+  /* anatomy tokens intentionally NOT overridden: --stage stays dark (navy) */
+}

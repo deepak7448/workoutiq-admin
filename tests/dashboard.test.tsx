@@ -1,0 +1,81 @@
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { t } from '@/shared/copy';
+import { ADMIN_DEMO } from '@/shared/data/admin';
+import { AuditLogScreen } from '@/features/dashboard/components/AuditLogScreen';
+import { DashboardScreen } from '@/features/dashboard/components/DashboardScreen';
+import { auditLine, targetLabel } from '@/features/dashboard/lib/audit';
+import { setMode } from '@/shared/lib/api/connection';
+import { devSignInAs } from '@/shared/lib/api/mock/server';
+import type { AuditRow } from '@/shared/lib/api/types';
+import { db, renderScreen } from './helpers/people';
+
+describe('dashboard', () => {
+  it('KPI tiles, the week line, one Sample data tag, recent changes and the link to All changes', async () => {
+    devSignInAs('content_editor');
+    renderScreen(<DashboardScreen />);
+    expect(await screen.findByText(t('dashboard.kpi_users'))).toBeInTheDocument();
+    expect(screen.getByText(String(ADMIN_DEMO.users.length))).toBeInTheDocument();
+    expect(screen.getAllByText(t('dashboard.week_range', { start: '30 Nov 2026', end: '6 Dec 2026' })).length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.tag-sample')).toHaveLength(1);
+    const recent = screen.getByRole('list', { name: t('dashboard.recent_changes_title') });
+    expect(within(recent).getAllByRole('listitem')).toHaveLength(6);
+    expect(screen.getByRole('link', { name: t('dashboard.recent_changes_view_all') })).toHaveAttribute('href', '/dashboard/audit');
+  });
+  it('charts load lazily and switch to a table', async () => {
+    const user = userEvent.setup();
+    devSignInAs('admin');
+    renderScreen(<DashboardScreen />);
+    const fig = await screen.findByRole('img', { name: new RegExp(t('dashboard.chart_dau_title')) }, { timeout: 3000 });
+    expect(fig.getAttribute('aria-label')).toContain(t('common.sample_tag_sr'));
+    await user.click(screen.getAllByRole('button', { name: t('dashboard.chart_table_toggle') })[0]);
+    expect(screen.getByRole('table', { name: t('dashboard.chart_dau_title') })).toBeInTheDocument();
+  });
+  it('offline: the area error with Retry', async () => {
+    devSignInAs('admin');
+    setMode('offline');
+    renderScreen(<DashboardScreen />);
+    expect(await screen.findByRole('button', { name: t('common.retry') })).toBeInTheDocument();
+    expect(document.querySelector('.st-err')).toHaveTextContent(t('dashboard.error_offline'));
+  });
+});
+
+describe('audit log', () => {
+  it('four columns; a report is named by type + reporter, never its id; config by its setting name', async () => {
+    devSignInAs('support');
+    renderScreen(<AuditLogScreen />);
+    const table = await screen.findByRole('table', { name: t('audit_log.title') });
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(4);
+    expect(table).not.toHaveTextContent(/r_0\d\d/);
+    expect(table).toHaveTextContent(t('dashboard.audit_target_report', { type: t('reports.type_content_error'), name: 'Kiara D.' }).split(' from ')[0]);
+    expect(table).toHaveTextContent(t('config.min_version_title'));
+    expect(screen.getByRole('link', { name: t('nav.dashboard') })).toHaveAttribute('href', '/dashboard');
+  });
+  it('empty log: one line and the way back', async () => {
+    devSignInAs('admin');
+    db().audit = [];
+    renderScreen(<AuditLogScreen />);
+    expect(await screen.findByText(t('audit_log.empty_title'))).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: t('audit_log.empty_action') })).toHaveAttribute('href', '/dashboard');
+  });
+  it('a new change shows up at the top', async () => {
+    devSignInAs('admin');
+    renderScreen(<AuditLogScreen />);
+    await screen.findByRole('table', { name: t('audit_log.title') });
+    const { getApi } = await import('@/shared/lib/api');
+    await act(async () => { await getApi().users.setStatus('u_002', 'suspended'); });
+    await waitFor(() => expect(screen.getAllByRole('row')[1]).toHaveTextContent(`${t('dashboard.audit_actions.user.suspend' as never)} Diya R.`));
+  });
+});
+
+describe('audit lines', () => {
+  const base: AuditRow = { id: 'a', who: 'u_022', who_name: 'Meera K.', role: 'admin', action: 'anatomy.publish', target: { type: 'anatomy', id: 'male', version: 3 }, when: '2026-12-06T10:00:00+05:30', target_name: null };
+  it('anatomy targets name the model and version', () => {
+    expect(targetLabel(base)).toBe(t('dashboard.audit_target_version', { model: t('anatomy.model_male'), version: 3 }));
+    expect(auditLine(base)).toContain('Meera K. (Admin)');
+  });
+  it('an unknown action shows its id instead of failing', () => {
+    expect(auditLine({ ...base, action: 'x.unknown' })).toContain('x.unknown');
+  });
+});

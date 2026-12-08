@@ -1,0 +1,20 @@
+/* Shared-component styles added by the anatomy phase-2 group (tokens only, no hex). */
+.ana-bar { gap: var(--s5); }
+/* LinkTabs in the toolbar: no tab-strip margin, so it lines up with the model switch and the version picker */
+.ana-bar nav > .seg { display: flex; width: max-content; max-width: 100%; margin-bottom: 0; }
+.ana-gap { margin-bottom: var(--s4); }
+.card .ana-gap { margin-bottom: var(--s3); }
+.ana-after { margin-top: var(--s2); }
+.ana-top { margin-top: var(--s4); }
+.ana-top-sm { margin-top: var(--s2); }
+.ana-chips { margin: var(--s2) 0 var(--s3); }
+.ana-pick { margin: 0; }
+.ana-pick .fld { flex: 1; }
+.ana-side { position: sticky; top: 0; }
+.ana-result { flex-direction: column; gap: var(--s2); }
+.ana-err, .ana-warn { display: flex; align-items: flex-start; gap: var(--s1); font-size: var(--fs-cap); line-height: var(--lh-cap); }
+.ana-err { font-weight: 500; color: var(--error-text); }
+.ana-warn { color: var(--text); }
+.ana-warn .ico { color: var(--text-2); }
+td .row-x.nw { flex-wrap: nowrap; }
+@media (max-width: 1100px) { .ana-side { position: static; } }

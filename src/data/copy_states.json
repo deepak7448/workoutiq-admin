@@ -1,0 +1,578 @@
+{
+  "version": "0.1",
+  "voice": "PRODUCT.md: plain verbs, sentence case, no hype. Errors say what happened, then how to fix it. Never blame the user.",
+  "notes": {
+    "shape": "strings holds every new line. features is the inventory (one row per server action): each state points at a key. A bare key is in this file's strings; a dotted key (copy_workouts.strings.history_empty_title) is reused from another file and is not duplicated here.",
+    "placeholders": "{time} is date_formats.time for today, or date_formats.last_updated_older for an older day. {percent} is a whole number 0 to 100. {n} is a count; keys ending _one are the singular form.",
+    "loading": "The loading label (*_loading) is shown as visible text above the skeleton (the UI appends '…') and spoken about 400 ms after the screen announcement. On success, if nothing moved focus, the matching *_loaded line is spoken. food_search announces its result count instead.",
+    "slow": "After simulation.slow_line_after_ms with no result, show slow_line under the skeleton with a Retry button (retry). For an action that is running (save, export, delete), show slow_line_action instead.",
+    "errors": "error_server and error_offline are separate: server means our side failed, offline means the phone has no connection. Load errors (kind load) are one or two sentences plus a Retry button. Action errors (kind action) have no separate Retry button: the line names the action's own button (Log in, Create account, Send link, Send, Upgrade {period}, Restore purchases, Save, Download data, Delete account) and that button stays in place. {period} is subscription.json copy.period_yearly or period_monthly, as on the button. Actions that failed say nothing was changed.",
+    "cached": "When a load fails offline but content is saved on this phone, show the slim cached_offline note with last_updated instead of the error card, and keep the content. error_offline is for nothing saved yet. Progress (S1): progress_charts_error_offline replaces only the server charts and history; weight log, water, food, calculators and recovery stay visible.",
+    "logout_unsynced": "Shown instead of copy_profile log_out_body when workouts are waiting to sync. logout_unsynced_stay is the safe default (focus); logout_unsynced_confirm is the danger action.",
+    "stale": "Cached content shown while offline or after an error carries last_updated. Never show cached content without it.",
+    "success": "Success keeps the action's name and reuses the existing toasts listed in features[].success. No success for actions that did not happen: purchase_mock keeps subscription.json purchase_mock as it is.",
+    "offline_workout": "Logging a workout never depends on the network (PLAN.md v0.8, PRODUCT.md context 1). Sets, rest timer and finish work offline. Finishing offline shows offline_saved, History marks the entry with sync_pending, and synced shows when the connection returns.",
+    "v1_0_demo_note": "One page-level demo_page_note per screen, at the top under the title, for Home, Workouts, History, Workout finished (completion), Progress and Profile, demo account only. It replaces the per-section copy_workouts.sample_data tags and copy_home.home_demo_note (same text). Remove those once switched. New users see no note."
+  },
+  "strings": {
+    "retry": "Retry",
+    "last_updated": "Last updated {time}",
+    "slow_line": "Still loading. Check your connection.",
+    "slow_line_action": "Still working. Check your connection.",
+    "offline_banner": "You're offline. Workouts still save on this phone.",
+    "online_again": "Back online.",
+    "auth_sign_in_loading": "Logging in",
+    "auth_sign_in_error_server": "Couldn't log in. Something went wrong on our side. Wait a moment, then tap Log in again.",
+    "auth_sign_in_error_offline": "You're offline. Logging in needs a connection. Connect, then tap Log in again.",
+    "auth_register_loading": "Creating your account",
+    "auth_register_error_server": "Couldn't create your account. Something went wrong on our side. Your answers are still here. Tap Create account again.",
+    "auth_register_error_offline": "You're offline. Creating an account needs a connection. Your answers are still here. Connect, then tap Create account again.",
+    "auth_reset_loading": "Sending the reset link",
+    "auth_reset_error_server": "Couldn't send the reset link. Something went wrong on our side. Tap Send link again.",
+    "auth_reset_error_offline": "You're offline. Sending the reset link needs a connection. Connect, then tap Send link again.",
+    "plan_matching_loading": "Finding a plan for you",
+    "plan_matching_error_server": "Couldn't find your plan. Something went wrong on our side. Your answers are still here. Tap Retry.",
+    "plan_matching_error_offline": "You're offline. Finding your plan needs a connection. Your answers are still here. Connect, then tap Retry.",
+    "exercise_library_loading": "Loading exercises",
+    "exercise_library_error_server": "Exercises couldn't load. Something went wrong on our side. Tap Retry.",
+    "exercise_library_error_offline": "You're offline. Exercises need a connection the first time they load. Connect, then tap Retry.",
+    "exercise_library_cached_offline": "You're offline. Showing exercises saved on this phone.",
+    "exercise_detail_loading": "Loading exercise details",
+    "exercise_detail_error_server": "This exercise couldn't load. Something went wrong on our side. Tap Retry.",
+    "exercise_detail_error_offline": "You're offline. This exercise needs a connection the first time it loads. Connect, then tap Retry.",
+    "model_3d_loading": "Loading the 3D body",
+    "model_3d_loading_male": "Loading the male model",
+    "model_3d_loading_female": "Loading the female model",
+    "model_3d_progress": "{percent}%",
+    "model_3d_progress_label": "3D body loading progress",
+    "model_3d_error_title": "The 3D body couldn't load",
+    "model_3d_error_server": "Something went wrong on our side. Tap Retry, or use the muscle list.",
+    "model_3d_error_offline": "You're offline. The 3D body needs a connection the first time it loads. Connect, then tap Retry, or use the muscle list.",
+    "model_3d_error_short": "3D body didn't load",
+    "model_3d_ready": "3D body ready",
+    "model_3d_reloaded_ready": "Reloaded. 3D body ready",
+    "model_3d_error_announce": "The 3D body couldn't load. Retry, or use the muscle list.",
+    "model_3d_reloaded_error_announce": "Reloaded. The 3D body still couldn't load. Retry, or use the muscle list.",
+    "keep_current_model": "Keep the {model} model",
+    "engine_body": "The 3D view couldn't start on this device. Reload the page, or use the muscle list.",
+    "reload": "Reload",
+    "programs_loading": "Loading programs",
+    "programs_error_server": "Programs couldn't load. Something went wrong on our side. Tap Retry.",
+    "programs_error_offline": "You're offline. Programs need a connection the first time they load. Connect, then tap Retry.",
+    "programs_cached_offline": "You're offline. Showing programs saved on this phone.",
+    "history_loading": "Loading your workout history",
+    "history_error_server": "Your history couldn't load. Something went wrong on our side. Workouts saved on this phone are still here. Tap Retry.",
+    "history_error_offline": "You're offline. Your workout history needs a connection the first time it loads. Connect, then tap Retry.",
+    "history_cached_offline": "You're offline. Showing workouts saved on this phone.",
+    "food_search_loading": "Searching foods",
+    "food_search_error_server": "Food search isn't working. Something went wrong on our side. Tap Retry.",
+    "food_search_error_offline": "You're offline. Food search needs a connection. Connect, then tap Retry.",
+    "progress_charts_loading": "Loading your progress",
+    "progress_charts_error_server": "Your charts couldn't load. Something went wrong on our side. Tap Retry.",
+    "progress_charts_error_offline": "You're offline. Charts need a connection the first time they load. Logging weight, food and water still works. Connect, then tap Retry.",
+    "progress_charts_cached_offline": "You're offline. Showing charts saved on this phone.",
+    "coach_loading": "Getting an answer",
+    "coach_error_server": "The coach couldn't answer. Something went wrong on our side. Your question is still in the box. Tap Send to ask again.",
+    "subscription_plans_loading": "Loading plans",
+    "subscription_plans_error_server": "Plans couldn't load. Something went wrong on our side. Tap Retry.",
+    "subscription_plans_error_offline": "You're offline. Plans and prices need a connection. Connect, then tap Retry.",
+    "subscription_plans_cached_offline": "You're offline. Showing plans saved on this phone. Prices may be out of date.",
+    "purchase_loading": "Opening the payment sheet",
+    "purchase_error_server": "Couldn't open the payment sheet. Something went wrong on our side. Nothing was charged. Tap Upgrade {period} again.",
+    "restore_loading": "Checking your purchases",
+    "restore_error_server": "Couldn't check your purchases. Something went wrong on our side. Your plan hasn't changed. Tap Restore purchases again.",
+    "profile_save_loading": "Saving your profile",
+    "profile_save_error_server": "Couldn't save your profile. Something went wrong on our side. Your changes are still here. Tap Save again.",
+    "profile_save_error_offline": "You're offline. Your changes aren't saved yet, but they are still here. Connect, then tap Save again.",
+    "export_loading": "Preparing your data file",
+    "export_error_server": "Couldn't prepare your data file. Something went wrong on our side. Tap Download data again.",
+    "delete_loading": "Deleting your account",
+    "delete_error_server": "Couldn't delete your account. Something went wrong on our side. Nothing was deleted. Tap Delete account again.",
+    "offline_saved": "Saved on this phone. It will sync when you're back online.",
+    "offline_saved_server": "Saved on this phone. It will sync when our server is back.",
+    "sync_pending": "Waiting to sync",
+    "sync_pending_sr": "Saved on this phone, waiting to sync",
+    "sync_pending_count": "{n} workouts waiting to sync",
+    "sync_pending_count_one": "1 workout waiting to sync",
+    "synced": "Workout synced",
+    "synced_many": "{n} workouts synced",
+    "logout_unsynced_title": "Log out with unsynced workouts?",
+    "logout_unsynced_body": "{n} workouts haven't synced yet. If you log out now, they'll be lost. Connect to the internet to sync them first.",
+    "logout_unsynced_body_one": "1 workout hasn't synced yet. If you log out now, it will be lost. Connect to the internet to sync it first.",
+    "logout_unsynced_stay": "Stay logged in",
+    "logout_unsynced_confirm": "Log out anyway",
+    "coach_needs_connection": "You're offline. The coach needs a connection. Your question is still in the box. Connect, then tap Send to ask again.",
+    "purchase_needs_connection": "You're offline. Buying a plan needs a connection. Nothing was charged. Connect, then tap Upgrade {period} again.",
+    "restore_needs_connection": "You're offline. Restoring purchases needs a connection. Your plan hasn't changed. Connect, then tap Restore purchases again.",
+    "export_needs_connection": "You're offline. Exporting your data needs a connection. Connect, then tap Download data again.",
+    "delete_needs_connection": "You're offline. Deleting your account needs a connection. Nothing was deleted. Connect, then tap Delete account again.",
+    "coach_empty": "No questions yet. Tap a suggestion or type your own.",
+    "food_search_empty_action": "Clear search",
+    "strength_empty_action": "Go to Workouts",
+    "exercise_library_loaded": "Exercises loaded",
+    "exercise_detail_media_loaded": "Exercise details loaded",
+    "programs_loaded": "Programs loaded",
+    "history_loaded": "Workout history loaded",
+    "progress_charts_loaded": "Charts loaded",
+    "subscription_plans_loaded": "Plans loaded",
+    "plan_matching_loaded": "Your plan is ready",
+    "demo_page_note": "Demo account. Numbers are sample data.",
+    "name_detail": "{label}: {detail}",
+    "name_list": "{label}, {detail}",
+    "toast_close": "Dismiss message",
+    "form_errors_summary": "{n} fields need a fix. Each one says what to change.",
+    "toast_err_server": "Something went wrong on our side. Try again.",
+    "toast_err_offline": "You're offline. Connect, then try again.",
+    "toast_err_auth_sign_in_server": "Couldn't log in. Tap Log in again.",
+    "toast_err_auth_sign_in_offline": "You're offline. Connect, then tap Log in.",
+    "toast_err_auth_register_server": "Couldn't create account. Tap Create account.",
+    "toast_err_auth_register_offline": "You're offline. Connect, tap Create account.",
+    "toast_err_auth_reset_server": "Couldn't send the link. Tap Send link again.",
+    "toast_err_auth_reset_offline": "You're offline. Connect, then tap Send link.",
+    "toast_err_coach_server": "The coach couldn't answer. Tap Send again.",
+    "toast_err_coach_offline": "You're offline. Connect, then tap Send.",
+    "toast_err_purchase_mock_server": "Payment didn't open. Not charged. Tap Upgrade.",
+    "toast_err_purchase_mock_offline": "You're offline, nothing charged. Connect first.",
+    "toast_err_restore_server": "Couldn't check purchases. Tap Restore again.",
+    "toast_err_restore_offline": "You're offline. Connect, then tap Restore.",
+    "toast_err_profile_save_server": "Couldn't save. Changes kept. Tap Save again.",
+    "toast_err_profile_save_offline": "You're offline. Changes kept. Connect, tap Save.",
+    "toast_err_data_export_server": "Couldn't prepare your file. Tap Download data.",
+    "toast_err_data_export_offline": "You're offline. Connect, then tap Download.",
+    "toast_err_account_delete_server": "Couldn't delete. Nothing changed. Try again.",
+    "toast_err_account_delete_offline": "You're offline. Nothing deleted. Connect first.",
+    "toast_restore_none": "Nothing to restore. This is a prototype.",
+    "toast_offline_saved": "Saved on this phone. Syncs when you're online.",
+    "toast_offline_saved_server": "Saved on this phone. Syncs when we're back.",
+    "toast_security_mock": "Prototype only. Your password didn't change.",
+    "toast_routine_copied": "Saved to My routines"
+  },
+  "features": [
+    {
+      "id": "auth_sign_in",
+      "label": "Sign in",
+      "kind": "action",
+      "loading": "auth_sign_in_loading",
+      "error_server": "auth_sign_in_error_server",
+      "error_offline": "auth_sign_in_error_offline",
+      "empty": null,
+      "success": "Goes to Home (no toast)."
+    },
+    {
+      "id": "auth_register",
+      "label": "Register",
+      "kind": "action",
+      "loading": "auth_register_loading",
+      "error_server": "auth_register_error_server",
+      "error_offline": "auth_register_error_offline",
+      "empty": null,
+      "success": "Goes to the verify step (copy_entry)."
+    },
+    {
+      "id": "auth_reset",
+      "label": "Reset password",
+      "kind": "action",
+      "loading": "auth_reset_loading",
+      "error_server": "auth_reset_error_server",
+      "error_offline": "auth_reset_error_offline",
+      "empty": null,
+      "success": "The existing check-your-email step (copy_entry)."
+    },
+    {
+      "id": "plan_matching",
+      "label": "Onboarding plan matching",
+      "kind": "load",
+      "loading": "plan_matching_loading",
+      "error_server": "plan_matching_error_server",
+      "error_offline": "plan_matching_error_offline",
+      "empty": null,
+      "success": "The plan screen (copy_entry plan_*)."
+    },
+    {
+      "id": "exercise_library",
+      "label": "Exercise library",
+      "kind": "load",
+      "loading": "exercise_library_loading",
+      "error_server": "exercise_library_error_server",
+      "error_offline": "exercise_library_error_offline",
+      "cached_offline": "exercise_library_cached_offline",
+      "cached_meta": "last_updated",
+      "empty": {
+        "search": "copy_explore.strings.library_no_match",
+        "search_action": "copy_explore.strings.clear_search",
+        "filters": "copy_explore.strings.library_filters_no_match",
+        "filters_and_search": "copy_explore.strings.library_filters_search_no_match",
+        "filters_action": "copy_explore.strings.clear_filters"
+      },
+      "success": null
+    },
+    {
+      "id": "exercise_detail_media",
+      "label": "Exercise detail and media",
+      "kind": "load",
+      "loading": "exercise_detail_loading",
+      "error_server": "exercise_detail_error_server",
+      "error_offline": "exercise_detail_error_offline",
+      "empty": null,
+      "success": null,
+      "note": "Media stays copy_workouts.strings.media_pending in every state. Never simulate a loaded video or picture: no media exists yet."
+    },
+    {
+      "id": "model_3d",
+      "label": "3D model load (male / female)",
+      "kind": "load",
+      "loading": "model_3d_loading",
+      "loading_by_model": {
+        "male": "model_3d_loading_male",
+        "female": "model_3d_loading_female"
+      },
+      "progress": "model_3d_progress",
+      "progress_label": "model_3d_progress_label",
+      "error_title": "model_3d_error_title",
+      "error_server": "model_3d_error_server",
+      "error_offline": "model_3d_error_offline",
+      "error_inline": "model_3d_error_short",
+      "fallback_action": "copy_explore.strings.muscle_list",
+      "slow_action": "copy_explore.strings.muscle_list",
+      "switch_error_action": "keep_current_model",
+      "engine_error": "engine_body",
+      "engine_error_title": "model_3d_error_title",
+      "engine_error_action": "reload",
+      "empty": null,
+      "success": "model_3d_ready (spoken once), model_3d_reloaded_ready after Retry",
+      "note": "keep_current_model is the second action when a male/female switch fails: {model} is the lower-cased label of the model still loaded (copy_explore model_male / model_female). engine_body is for a device where WebGL (later: the Flutter renderer) cannot start at all; Retry would not help, so its action is reload, and the muscle list stays available. In the Flutter app engine_body needs a native wording (no page to reload): flagged for v1.0. The cover shows the model line, then the progress line, on the dark stage in both themes. The progress bar is role=progressbar with progress_label as its name and aria-valuenow 0 to 100."
+    },
+    {
+      "id": "programs",
+      "label": "Programs list",
+      "kind": "load",
+      "loading": "programs_loading",
+      "error_server": "programs_error_server",
+      "error_offline": "programs_error_offline",
+      "cached_offline": "programs_cached_offline",
+      "cached_meta": "last_updated",
+      "empty": null,
+      "success": null
+    },
+    {
+      "id": "history",
+      "label": "History",
+      "kind": "load",
+      "loading": "history_loading",
+      "error_server": "history_error_server",
+      "error_offline": "history_error_offline",
+      "cached_offline": "history_cached_offline",
+      "cached_meta": "last_updated",
+      "empty": {
+        "title": "copy_workouts.strings.history_empty_title",
+        "body": "copy_workouts.strings.history_empty_body",
+        "action": "copy_workouts.strings.history_empty_action"
+      },
+      "success": null,
+      "note": "Offline, History lists the workouts saved on this phone (with sync_pending) above the error line, and the rest is marked last_updated."
+    },
+    {
+      "id": "food_search",
+      "label": "Food search",
+      "kind": "load",
+      "loading": "food_search_loading",
+      "error_server": "food_search_error_server",
+      "error_offline": "food_search_error_offline",
+      "empty": {
+        "line": "copy_progress.strings.food_search_empty",
+        "action": "food_search_empty_action"
+      },
+      "success": "copy_progress food logged toast (unchanged)"
+    },
+    {
+      "id": "progress_charts",
+      "label": "Progress charts",
+      "kind": "load",
+      "loading": "progress_charts_loading",
+      "error_server": "progress_charts_error_server",
+      "error_offline": "progress_charts_error_offline",
+      "cached_offline": "progress_charts_cached_offline",
+      "cached_meta": "last_updated",
+      "empty": {
+        "weigh_ins": "copy_progress.strings.weight_empty",
+        "weigh_ins_action": "copy_progress.strings.weight_log",
+        "strength": "copy_progress.strings.strength_empty",
+        "strength_action": "strength_empty_action",
+        "training": "copy_progress.strings.training_empty",
+        "nutrition": "copy_progress.strings.nutrition_empty",
+        "recovery": "copy_progress.strings.recovery_empty"
+      },
+      "success": null
+    },
+    {
+      "id": "coach",
+      "label": "Coach answers",
+      "kind": "action",
+      "loading": "coach_loading",
+      "error_server": "coach_error_server",
+      "error_offline": "coach_needs_connection",
+      "empty": {
+        "line": "coach_empty",
+        "action": null,
+        "action_note": "No button: the suggestion chips (copy_profile.strings.coach_suggestions) are the action."
+      },
+      "success": null
+    },
+    {
+      "id": "subscription_plans",
+      "label": "Subscription plans",
+      "kind": "load",
+      "loading": "subscription_plans_loading",
+      "error_server": "subscription_plans_error_server",
+      "error_offline": "subscription_plans_error_offline",
+      "cached_offline": "subscription_plans_cached_offline",
+      "cached_meta": "last_updated",
+      "empty": null,
+      "success": null
+    },
+    {
+      "id": "purchase_mock",
+      "label": "Purchase (mock)",
+      "kind": "action",
+      "loading": "purchase_loading",
+      "error_server": "purchase_error_server",
+      "error_offline": "purchase_needs_connection",
+      "empty": null,
+      "success": "None. On Normal the existing subscription.json purchase_mock sheet opens, unchanged."
+    },
+    {
+      "id": "restore",
+      "label": "Restore purchases",
+      "kind": "action",
+      "loading": "restore_loading",
+      "error_server": "restore_error_server",
+      "error_offline": "restore_needs_connection",
+      "empty": null,
+      "success": "subscription.json restore.prototype_message (unchanged)"
+    },
+    {
+      "id": "profile_save",
+      "label": "Profile save",
+      "kind": "action",
+      "loading": "profile_save_loading",
+      "error_server": "profile_save_error_server",
+      "error_offline": "profile_save_error_offline",
+      "empty": null,
+      "success": "copy_profile.strings.profile_saved_toast"
+    },
+    {
+      "id": "data_export",
+      "label": "Data export",
+      "kind": "action",
+      "loading": "export_loading",
+      "error_server": "export_error_server",
+      "error_offline": "export_needs_connection",
+      "empty": null,
+      "success": "copy_profile.strings.export_done_toast"
+    },
+    {
+      "id": "account_delete",
+      "label": "Account deletion",
+      "kind": "action",
+      "loading": "delete_loading",
+      "error_server": "delete_error_server",
+      "error_offline": "delete_needs_connection",
+      "empty": null,
+      "success": "copy_profile.strings.delete_done"
+    }
+  ],
+  "empty_states": {
+    "no_history": {
+      "line": "copy_workouts.strings.history_empty_body",
+      "title": "copy_workouts.strings.history_empty_title",
+      "action": "copy_workouts.strings.history_empty_action"
+    },
+    "no_routines": {
+      "line": "copy_workouts.strings.routines_empty_body",
+      "title": "copy_workouts.strings.routines_empty_title",
+      "action": "copy_workouts.strings.routines_empty_action"
+    },
+    "no_favourites": {
+      "line": "copy_profile.strings.favourites_empty",
+      "action": "copy_profile.strings.favourites_empty_action"
+    },
+    "no_food_match": {
+      "line": "copy_progress.strings.food_search_empty",
+      "action": "food_search_empty_action"
+    },
+    "no_weigh_ins": {
+      "line": "copy_progress.strings.weight_empty",
+      "action": "copy_progress.strings.weight_log"
+    },
+    "no_strength_records": {
+      "line": "copy_progress.strings.strength_empty",
+      "action": "strength_empty_action"
+    },
+    "coach_empty": {
+      "line": "coach_empty",
+      "action": null
+    },
+    "search_no_results": {
+      "line": "copy_explore.strings.library_no_match",
+      "action": "copy_explore.strings.clear_search"
+    },
+    "filter_no_results": {
+      "line": "copy_explore.strings.library_filters_no_match",
+      "line_with_search": "copy_explore.strings.library_filters_search_no_match",
+      "action": "copy_explore.strings.clear_filters",
+      "action_with_search": "copy_explore.strings.clear_filters_search"
+    },
+    "muscle_search_no_results": {
+      "line": "copy_explore.strings.muscle_list_no_match",
+      "action": "copy_explore.strings.clear_search"
+    },
+    "muscle_no_exercises": {
+      "line": "copy_explore.strings.sheet_no_exercises",
+      "action": "copy_explore.strings.sheet_no_exercises_action"
+    },
+    "builder_no_exercises": {
+      "line": "copy_workouts.strings.builder_empty",
+      "action": "copy_workouts.strings.add_exercises"
+    },
+    "picker_no_results": {
+      "line": "copy_workouts.strings.picker_no_match",
+      "action": null
+    }
+  },
+  "reused_keys": [
+    "copy_workouts.strings.history_empty_title, history_empty_body, history_empty_action",
+    "copy_workouts.strings.routines_empty_title, routines_empty_body, routines_empty_action",
+    "copy_workouts.strings.media_pending (exercise detail media, every state)",
+    "copy_workouts.strings.saved_toast, routine_saved_toast (success)",
+    "copy_profile.strings.favourites_empty, favourites_empty_action",
+    "copy_profile.strings.coach_suggestions (coach empty: the chips are the action)",
+    "copy_profile.strings.profile_saved_toast, export_done_toast, delete_done (success)",
+    "copy_progress.strings.food_search_empty",
+    "copy_progress.strings.weight_empty, weight_log",
+    "copy_progress.strings.strength_empty, training_empty, nutrition_empty, recovery_empty",
+    "subscription.json purchase_mock and restore.prototype_message (unchanged success paths)",
+    "copy_explore.strings.library_no_match, library_filters_no_match, library_filters_search_no_match, clear_search, clear_filters, clear_filters_search, muscle_list, muscle_list_no_match, sheet_no_exercises, sheet_no_exercises_action (moved from prototype literals in v0.8)"
+  ],
+  "date_formats": {
+    "note": "Patterns the prototype uses (en-GB, Asia/Kolkata local time). Flutter should match them with intl DateFormat patterns given here. Write the output without a comma after the weekday: 'Thu 3 Dec', not 'Thu, 3 Dec' (some browsers add one).",
+    "day_short": {
+      "pattern": "EEE d MMM",
+      "example": "Thu 3 Dec",
+      "used_for": "History rows, entry lead, compare_with {date}, Home week rows"
+    },
+    "date_short": {
+      "pattern": "d MMM",
+      "example": "3 Dec",
+      "used_for": "week_of, previous_from, strength and chart labels, last_updated on an older day"
+    },
+    "date_long": {
+      "pattern": "d MMMM yyyy",
+      "example": "3 December 2026",
+      "used_for": "date of birth, subscription started_on / renews_on"
+    },
+    "weekday_date_long": {
+      "pattern": "EEEE, d MMMM",
+      "example": "Thursday, 3 December",
+      "used_for": "copy_home home_date {date_long}"
+    },
+    "month_year": {
+      "pattern": "MMMM yyyy",
+      "example": "December 2026",
+      "used_for": "monthly training chart periods"
+    },
+    "month_short": {
+      "pattern": "MMM",
+      "example": "Dec",
+      "used_for": "chart axis ticks"
+    },
+    "time": {
+      "pattern": "HH:mm",
+      "example": "14:05",
+      "used_for": "entry lead time, last_updated {time} today"
+    },
+    "last_updated_older": {
+      "pattern": "d MMM, HH:mm",
+      "example": "2 Dec, 18:40",
+      "used_for": "last_updated {time} when not today"
+    },
+    "number": {
+      "pattern": "#,##0 (en-GB grouping)",
+      "example": "4,607",
+      "used_for": "volume in kg, kcal"
+    }
+  },
+  "simulation": {
+    "tooling": true,
+    "note": "Review tooling, not product. The control lives only in the sidebar, never inside the phone. Screens show the real product state for each mode and never the word 'simulated'.",
+    "default": "normal",
+    "slow_line_after_ms": 10000,
+    "modes": [
+      {
+        "id": "normal",
+        "label": "Normal",
+        "delay_ms": 0,
+        "result": "success",
+        "help": "Everything loads at once, as in earlier versions."
+      },
+      {
+        "id": "slow",
+        "label": "Slow",
+        "delay_ms": 15000,
+        "result": "success",
+        "help": "Each server action takes 15 s. The 'Still loading' line shows after 10 s."
+      },
+      {
+        "id": "offline",
+        "label": "Offline",
+        "delay_ms": 0,
+        "result": "offline",
+        "help": "Server actions fail with the offline copy. Workout logging still works and saves on this phone."
+      },
+      {
+        "id": "server_error",
+        "label": "Server error",
+        "delay_ms": 1500,
+        "result": "server",
+        "help": "Server actions fail with the server error copy after 1.5 s."
+      }
+    ],
+    "rules": {
+      "slow_delay_vs_line": "Slow delay_ms (15000) is above slow_line_after_ms (10000) so the slow line is reachable. Keep it that way if either number changes.",
+      "retry": "Retry runs the same action again in the current mode. Switch to Normal, then tap Retry, to see the success path.",
+      "model_3d_progress": "The 3D cover's percent moves from 0 to 100 over the mode's delay_ms (Normal: straight to ready). On Offline and Server error it stops where it is and the error cover shows.",
+      "back_online": "Switching from Offline to any other mode counts as the connection returning: pending workouts sync, then 'synced' shows once.",
+      "workout_logging": "Logging sets, the rest timer and Finish never go through the simulation. Only the sync after Finish does."
+    }
+  },
+  "tooling": {
+    "tooling": true,
+    "note": "Review tooling, not product. Sidebar and grid-view copy only. Never shown inside the phone frame.",
+    "strings": {
+      "sim_title": "Simulate connection",
+      "sim_help": "Changes how server actions behave in every phone. Default is Normal. Switching to the demo user (Aarav) reloads the demo and drops any workout still waiting to sync.",
+      "sim_status": "Connection: {mode}",
+      "states_group": "States",
+      "light_group": "Light theme",
+      "theme_label": "Phone theme",
+      "theme_dark": "Dark",
+      "theme_light": "Light",
+      "grid_light": "Tab roots in light",
+      "grid_single_3d": "The 3D body runs in single view only (one graphics context at a time).",
+      "entry_library_loading": "Library loading",
+      "entry_library_error": "Library error",
+      "entry_offline_finish": "Offline workout finish",
+      "entry_3d_progress": "3D load progress",
+      "entry_3d_error": "3D load error",
+      "entry_coach_offline": "Coach offline",
+      "entry_history_pending": "History, waiting to sync",
+      "entry_food_search_error": "Food search error",
+      "entry_profile_save_offline": "Profile save offline",
+      "entry_delete_offline": "Delete account offline",
+      "entry_toast_success": "Message: success (save profile, Normal)",
+      "entry_toast_error": "Message: error (save profile, Server error)",
+      "entry_toast_offline": "Message: offline (save profile, Offline)",
+      "entry_toast_info": "Message: info with Undo (remove a favourite)",
+      "entry_form_errors": "Form errors: inline, plus a summary message"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+/* Tags: non-interactive status (icon + text, never colour alone). Server component friendly. */
+import { t } from '@/shared/copy';
+import type { ContentStatus } from '@/shared/types/admin';
+import { Icon, type IconName } from './Icon';
+
+export type TagTone = 'neutral' | 'ok' | 'bad' | 'warn' | 'strong';
+
+export function Tag({ children, icon, tone = 'neutral', fill }: { children: string; icon?: IconName; tone?: TagTone; fill?: boolean }) {
+  const cls = tone === 'neutral' ? 'tag' : tone === 'strong' ? 'tag tag-strong' : `tag tag-${tone}`;
+  return <span className={cls}>{icon && <Icon name={icon} fill={fill} />}<span>{children}</span></span>;
+}
+
+/** "Sample data" on demo records (users, analytics, reports, subscribers, audit log). */
+export function SampleTag() {
+  return (
+    <span className="tag tag-sample">
+      <Icon name="science" />
+      <span aria-hidden="true">{t('common.sample_tag')}</span>
+      <span className="sr-only">{t('common.sample_tag_sr')}</span>
+    </span>
+  );
+}
+
+/** "Placeholder" on anything that is not final (the v1 mannequin, phase-2 screens). */
+export function PlaceholderTag() {
+  return <Tag icon="construction">{t('common.placeholder_tag')}</Tag>;
+}
+
+export function StatusTag({ status }: { status: ContentStatus }) {
+  return status === 'draft'
+    ? <Tag icon="edit_note">{t('common.draft_tag')}</Tag>
+    : <Tag icon="check_circle" tone="ok">{t('common.published_tag')}</Tag>;
+}
