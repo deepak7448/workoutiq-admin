@@ -1,5 +1,5 @@
 'use client';
-/* Anatomy models > Mesh-ID mapping (prototype 6b, spec §21 "map anatomical mesh identifiers"). Each muscle maps to
+/* Anatomy > Mesh-ID mapping (prototype 6b, spec §21 "map anatomical mesh identifiers"). Each muscle maps to
    one or more mesh names from the shown version's manifest (api.anatomy.manifest), each used once. Editable: a
    draft, or the live version while no draft exists, for roles with anatomy edit. Saved with validateMeshMapping
    first; the API checks the same rules again. */
@@ -13,44 +13,43 @@ import { useGuardedNavigate } from '@/shared/store/navGuard';
 import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
 import { LoadState, NoteBox } from '@/shared/ui/States';
-import type { BodyModel } from '@/shared/types/data';
 import { anatomyHref } from '../lib/params';
 import { shownVersion, useAnatomyBase, useAnatomyParams, type AnatomyBase } from '../lib/useAnatomy';
-import { modelLabel, verLabel } from '../lib/view';
+import { verLabel } from '../lib/view';
 import { AnatomyControls } from './AnatomyControls';
 import { MeshMappingEditor } from './MeshMappingEditor';
 
 export function MeshMappingScreen() {
-  const { model, version, muscle } = useAnatomyParams();
+  const { version, muscle } = useAnatomyParams();
   const q = useAnatomyBase();
   return (
     <div className="screen">
       <PageHeader title={t('anatomy.title')} />
       <LoadState q={q} area="anatomy" shape="cards">
-        {(d) => <MeshBody d={d} model={model} picked={version} muscle={muscle} />}
+        {(d) => <MeshBody d={d} picked={version} muscle={muscle} />}
       </LoadState>
     </div>
   );
 }
 
-function MeshBody({ d, model, picked, muscle }: { d: AnatomyBase; model: BodyModel; picked: number | null; muscle: string | null }) {
-  const md = d.models[model];
+function MeshBody({ d, picked, muscle }: { d: AnatomyBase; picked: number | null; muscle: string | null }) {
+  const md = d.model;
   const ver = shownVersion(md, picked);
   const canEdit = useCan('anatomy', 'edit');
   const canCreate = useCan('anatomy', 'create');
   const go = useGuardedNavigate();
   const draft = draftVersions(md)[0];
   const editable = canEdit && meshEditable(md, ver);
-  const mq = useQuery(`anatomy:manifest:${model}:${ver.version}`, (api, signal) => api.anatomy.manifest(model, ver.version, { signal }));
-  const viewDraft = useCallback(() => { if (draft) go(anatomyHref('mesh', { model, version: draft.version })); }, [draft, go, model]);
+  const mq = useQuery(`anatomy:manifest:${ver.version}`, (api, signal) => api.anatomy.manifest(ver.version, { signal }));
+  const viewDraft = useCallback(() => { if (draft) go(anatomyHref('mesh', { version: draft.version })); }, [draft, go]);
   const manifestNames = useMemo(() => mq.data?.rows.map((r) => r.mesh_name), [mq.data]);
   const [initialSel] = useState(() => (muscle && d.muscles.some((m) => m.id === muscle) ? muscle : null));
 
   return (
     <>
-      <AnatomyControls tab="mesh" model={model} md={md} shown={ver} picked={picked} />
+      <AnatomyControls tab="mesh" md={md} shown={ver} picked={picked} />
       {!canCreate && <div className="ana-gap"><NoteBox icon="visibility">{t('anatomy.view_only_note')}</NoteBox></div>}
-      <p className="lead ana-gap">{t('anatomy.mesh_mapping_note')} {t('anatomy.manifest_of', { model: modelLabel(model), version: ver.version })}</p>
+      <p className="lead ana-gap">{t('anatomy.mesh_mapping_note')} {t('anatomy.manifest_of', { version: ver.version })}</p>
       {ver.status === 'current' && draft && canEdit && (
         <div className="note-box ana-gap" data-live-locked>
           <Icon name="lock" />
@@ -65,7 +64,7 @@ function MeshBody({ d, model, picked, muscle }: { d: AnatomyBase; model: BodyMod
       )}
       <LoadState q={mq} area="anatomy" shape="list">
         {() => manifestNames && (
-          <MeshMappingEditor key={`${model}:${ver.version}`} model={model} md={md} ver={ver} versionLabel={verLabel(ver)}
+          <MeshMappingEditor key={ver.version} md={md} ver={ver} versionLabel={verLabel(ver)}
             manifestNames={manifestNames} muscles={d.muscles} editable={editable} initialSel={initialSel} />
         )}
       </LoadState>

@@ -4,12 +4,10 @@ import { EXPLORE_STRINGS } from '@/shared/data/copy';
 import type { CheckState, GlbUploadResult } from '@/shared/lib/api/types';
 import { sideOfMesh, type LostMuscle, type VersionDiff } from '@/shared/lib/domain/anatomy';
 import type { ModelVersion, VersionStatus } from '@/shared/types/admin';
-import type { BodyModel, Id } from '@/shared/types/data';
+import type { Id } from '@/shared/types/data';
 
 export type NameOf = (id: Id) => string;
 
-export const modelLabel = (m: BodyModel) => t(m === 'male' ? 'anatomy.model_male' : 'anatomy.model_female');
-export const modelPickLabel = () => EXPLORE_STRINGS.model_label ?? '';
 export const layerColLabel = () => EXPLORE_STRINGS.layer_label ?? '';
 export const layerLabel = (l: 'superficial' | 'deep') => (l === 'deep' ? EXPLORE_STRINGS.layer_deep : EXPLORE_STRINGS.layer_surface) ?? l;
 

@@ -1,5 +1,4 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -82,9 +81,7 @@ describe('Brand', () => {
 });
 
 describe('brand icons and manifest', () => {
-  it('sync --check covers the brand files, byte-identical to fitzone-design/brand', () => {
-    const out = execFileSync(process.execPath, [join(ROOT, 'tools/sync.mjs'), '--check'], { encoding: 'utf8' });
-    expect(out).toMatch(/OK.*5 brand icons, brand colours/);
+  it('brand files are byte-identical to fitzone-design/brand (sync.test.ts runs sync --check)', () => {
     for (const [src, dst] of [
       ['workoutiq-favicon.svg', 'src/app/icon.svg'], ['favicon.ico', 'src/app/favicon.ico'],
       ['png/apple-touch-icon-180.png', 'src/app/apple-icon.png'],

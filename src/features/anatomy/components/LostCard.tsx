@@ -11,13 +11,12 @@ import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { DataTable, type Column } from '@/shared/ui/DataTable';
 import { Tag } from '@/shared/ui/Tag';
-import type { BodyModel, Id } from '@/shared/types/data';
+import type { Id } from '@/shared/types/data';
 import { CardTitle } from '@/shared/ui/Card';
 import { lostList, partialBody, type NameOf } from '../lib/view';
 import { None } from './None';
 
 interface Props {
-  model: BodyModel;
   version: number;
   liveVersion: number;
   diff: VersionDiff;
@@ -34,7 +33,7 @@ function DecisionTag({ l }: { l: LostMuscle }) {
   return l.partial ? <Tag icon="task_alt">{t('anatomy.lost_accepted', { mesh: l.names.join(', ') })}</Tag> : <Tag icon="block">{t('anatomy.lost_no_mesh')}</Tag>;
 }
 
-export function LostCard({ model, version, liveVersion, diff, newUnmapped, editable, name, onEdit }: Props) {
+export function LostCard({ version, liveVersion, diff, newUnmapped, editable, name, onEdit }: Props) {
   const toast = useToast();
   const [accept, setAccept] = useState<LostMuscle | null>(null);
   const columns: Column<LostMuscle>[] = [
@@ -75,7 +74,7 @@ export function LostCard({ model, version, liveVersion, diff, newUnmapped, edita
         body={accept ? (accept.partial ? partialBody(accept, version, name) : t('anatomy.lost_no_mesh_body', { name: name(accept.id), list: mesh, version })) : ''}
         confirmLabel={action}
         onCancel={() => setAccept(null)}
-        run={(signal) => getApi().anatomy.acceptLoss(model, version, accept?.id ?? '', { signal })}
+        run={(signal) => getApi().anatomy.acceptLoss(version, accept?.id ?? '', { signal })}
         onDone={() => {
           const l = accept;
           setAccept(null);

@@ -31,8 +31,11 @@ const CHECK = process.argv.includes('--check');
 
 const DATA_SRC = join(REPO, 'fitzone-design', 'data');
 const DATA_DST = join(ROOT, 'src', 'data');
-/** Phone-only data files: never copied into the admin (and flagged as stale if they appear in src/data). */
-const DATA_SKIP = new Set(['copy_app.json', 'camera_counting.json', 'motion_counting.json', 'wearables.json']);
+/** Phone-only data files: never copied into the admin (and flagged as stale if they appear in src/data). The line
+    drawings (exercise_art/ and its credits) are part of the phone app. */
+const DATA_SKIP = new Set([
+  'copy_app.json', 'wearables.json', 'sync_privacy.json', 'notifications.json', 'exercise_art.json', 'search_words.json',
+]);
 const TOKENS_SRC = join(REPO, '.claude', 'skills', 'fitzone-design-system', 'tokens-v1.css');
 const TOKENS_DST = join(ROOT, 'src', 'app', 'tokens.css');
 const ANATOMY_SRC = join(REPO, 'fitzone-design', 'src', 'anatomy3d.js');

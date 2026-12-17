@@ -5,7 +5,7 @@ export type Id = string;
 
 // ---- content ---------------------------------------------------------------------------------------------
 export type Difficulty = 'beginner' | 'intermediate' | 'advanced';
-export type ExerciseType = 'compound' | 'isolation';
+export type ExerciseType = 'compound' | 'isolation' | 'stretching' | 'cardio';
 
 export interface Exercise {
   id: Id;
@@ -108,11 +108,10 @@ export interface ManifestStructure {
   side: Side;
   layer: MuscleLayer;
 }
-export type BodyModel = 'male' | 'female';
 export interface ManifestModel {
   model_id: Id;
   display_name: string;
-  body: BodyModel;
+  body: string;
   format: string;
   format_note: string;
   version: number;
@@ -200,17 +199,63 @@ export interface AppConfig {
   form_check_enabled: boolean;
   maintenance_message: string;
   maintenance_message_max_chars: number;
+  maintenance_message_forbidden_pattern: string;
   min_app_version: string;
   min_app_version_pattern: string;
+  client_names: ClientNames;
+  client_name_max_chars: number;
+  client_name_pattern: string;
+  limits: Limits;
+  image_sizes: ImageSizes;
+  plans: Plans;
+  uploads: Uploads;
+  coach: CoachLimits;
+  sandbox_purchase_accounts: string[];
+  sandbox_purchase_accounts_max: number;
+  limits_ranges: LimitRanges;
   note?: string;
 }
 
+/** What the "New sign-in" email calls each client. */
+export interface ClientNames { mobile: string; admin: string }
+// Type aliases (not interfaces) so a limits group can be read as Record<string, number> by key.
+export type WorkoutLimits = { max_kg: number; max_reps: number; max_duration_s: number; max_exercises: number; max_sets_per_exercise: number };
+export type DailyLimits = { workouts: number; health_uploads: number; new_activity_sessions: number; new_meals: number; new_photos: number };
+export interface Limits { workout: WorkoutLimits; daily: DailyLimits }
+export interface Range { min: number; max: number }
+/** px, and the stored WebP's quality. */
+export type ImageSizes = { photo_max_side: number; thumb_side: number; avatar_side: number; webp_quality: number };
+export type ProgressRange = 'week' | 'month' | 'year';
+/** What the free plan gets (DECISIONS D-19). limits_enabled off: the limits are kept but refuse nobody (D-24). */
+export type Plans = { limits_enabled: boolean; free_routines: number; free_progress_ranges: ProgressRange[] };
+/** Upload limits (DECISIONS D-14). The admin media limits can only be stricter than the server's ceilings,
+    which are the ends of limits_ranges.uploads. image_min_px is the image's shorter side. */
+export type Uploads = {
+  photo_max_mb: number; max_photos_total: number;
+  image_max_mb: number; image_min_px: number; video_max_mb: number; video_max_s: number;
+};
+/** What the AI coach may cost (DECISIONS D-2). Days and months are UTC; prices are rupees per million tokens.
+    fixed_replies_per_day: safety replies stored per person per day (above it they still show, unsaved). */
+export type CoachLimits = { daily_messages: number; fixed_replies_per_day: number; max_output_tokens: number; monthly_budget_inr: number; price_per_mtok_in_inr: number; price_per_mtok_out_inr: number };
+/** The allowed range of every number setting, by group (API.md §20 AdminConfig.limits_ranges). */
+export interface LimitRanges {
+  workout: Record<keyof WorkoutLimits, Range>;
+  daily: Record<keyof DailyLimits, Range>;
+  image_sizes: Record<keyof ImageSizes, Range>;
+  plans: { free_routines: Range };
+  uploads: Record<keyof Uploads, Range>;
+  coach: Record<keyof CoachLimits, Range>;
+}
+
 export interface UploadLimit { types: string[]; extensions: string[]; max_mb: number; min_px?: number; max_seconds?: number }
-export interface UploadLimits { image: UploadLimit; video: UploadLimit; glb: UploadLimit; [k: string]: unknown }
+/** glb is gone from the data since D-22 (the 3D body ships with the apps); the unreachable GLB upload code checks for it. */
+export interface UploadLimits { image: UploadLimit; video: UploadLimit; glb?: UploadLimit; [k: string]: unknown }
 
 export type Area =
   | 'dashboard' | 'users' | 'exercises' | 'muscles' | 'mapping' | 'anatomy' | 'media'
-  | 'programs' | 'nutrition' | 'featured' | 'reports' | 'subscriptions' | 'config';
+  | 'programs' | 'nutrition' | 'featured' | 'reports' | 'subscriptions' | 'config'
+  /** Not a nav area (roles.rules): who may read the change log (Recent changes, All changes). */
+  | 'audit';
 export type Action = 'view' | 'create' | 'edit' | 'delete' | 'publish';
 export type RoleMatrix = Record<StaffRole, Record<Area, Action[]>>;
 

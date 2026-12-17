@@ -1,5 +1,5 @@
 'use client';
-/* The data every anatomy screen needs: both models (versions, manifests, mappings), the muscle list (names, views)
+/* The data every anatomy screen needs: the 3D body model (versions, manifests, mappings), the muscle list (names, views)
    and lookups (staff names, upload limits). One query, so one LoadState covers the screen; saves re-read it. */
 import { useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -7,17 +7,17 @@ import { useQuery } from '@/shared/lib/api/query';
 import { currentVersion, versionOf } from '@/shared/lib/domain/anatomy';
 import type { ModelState, ModelVersion, Muscle } from '@/shared/types/admin';
 import type { Lookups } from '@/shared/lib/api/types';
-import type { BodyModel, Id } from '@/shared/types/data';
+import type { Id } from '@/shared/types/data';
 import { parseAnatomyParams, type AnatomyParams } from './params';
 
-export interface AnatomyBase { models: Record<BodyModel, ModelState>; muscles: Muscle[]; lookups: Lookups }
+export interface AnatomyBase { model: ModelState; muscles: Muscle[]; lookups: Lookups }
 
 export function useAnatomyBase() {
   return useQuery<AnatomyBase>('anatomy:base', async (api, signal) => {
-    const [models, muscles, lookups] = await Promise.all([
-      api.anatomy.models({ signal }), api.muscles.list({ signal }), api.lookups({ signal }),
+    const [model, muscles, lookups] = await Promise.all([
+      api.anatomy.model({ signal }), api.muscles.list({ signal }), api.lookups({ signal }),
     ]);
-    return { models, muscles, lookups };
+    return { model, muscles, lookups };
   });
 }
 

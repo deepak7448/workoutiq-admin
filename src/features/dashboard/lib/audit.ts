@@ -1,11 +1,10 @@
 /* Audit lines, as in the prototype: "{name} ({role}) {action} {target}". The server sends names it knows
-   (AuditRow.who_name / target_name / report); config settings and anatomy models are labelled here. */
+   (AuditRow.who_name / target_name / report); config settings and the 3D body model are labelled here. */
 import { hasCopy, t, tk } from '@/shared/copy';
 import type { AuditRow } from '@/shared/lib/api/types';
-import { configLabel, roleLabel } from '@/shared/lib/people';
+import { CONFIG_TARGETS, configLabel, roleLabel } from '@/shared/lib/people';
 
 const REPORT_TYPE = { content_error: 'reports.type_content_error', bug: 'reports.type_bug', coach_answer: 'reports.type_coach_answer' } as const;
-const MODEL = { male: 'anatomy.model_male', female: 'anatomy.model_female' } as const;
 
 /** The verb of an audit action ("suspended", "published"). An action the copy doesn't know shows its id. */
 export function actionLabel(action: string): string {
@@ -20,10 +19,9 @@ export function targetLabel(e: AuditRow): string {
       ? t('dashboard.audit_target_report', { type: t(REPORT_TYPE[e.report.type]), name: e.report.reporter_name })
       : tg.id;
   }
-  if (tg.type === 'config') return configLabel(tg.id);
+  if (CONFIG_TARGETS.includes(tg.type)) return configLabel(tg.id);
   if (tg.type === 'anatomy') {
-    const model = tg.id === 'male' || tg.id === 'female' ? t(MODEL[tg.id]) : tg.id;
-    return tg.version ? t('dashboard.audit_target_version', { model, version: tg.version }) : t('anatomy.card_title', { model });
+    return tg.version ? t('dashboard.audit_target_version', { version: tg.version }) : t('anatomy.card_title');
   }
   return e.target_name ?? tg.name ?? tg.id;
 }

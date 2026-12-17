@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { MediaDetail } from '@/features/media/components/MediaDetail';
 import { MediaScreen } from '@/features/media/components/MediaScreen';
 import { t, tn } from '@/shared/copy';
+import { EXERCISES } from '@/shared/data';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { Providers } from '@/shared/layout/Providers';
 import { getApi } from '@/shared/lib/api';
@@ -30,7 +31,7 @@ describe('media list', () => {
   it('every exercise starts as Media pending; status filter + search', async () => {
     const user = userEvent.setup();
     show('/media', <MediaScreen />);
-    expect(await screen.findByText(tn('common.rows_count', 77))).toBeInTheDocument();
+    expect(await screen.findByText(tn('common.rows_count', EXERCISES.length))).toBeInTheDocument();
     expect(screen.getByRole('main')).toHaveTextContent(t('media.pending_note'));
     await user.selectOptions(screen.getByLabelText(t('media.filter_status')), 'ready');
     expect(await screen.findByText(t('media.empty_title'))).toBeInTheDocument();

@@ -18,7 +18,7 @@ export function getDb(): DbShape {
 const COLLECTIONS = ['exercises', 'exm', 'muscles', 'groups', 'programs', 'foods', 'users', 'reports', 'audit', 'featured'] as const;
 function looksValid(d: DbShape | null): d is DbShape {
   if (!d || typeof d !== 'object' || d.seed !== seedVersion()) return false;
-  return COLLECTIONS.every((k) => Array.isArray(d[k])) && typeof d.media === 'object' && typeof d.models === 'object' && typeof d.seq === 'number';
+  return COLLECTIONS.every((k) => Array.isArray(d[k])) && typeof d.media === 'object' && typeof d.model === 'object' && typeof d.seq === 'number';
 }
 
 /** Persist after a mutation and tell the query cache (it re-reads what is on screen). */

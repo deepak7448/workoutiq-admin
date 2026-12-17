@@ -6,6 +6,7 @@ import { MuscleEditor } from '@/features/muscles/components/MuscleEditor';
 import { MusclesScreen } from '@/features/muscles/components/MusclesScreen';
 import { groupMuscles } from '@/features/muscles/lib/group';
 import { t, tn } from '@/shared/copy';
+import { EXERCISE_MUSCLES } from '@/shared/data';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { Providers } from '@/shared/layout/Providers';
 import { getApi } from '@/shared/lib/api';
@@ -32,7 +33,7 @@ describe('muscles list', () => {
     const table = screen.getByRole('table', { name: t('muscles.title') });
     expect(within(table).getAllByRole('rowheader', { name: 'Chest' })).toHaveLength(1);
     const row = screen.getByRole('link', { name: 'Deltoid (lateral)' }).closest('tr') as HTMLElement;
-    expect(row).toHaveTextContent('8');
+    expect(row).toHaveTextContent(String(EXERCISE_MUSCLES.filter((m) => m.muscle_id === 'deltoid_lateral').length));
     expect(row).toHaveTextContent('deltoid_lateral__l');
     await user.type(screen.getByLabelText(t('muscles.search_label')), 'zzz');
     expect(await screen.findByText(t('muscles.empty_title'))).toBeInTheDocument();

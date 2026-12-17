@@ -12,6 +12,8 @@ import { DataTable, type Column } from '@/shared/ui/DataTable';
 import { LinkButton } from '@/shared/ui/LinkButton';
 import { EmptyState, LoadState } from '@/shared/ui/States';
 import { SampleTag } from '@/shared/ui/Tag';
+import { AccessDenied } from '@/features/auth/components/AccessDenied';
+import { useCan } from '@/features/auth/components/Can';
 import { actionSentence } from '../lib/audit';
 
 interface Line { e: AuditRow; when: string; role: string; action: string }
@@ -37,7 +39,12 @@ function AuditTable({ rows }: { rows: AuditRow[] }) {
   );
 }
 
+/** Without audit.view the page is refused before anything is requested (the server answers 403). */
 export function AuditLogScreen() {
+  return useCan('audit', 'view') ? <AuditLog /> : <AccessDenied area="audit" />;
+}
+
+function AuditLog() {
   const q = useQuery('audit', (api, signal) => api.audit.list({ signal }));
   return (
     <div className="screen">

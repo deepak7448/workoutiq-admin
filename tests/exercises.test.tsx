@@ -4,10 +4,11 @@ import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { ExerciseEditor } from '@/features/exercises/components/ExerciseEditor';
 import { ExercisesScreen } from '@/features/exercises/components/ExercisesScreen';
-import { filterExercises, mediaSummary, NO_FILTERS } from '@/features/exercises/lib/options';
+import { filterExercises, mediaSummary, NO_FILTERS, typeOptions } from '@/features/exercises/lib/options';
 import { sortedErrors } from '@/features/exercises/lib/form';
 import { t, tn } from '@/shared/copy';
-import { exerciseToInput } from '@/shared/lib/domain/content';
+import { EXERCISES } from '@/shared/data';
+import { EXERCISE_TYPES, exerciseToInput, validateExercise } from '@/shared/lib/domain/content';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { Providers } from '@/shared/layout/Providers';
 import { getApi } from '@/shared/lib/api';
@@ -16,7 +17,7 @@ import { devSignInAs } from '@/shared/lib/api/mock/server';
 import type { StaffRole } from '@/shared/types/data';
 import { nav } from './helpers/next';
 
-const N = 77;
+const N = EXERCISES.length;
 const show = (path: string, ui: ReactNode, role: StaffRole = 'admin') => {
   devSignInAs(role);
   nav.path = path;
@@ -35,7 +36,7 @@ describe('exercises list', () => {
     expect(await screen.findByText(tn('common.rows_count', N))).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Flat bench press' })).toHaveAttribute('href', '/exercises/flat_bench_press');
     expect(screen.queryByRole('columnheader', { name: t('exercises.col_updated') })).toBeNull();
-    await user.type(screen.getByLabelText(t('exercises.search_label')), 'Face pull');
+    await user.type(screen.getByLabelText(t('exercises.search_label')), 'Band face pull');
     expect(await screen.findByText(t('common.showing_filtered', { n: 1, total: N }))).toBeInTheDocument();
     await user.type(screen.getByLabelText(t('exercises.search_label')), 'zzz');
     expect(await screen.findByText(t('exercises.empty_title'))).toBeInTheDocument();
@@ -49,6 +50,13 @@ describe('exercises list', () => {
     expect(filterExercises(rows, { ...NO_FILTERS, status: 'draft' })).toHaveLength(0);
     expect(filterExercises(rows, { ...NO_FILTERS, q: 'BENCH' }).every((e) => /bench/i.test(e.name))).toBe(true);
     expect(mediaSummary(undefined)).toBe(t('media.status_pending'));
+  });
+  it('every library exercise passes the form checks, stretching and cardio included; the Type field offers all four', async () => {
+    devSignInAs('admin');
+    const rows = await getApi().exercises.list();
+    expect(new Set(rows.map((e) => e.exercise_type))).toEqual(new Set(EXERCISE_TYPES));
+    for (const e of rows) expect([e.id, validateExercise(exerciseToInput(e), rows, e.id, true)]).toEqual([e.id, {}]);
+    expect(typeOptions().map((o) => o.label)).toEqual(['Compound', 'Isolation', 'Stretching', 'Cardio']);
   });
   it('RBAC: admin gets Add exercise (primary); support gets the no-create note instead', async () => {
     show('/exercises', <ExercisesScreen />);

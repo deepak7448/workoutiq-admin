@@ -1,7 +1,7 @@
 'use client';
 /* The mapping form for one version: lost-mesh card (drafts), unmapped muscles, the muscle -> mesh table, the editor
    for the selected muscle, the 3D preview and the Save bar (only while something changed). Mounted per
-   model:version (key), so switching version starts a fresh form. */
+   version (key), so switching version starts a fresh form. */
 import { useCallback, useMemo, useState } from 'react';
 import { t, tn } from '@/shared/copy';
 import type { MuscleSelectedDetail } from '@/shared/anatomy/anatomy3d.js';
@@ -16,7 +16,7 @@ import { useToast } from '@/shared/store/toast';
 import { Button } from '@/shared/ui/Button';
 import { SaveBar } from '@/shared/ui/SaveBar';
 import type { ModelState, ModelVersion, Muscle } from '@/shared/types/admin';
-import type { BodyModel, Id } from '@/shared/types/data';
+import type { Id } from '@/shared/types/data';
 import { CardTitle } from '@/shared/ui/Card';
 import { initialMap, sameMap, withMesh, withoutMesh, type MeshMap } from '../lib/meshForm';
 import { useMuscleIndex } from '../lib/useAnatomy';
@@ -26,7 +26,6 @@ import { MeshPreviewCard } from './MeshPreviewCard';
 import { MeshTable } from './MeshTable';
 
 interface Props {
-  model: BodyModel;
   md: ModelState;
   ver: ModelVersion;
   versionLabel: string;
@@ -37,7 +36,7 @@ interface Props {
   initialSel: Id | null;
 }
 
-export function MeshMappingEditor({ model, md, ver, versionLabel, manifestNames, muscles, editable, initialSel }: Props) {
+export function MeshMappingEditor({ md, ver, versionLabel, manifestNames, muscles, editable, initialSel }: Props) {
   const { byId, name } = useMuscleIndex(muscles);
   const ids = useMemo(() => muscles.map((m) => m.id), [muscles]);
   const idSet = useMemo(() => new Set(ids), [ids]);
@@ -96,7 +95,7 @@ export function MeshMappingEditor({ model, md, ver, versionLabel, manifestNames,
       return;
     }
     const src = ver.mapping;
-    const r = await act.run((signal) => getApi().anatomy.saveMeshMapping(model, ver.version, mapping, { signal }), { kind: 'save', label: t('common.save') });
+    const r = await act.run((signal) => getApi().anatomy.saveMeshMapping(ver.version, mapping, { signal }), { kind: 'save', label: t('common.save') });
     if (r.ok) {
       setAfterSave({ src, map: initialMap(ids, r.data.mapping) });
       setForm(null);
@@ -116,7 +115,7 @@ export function MeshMappingEditor({ model, md, ver, versionLabel, manifestNames,
 
   return (
     <>
-      {diff && <LostCard model={model} version={ver.version} liveVersion={md.versions.find((v) => v.status === 'current')?.version ?? 0}
+      {diff && <LostCard version={ver.version} liveVersion={md.versions.find((v) => v.status === 'current')?.version ?? 0}
         diff={diff} newUnmapped={newUnmapped} editable={editable} name={name} onEdit={openEditor} />}
       <section className="card ana-gap" data-unmapped aria-labelledby="unm-h">
         <CardTitle id="unm-h">{t('anatomy.unmapped_title')} ({unmapped.length})</CardTitle>
@@ -143,7 +142,7 @@ export function MeshMappingEditor({ model, md, ver, versionLabel, manifestNames,
               error={err && err.muscleId === sel ? err.text : undefined} focusTick={focusTick}
               onAdd={(n) => add(sel, n)} onRemove={(n) => remove(sel, n)} />
           )}
-          <MeshPreviewCard model={model} versionLabel={versionLabel} meshes={previewMeshes} views={views} onPick={onPick} />
+          <MeshPreviewCard versionLabel={versionLabel} meshes={previewMeshes} views={views} onPick={onPick} />
         </div>
       </div>
     </>

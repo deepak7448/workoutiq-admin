@@ -15,6 +15,7 @@ import { getApi, IS_DEMO } from '@/shared/lib/api';
 import { focusPageTitle, takeTitleFocusRequest } from '@/shared/lib/focus';
 import { areaForPath, can } from '@/shared/lib/rbac';
 import { Drawer } from '@/shared/ui/Drawer';
+import { LogoMark } from '@/shared/ui/LogoMark';
 import { useSession } from '@/features/auth/lib/session';
 import { AccessDenied } from '@/features/auth/components/AccessDenied';
 import { OfflineBanner } from './OfflineBanner';
@@ -69,7 +70,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
     return () => cancelAnimationFrame(h);
   }, [path]);
 
-  if (!hydrated || !me) return <div className="signed-out" aria-busy="true"><p className="muted">{t('common.loading')}…</p></div>;
+  if (!hydrated || !me) return (
+    <div className="signed-out shell-load" role="status" aria-busy="true">
+      <div className="shell-load-box">
+        <LogoMark />
+        <span className="load-head"><i className="spin" aria-hidden="true" /><span>{t('common.loading')}…</span></span>
+      </div>
+    </div>
+  );
 
   const allowed = area === null || can(me.role, area, 'view');
   return (

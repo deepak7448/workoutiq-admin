@@ -5,7 +5,7 @@ import { setMode, SLOW_LINE_AFTER_MS } from '@/shared/lib/api/connection';
 import { devSignInAs } from '@/shared/lib/api/mock/server';
 import { glbTestFile } from '@/shared/lib/api/mock/scenarios';
 import { blankExercise } from '@/shared/lib/domain/content';
-import { parseGlbMeshNames, GlbParseError } from '@/shared/lib/domain/anatomy';
+import { parseGlbMeshNames, GlbParseError, validateMeshMapping } from '@/shared/lib/domain/anatomy';
 import { buildGlb } from './helpers/glb';
 
 const api = () => getApi();
@@ -46,9 +46,9 @@ describe('RBAC is enforced by the API, not just the UI', () => {
     expect((await fails(api().config.get())).kind).toBe('forbidden');
     await expect(api().exercises.list()).resolves.toBeInstanceOf(Array);
   });
-  it('content editor cannot upload anatomy models (view only) or open users', async () => {
+  it('content editor cannot upload the anatomy model (view only) or open users', async () => {
     devSignInAs('content_editor');
-    expect((await fails(api().anatomy.uploadGlb('male', glbTestFile('male', 'valid')))).kind).toBe('forbidden');
+    expect((await fails(api().anatomy.uploadGlb(glbTestFile('valid')))).kind).toBe('forbidden');
     expect((await fails(api().users.list())).kind).toBe('forbidden');
   });
   it('every write is audited with who and role', async () => {
@@ -64,11 +64,11 @@ describe('RBAC is enforced by the API, not just the UI', () => {
 describe('connection modes', () => {
   it('offline fails at once and changes nothing', async () => {
     devSignInAs('admin');
-    const before = (await api().config.get()).coach_enabled;
+    const before = (await api().config.get()).values.coach_enabled;
     setMode('offline');
     expect((await fails(api().config.set('coach_enabled', !before))).kind).toBe('offline');
     setMode('normal');
-    expect((await api().config.get()).coach_enabled).toBe(before);
+    expect((await api().config.get()).values.coach_enabled).toBe(before);
   });
   it('server error fails after its delay; slow answers after 15 s', async () => {
     vi.useFakeTimers();
@@ -98,37 +98,27 @@ describe('connection modes', () => {
 });
 
 describe('anatomy: mesh IDs only from the manifest', () => {
+  // D-22: no role may save a mapping any more, so the rule is checked on the shared validator the API uses
+  const name = (id: string) => id;
   it('rejects a mesh name that is not in the version manifest', async () => {
     devSignInAs('admin');
-    const models = await api().anatomy.models();
-    const live = models.male.versions.find((v) => v.status === 'current')!;
-    const map = { ...live.mapping, deltoid_lateral: ['made_up_mesh__l'] };
-    const e = await fails(api().anatomy.saveMeshMapping('male', live.version, map));
-    expect(e.kind).toBe('validation');
-    expect(e.fields?.mesh).toBeDefined();
+    const live = (await api().anatomy.model()).versions.find((v) => v.status === 'current')!;
+    const ids = new Set(Object.keys(live.mapping));
+    const bad = validateMeshMapping(live, { ...live.mapping, deltoid_lateral: ['made_up_mesh__l'] }, ids, name);
+    expect(bad).toMatchObject({ muscleId: 'deltoid_lateral' });
+    expect(validateMeshMapping(live, live.mapping, ids, name)).toBeNull();
   });
   it('rejects the same mesh mapped to two muscles', async () => {
     devSignInAs('admin');
-    const live = (await api().anatomy.models()).male.versions.find((v) => v.status === 'current')!;
+    const live = (await api().anatomy.model()).versions.find((v) => v.status === 'current')!;
     const [a, b] = Object.keys(live.mapping).filter((k) => live.mapping[k].length);
-    const e = await fails(api().anatomy.saveMeshMapping('male', live.version, { ...live.mapping, [b]: [...live.mapping[b], live.mapping[a][0]] }));
-    expect(e.kind).toBe('validation');
+    expect(validateMeshMapping(live, { ...live.mapping, [b]: [...live.mapping[b], live.mapping[a][0]] }, new Set(Object.keys(live.mapping)), name)).not.toBeNull();
   });
-  it('a valid GLB upload creates a draft version; duplicates create nothing', async () => {
+  it('admin may not upload a GLB or save a mapping (view only)', async () => {
     devSignInAs('admin');
-    const ok = await api().anatomy.uploadGlb('male', glbTestFile('male', 'valid'));
-    expect(ok.ok).toBe(true);
-    expect(ok.version).toBeGreaterThan(ok.liveVersion);
-    const n = (await api().anatomy.models()).male.versions.length;
-    const dup = await api().anatomy.uploadGlb('male', glbTestFile('male', 'duplicates'));
-    expect(dup.ok).toBe(false);
-    expect(dup.duplicates?.length).toBeGreaterThan(0);
-    expect((await api().anatomy.models()).male.versions.length).toBe(n);
-  });
-  it('wrong type and too big are rejected before any transfer', async () => {
-    devSignInAs('admin');
-    expect((await api().anatomy.uploadGlb('male', glbTestFile('male', 'wrong_type'))).wrongType).toBe(true);
-    expect((await api().anatomy.uploadGlb('male', glbTestFile('male', 'too_big'))).tooBig).toBe(true);
+    const live = (await api().anatomy.model()).versions[0];
+    expect((await fails(api().anatomy.uploadGlb(glbTestFile('valid')))).kind).toBe('forbidden');
+    expect((await fails(api().anatomy.saveMeshMapping(live.version, live.mapping))).kind).toBe('forbidden');
   });
 });
 

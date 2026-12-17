@@ -195,32 +195,14 @@ export function ToastStack() {
     });
   }, [close]);
 
-  // Keep the stack in the top-right, clear of the Top bar, primary buttons and the focused element (WCAG 2.4.11:
-  // a persistent error toast must not hide the field the keyboard is on): push it below anything it would cover.
+  // Keep the stack anchored at the top-right, clear of the sticky Top bar.
   const place = useCallback(() => {
     const b = box.current;
     if (!b || !b.children.length) return;
     const topBar = document.querySelector<HTMLElement>('.atop');
-    const minTop = topBar && topBar.offsetParent !== null ? Math.ceil(topBar.getBoundingClientRect().bottom) + 12 : 20;
-    const focused = document.activeElement instanceof HTMLElement && document.activeElement !== document.body && !b.contains(document.activeElement)
-      ? [document.activeElement] : [];
-    const avoid = [...document.querySelectorAll<HTMLElement>('.save-bar, .btn-primary, [data-prim], .pv-bar'), ...focused]
-      .filter((x) => x.offsetParent !== null && !b.contains(x) && !x.closest('[role="dialog"],[role="alertdialog"]'))
-      .map((x) => x.getBoundingClientRect())
-      .filter((r) => r.width > 0);
-    let top = minTop;
+    const top = topBar && topBar.offsetParent !== null ? Math.ceil(topBar.getBoundingClientRect().bottom) + 12 : 20;
     b.style.top = `${top}px`;
     b.style.bottom = 'auto';
-    for (let k = 0; k < 10; k++) {
-      const br = b.getBoundingClientRect();
-      const hit = avoid.find((r) => r.left < br.right && r.right > br.left && r.top < br.bottom && r.bottom > br.top);
-      if (!hit) break;
-      // never push the stack off the bottom of the window
-      const next = Math.min(Math.ceil(hit.bottom) + 8, Math.max(minTop, window.innerHeight - br.height - 8));
-      if (next <= top) break;
-      top = next;
-      b.style.top = `${top}px`;
-    }
   }, []);
   useLayoutEffect(() => { place(); }, [items, place]);
   useEffect(() => {

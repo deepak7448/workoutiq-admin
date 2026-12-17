@@ -21,7 +21,7 @@ export function SampleTag() {
   );
 }
 
-/** "Placeholder" on anything that is not final (the v1 mannequin, phase-2 screens). */
+/** "Placeholder" on anything that is not final (phase-2 screens). */
 export function PlaceholderTag() {
   return <Tag icon="construction">{t('common.placeholder_tag')}</Tag>;
 }

@@ -6,11 +6,9 @@ import { useCallback, useMemo, useState } from 'react';
 import { t } from '@/shared/copy';
 import { AnatomyPreview } from '@/shared/anatomy/AnatomyPreview';
 import type { BodyView, MuscleSelectedDetail } from '@/shared/anatomy/anatomy3d.js';
-import type { BodyModel } from '@/shared/types/data';
 import { CardTitle } from '@/shared/ui/Card';
 
 interface Props {
-  model: BodyModel;
   versionLabel: string;
   /** The selected muscle's meshes (null = nothing selected). Memoised by the caller. */
   meshes: string[] | null;
@@ -18,7 +16,7 @@ interface Props {
   onPick: (d: MuscleSelectedDetail) => void;
 }
 
-export function MeshPreviewCard({ model, versionLabel, meshes, views, onPick }: Props) {
+export function MeshPreviewCard({ versionLabel, meshes, views, onPick }: Props) {
   const [unknown, setUnknown] = useState<{ for: string[] | null; names: string[] }>({ for: null, names: [] });
   const onUnknownMeshes = useCallback((names: string[]) => setUnknown({ for: meshes, names }), [meshes]);
   const caption = useMemo(() => {
@@ -37,7 +35,7 @@ export function MeshPreviewCard({ model, versionLabel, meshes, views, onPick }: 
   return (
     <section className="card" aria-labelledby="mesh-pv-h">
       <CardTitle id="mesh-pv-h">{t('anatomy.mesh_preview')}</CardTitle>
-      <AnatomyPreview model={model} meshes={meshes ?? undefined} caption={caption} showFrom={views} onPick={onPick} onUnknownMeshes={onUnknownMeshes} />
+      <AnatomyPreview meshes={meshes ?? undefined} caption={caption} showFrom={views} onPick={onPick} onUnknownMeshes={onUnknownMeshes} />
       <div className="legend">
         <span><i className="sw-pri" />{t('anatomy.mesh_preview')}</span>
         <span><i className="sw-base" />{t('common.none')}</span>

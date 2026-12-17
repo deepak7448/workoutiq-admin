@@ -1,7 +1,7 @@
 {
   "version": "0.3",
   "source_note": "workoutIQ content team draft (v0.3). Sets, reps and rest start from the recommended_* fields in exercises.json; deviations are noted per exercise.",
-  "estimated_minutes_note": "Rough: sets × (about 40 s of work, 80 s for per-side sets, + rest), rounded up to 5 min. Warm-up not included.",
+  "estimated_minutes_note": "Rough: sets × (about 40 s of work, or the middle of a timed target, twice for per-side sets, + rest), rounded up to 5 min. Warm-up not included.",
   "access_note": "Proposed free/premium split per spec §26 (Free: 'Limited workout plans'; Premium: 'Advanced workout plans', 'Additional training programs'). Not a final product decision.",
   "programs": [
     {
@@ -2375,7 +2375,7 @@
           "id": "bw_b",
           "name": "Bodyweight B",
           "focus": "Full body",
-          "estimated_minutes": 30,
+          "estimated_minutes": 25,
           "exercises": [
             {
               "exercise_id": "lunge",

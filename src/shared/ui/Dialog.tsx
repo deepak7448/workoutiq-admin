@@ -6,6 +6,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { focusPageTitle, trapTab } from '@/shared/lib/focus';
+import { Icon } from './Icon';
 
 export interface DialogProps {
   open: boolean;
@@ -22,17 +23,20 @@ export interface DialogProps {
   status?: ReactNode;
   /** The intro sentence, first in the body; the dialog's aria-describedby points at it only. */
   description?: ReactNode;
+  /** A warning read before the intro sentence (icon + text, .field-warn); also in aria-describedby. */
+  warning?: string;
 }
 
 const APP_ROOT = '[data-app-root]';
 
-export function Dialog({ open, title, onClose, children, actions, alert = false, wide = false, initialFocus, status, description }: DialogProps) {
+export function Dialog({ open, title, onClose, children, actions, alert = false, wide = false, initialFocus, status, description, warning }: DialogProps) {
   const box = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
   const closeRef = useRef(onClose);
   useEffect(() => { closeRef.current = onClose; });
   const tid = useId();
   const bid = useId();
+  const wid = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -47,6 +51,8 @@ export function Dialog({ open, title, onClose, children, actions, alert = false,
       const op = opener.current as HTMLElement | null;
       requestAnimationFrame(() => {
         if (document.querySelector('[role="dialog"],[role="alertdialog"]')) return;
+        // The screen already moved focus (e.g. to the first invalid field after a refused save): keep it there.
+        if (document.activeElement && document.activeElement !== document.body) return;
         if (op && op.isConnected && op.offsetParent !== null) op.focus();
         else focusPageTitle();
       });
@@ -64,7 +70,7 @@ export function Dialog({ open, title, onClose, children, actions, alert = false,
         role={alert ? 'alertdialog' : 'dialog'}
         aria-modal="true"
         aria-labelledby={tid}
-        aria-describedby={description ? bid : undefined}
+        aria-describedby={[warning ? wid : '', description ? bid : ''].filter(Boolean).join(' ') || undefined}
         onKeyDown={(e) => {
           if (e.key === 'Escape') { e.stopPropagation(); closeRef.current(); return; }
           if (box.current) trapTab(e, box.current);
@@ -72,6 +78,7 @@ export function Dialog({ open, title, onClose, children, actions, alert = false,
       >
         <h2 id={tid} tabIndex={-1}>{title}</h2>
         <div className="dlg-body">
+          {warning && <p className="field-warn" id={wid}><Icon name="warning" size="sm" /><span>{warning}</span></p>}
           {description && <p id={bid}>{description}</p>}
           {children}
         </div>

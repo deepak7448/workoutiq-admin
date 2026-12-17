@@ -15,6 +15,7 @@ import { MuscleEditor } from '@/features/muscles/components/MuscleEditor';
 import { MusclesScreen } from '@/features/muscles/components/MusclesScreen';
 import { ProgramEditorScreen } from '@/features/programs/components/ProgramEditorScreen';
 import { t, tn } from '@/shared/copy';
+import { EXERCISES } from '@/shared/data';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { Providers } from '@/shared/layout/Providers';
 import { getApi } from '@/shared/lib/api';
@@ -147,7 +148,7 @@ describe('exercises ?muscle= filter', () => {
     await loaded(t('exercises.title'));
     const { exercise_ids: ids } = await getApi().mapping.exercisesFor('pectoralis_major_sternal');
     expect(screen.getByText(t('exercises.filter_muscle', { name: 'Pectoralis major (sternal head)' }))).toBeInTheDocument();
-    expect(screen.getByText(t('common.showing_filtered', { n: ids.length, total: 77 }))).toBeInTheDocument();
+    expect(screen.getByText(t('common.showing_filtered', { n: ids.length, total: EXERCISES.length }))).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Flat bench press' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: t('exercises.filter_muscle_clear') }));
     expect(nav.replace).toHaveBeenCalledWith('/exercises');
@@ -156,7 +157,7 @@ describe('exercises ?muscle= filter', () => {
     show(`/exercises?muscle=${encodeURIComponent(m)}`, <ExercisesScreen />, 'support');
     await loaded(t('exercises.title'));
     expect(screen.getByText(t('exercises.filter_muscle_unknown'))).toBeInTheDocument();
-    expect(screen.getByText(tn('common.rows_count', 77))).toBeInTheDocument();
+    expect(screen.getByText(tn('common.rows_count', EXERCISES.length))).toBeInTheDocument();
   });
 });
 
@@ -187,7 +188,7 @@ describe('anatomy tables', () => {
   it('versions: no "1 row" line under the card head; date and size cells stay on one line', async () => {
     show('/anatomy', <AnatomyScreen />);
     await loaded(t('anatomy.title'));
-    const card = await screen.findByRole('region', { name: t('anatomy.card_title', { model: t('anatomy.model_male') }) });
+    const card = await screen.findByRole('region', { name: t('anatomy.card_title') });
     await waitFor(() => expect(within(card).getByRole('table')).toBeInTheDocument());
     expect(within(card).queryByText(tn('common.rows_count', 1))).toBeNull();
     const tbl = within(card).getByRole('table');

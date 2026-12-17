@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { useFormState } from '@/shared/hooks/useFormState';
 import { getApi, ApiError } from '@/shared/lib/api';
 import { devSignInAs } from '@/shared/lib/api/mock/server';
+import { EXERCISE_MUSCLES } from '@/shared/data';
 import { isSafeId } from '@/shared/lib/ids';
 import { ListField, ReadOnlyList } from '@/shared/ui/ListField';
 
@@ -68,7 +69,7 @@ describe('api.muscles.summary', () => {
   it('exercise counts from the mapping and live male mesh names; needs muscles view', async () => {
     devSignInAs('support');
     const s = await getApi().muscles.summary();
-    expect(s.deltoid_lateral.exercises).toBe(8);
+    expect(s.deltoid_lateral.exercises).toBe(EXERCISE_MUSCLES.filter((m) => m.muscle_id === 'deltoid_lateral').length);
     expect(s.deltoid_lateral.meshes).toContain('deltoid_lateral__l');
     devSignInAs(null);
     await expect(getApi().muscles.summary()).rejects.toBeInstanceOf(ApiError);

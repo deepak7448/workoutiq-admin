@@ -1,5 +1,5 @@
 'use client';
-/* "{Model} model" card: every version (live / draft / previous / rolled back) with who and when, size and mesh count,
+/* "3D body model" card: every version (live / draft / previous / rolled back) with who and when, size and mesh count,
    and the actions each role may take: Publish version · Review draft · Delete draft on drafts, Roll back to vN on the
    live row. One accent action: Publish on the latest draft when it can publish, else Review draft. */
 import { useMemo } from 'react';
@@ -12,13 +12,12 @@ import { DataTable, type Column } from '@/shared/ui/DataTable';
 import { NoteBox } from '@/shared/ui/States';
 import { Tag } from '@/shared/ui/Tag';
 import type { ModelState, ModelVersion } from '@/shared/types/admin';
-import type { BodyModel, Id } from '@/shared/types/data';
+import type { Id } from '@/shared/types/data';
 import { CardTitle } from '@/shared/ui/Card';
-import { modelLabel, STATUS_TAG } from '../lib/view';
+import { STATUS_TAG } from '../lib/view';
 import { None } from './None';
 
 interface Props {
-  model: BodyModel;
   md: ModelState;
   people: Record<Id, { name: string }>;
   onPublish: (version: number) => void;
@@ -29,7 +28,7 @@ interface Props {
 
 interface Row { v: ModelVersion; needs: number }
 
-export function VersionsCard({ model, md, people, onPublish, onReview, onDelete, onRollback }: Props) {
+export function VersionsCard({ md, people, onPublish, onReview, onDelete, onRollback }: Props) {
   const canPublish = useCan('anatomy', 'publish');
   const canDelete = useCan('anatomy', 'delete');
   const latest = useMemo(() => draftVersions(md)[0]?.version ?? null, [md]);
@@ -82,7 +81,7 @@ export function VersionsCard({ model, md, people, onPublish, onReview, onDelete,
   return (
     <section className="card" aria-labelledby="ana-ver-h">
       <div className="card-head">
-        <CardTitle id="ana-ver-h">{t('anatomy.card_title', { model: modelLabel(model) })}</CardTitle>
+        <CardTitle id="ana-ver-h">{t('anatomy.card_title')}</CardTitle>
         <span className="cap">{tn('anatomy.versions_count', md.versions.length)}</span>
       </div>
       <div className="ana-gap"><NoteBox icon="construction">{t('anatomy.placeholder_note')}</NoteBox></div>

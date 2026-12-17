@@ -19,5 +19,5 @@ export const SIMULATION = copyStatesJson.simulation as unknown as {
 /** copy_explore.json viewer_labels: every string the 3D module draws (shared with the phone so they can't drift). */
 export const VIEWER_LABELS = copyExploreJson.viewer_labels as Record<string, string>;
 
-/** copy_explore.json strings (body model / layer labels shared with the phone's Explore screen). */
+/** copy_explore.json strings (view / layer labels shared with the phone's Explore screen). */
 export const EXPLORE_STRINGS = copyExploreJson.strings as Record<string, string>;

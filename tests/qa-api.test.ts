@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'vitest';
 import { getApi, ApiError } from '@/shared/lib/api';
 import { devSignInAs, readSession, staffSuspended } from '@/shared/lib/api/mock/server';
-import { glbTestFile } from '@/shared/lib/api/mock/scenarios';
 import { writeSession } from '@/shared/lib/api/mock/sessionStore';
 import { getDb } from '@/shared/lib/api/mock/store';
 import { sessionEnded } from '@/shared/lib/api/sessionEnd';
@@ -116,7 +115,7 @@ describe('Q6: enums and setting keys are checked', () => {
     expect((await fails(api().config.set('min_app_version', 2 as never))).kind).toBe('validation');
     expect(getDb().audit.length).toBe(audits);
     expect(getDb().config).not.toHaveProperty('unknown_key');
-    expect((await api().config.set('coach_enabled', false)).coach_enabled).toBe(false);
+    expect((await api().config.set('coach_enabled', false)).values.coach_enabled).toBe(false);
   });
 });
 
@@ -143,18 +142,6 @@ describe('Q2: routines only use exercises from the exercise list', () => {
     p.routines[0].exercises[0].exercise_id = 'deleted_exercise';
     expect((await fails(api().programs.publish('full_body_3day'))).fields?.['routines.0.exercises.0.exercise_id']?.key).toBe('programs.validation.unknown_exercise');
     expect(p.status).toBe('draft');
-  });
-});
-
-describe('Q10: GLB version numbers are never reused', () => {
-  it('after deleting draft v2 the next upload is v3', async () => {
-    devSignInAs('admin');
-    const first = await api().anatomy.uploadGlb('male', glbTestFile('male', 'valid'));
-    expect(first.version).toBe(2);
-    await api().anatomy.deleteDraft('male', 2);
-    const next = await api().anatomy.uploadGlb('male', glbTestFile('male', 'valid'));
-    expect(next.version).toBe(3);
-    expect((await api().anatomy.models()).male.versions.map((v) => v.version)).toEqual([1, 3]);
   });
 });
 

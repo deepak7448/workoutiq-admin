@@ -17,9 +17,19 @@ const CONFIG_KEYS = {
   form_check_enabled: 'config.form_check_enabled',
   maintenance_message: 'config.maintenance_title',
   min_app_version: 'config.min_version_title',
+  client_names: 'config.names_title',
+  limits: 'config.limits_title',
+  image_sizes: 'config.image_sizes_title',
+  plans: 'config.plans_title',
+  uploads: 'config.uploads_title',
+  coach: 'config.coach_title',
+  sandbox_purchase_accounts: 'config.sandbox_title',
 } as const;
 export type ConfigSetting = keyof typeof CONFIG_KEYS;
 export const isConfigSetting = (id: string): id is ConfigSetting => id in CONFIG_KEYS;
+
+/** Audit target types of a config change: the server's `configuration`, and `config` in older demo entries. */
+export const CONFIG_TARGETS: readonly string[] = ['configuration', 'config'];
 
 /** The name of an app-config setting ("AI coach", "Minimum app version"); unknown ids come back as they are. */
 export const configLabel = (id: string): string => (isConfigSetting(id) ? t(CONFIG_KEYS[id]) : id);

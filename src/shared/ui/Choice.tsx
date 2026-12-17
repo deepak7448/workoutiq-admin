@@ -15,12 +15,16 @@ export function Checkbox({ label, checked, onChange, disabled }: { label: ReactN
   );
 }
 
-interface GroupProps { legend: string; options: Option[]; required?: boolean; help?: string; error?: string; full?: boolean; scroll?: boolean; id?: string }
+interface GroupProps {
+  legend: string; options: Option[]; required?: boolean; help?: string; error?: string; full?: boolean; scroll?: boolean; id?: string;
+  /** Ids of help outside the group (a section's help line), read before the group's own help. */
+  describedBy?: string;
+}
 
-function Group({ legend, required, help, error, full = true, id, children, scroll }: GroupProps & { children: ReactNode }) {
+function Group({ legend, required, help, error, full = true, id, describedBy: outside, children, scroll }: GroupProps & { children: ReactNode }) {
   const gen = useId();
   const fid = id ?? `g${gen.replace(/:/g, '')}`;
-  const describedBy = [help ? `${fid}-h` : '', error ? `${fid}-e` : ''].filter(Boolean).join(' ') || undefined;
+  const describedBy = [outside, help ? `${fid}-h` : '', error ? `${fid}-e` : ''].filter(Boolean).join(' ') || undefined;
   return (
     <fieldset className={`fs${full ? ' full' : ''}`} id={fid} tabIndex={-1} aria-invalid={error ? true : undefined} aria-describedby={describedBy}>
       <legend>{legend}{required && <RequiredMark />}</legend>
@@ -59,7 +63,7 @@ export function RadioGroup({ value, onChange, name, ...g }: GroupProps & { value
 
 /** On/off setting: a button with role="switch", an icon and the word (On / Off), never colour alone.
     `onToggle` usually opens a confirm step (App config). */
-export function Switch({ checked, onToggle, labelledBy, describedBy, disabled, ...rest }: { checked: boolean; onToggle: () => void; labelledBy: string; describedBy?: string; disabled?: boolean; 'aria-busy'?: boolean }) {
+export function Switch({ checked, onToggle, labelledBy, describedBy, disabled, ...rest }: { id?: string; checked: boolean; onToggle: () => void; labelledBy: string; describedBy?: string; disabled?: boolean; 'aria-busy'?: boolean }) {
   return (
     <button type="button" role="switch" className="btn btn-secondary switch" aria-checked={checked} aria-labelledby={`${labelledBy} ${labelledBy}-state`} aria-describedby={describedBy} disabled={disabled} onClick={onToggle} {...rest}>
       <Icon name={checked ? 'toggle_on' : 'toggle_off'} fill={checked} />

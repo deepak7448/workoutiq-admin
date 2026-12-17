@@ -18,6 +18,8 @@ export interface FieldBase {
   full?: boolean;
   /** Overrides the generated id (error-summary links target it). */
   id?: string;
+  /** Ids of help outside the field (a section's help line), read before the field's own help. */
+  describedBy?: string;
 }
 
 export function FieldError({ id, children }: { id: string; children: ReactNode }) {
@@ -40,7 +42,7 @@ export function useFieldIds(f: FieldBase) {
   const helpId = f.help ? `${id}-h` : undefined;
   const errId = f.error ? `${id}-e` : undefined;
   const warnId = f.warning ? `${id}-w` : undefined;
-  const describedBy = [helpId, errId, warnId].filter(Boolean).join(' ') || undefined;
+  const describedBy = [f.describedBy, helpId, errId, warnId].filter(Boolean).join(' ') || undefined;
   return { id, helpId, errId, warnId, aria: { id, 'aria-invalid': f.error ? true : undefined, 'aria-describedby': describedBy, 'aria-required': f.required || undefined } };
 }
 
@@ -57,15 +59,15 @@ function Shell({ f, ids, children }: { f: FieldBase; ids: ReturnType<typeof useF
 }
 
 type InputProps = FieldBase & Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'required'>;
-export const TextField = forwardRef<HTMLInputElement, InputProps>(function TextField({ label, required, help, error, warning, full, id, className, type = 'text', ...rest }, ref) {
-  const f = { label, required, help, error, warning, full, id };
+export const TextField = forwardRef<HTMLInputElement, InputProps>(function TextField({ label, required, help, error, warning, full, id, describedBy, className, type = 'text', ...rest }, ref) {
+  const f = { label, required, help, error, warning, full, id, describedBy };
   const ids = useFieldIds(f);
   return <Shell f={f} ids={ids}><input ref={ref} type={type} className={`in ${className ?? ''}`} {...rest} {...ids.aria} /></Shell>;
 });
 
 type AreaProps = FieldBase & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id' | 'required'>;
-export const TextAreaField = forwardRef<HTMLTextAreaElement, AreaProps>(function TextAreaField({ label, required, help, error, warning, full = true, id, rows = 3, className, ...rest }, ref) {
-  const f = { label, required, help, error, warning, full, id };
+export const TextAreaField = forwardRef<HTMLTextAreaElement, AreaProps>(function TextAreaField({ label, required, help, error, warning, full = true, id, describedBy, rows = 3, className, ...rest }, ref) {
+  const f = { label, required, help, error, warning, full, id, describedBy };
   const ids = useFieldIds(f);
   return <Shell f={f} ids={ids}><textarea ref={ref} rows={rows} className={`in ${className ?? ''}`} {...rest} {...ids.aria} /></Shell>;
 });
@@ -77,8 +79,8 @@ type SelectProps = FieldBase & Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id
   /** First empty option's text (common.choose by default); pass null for no empty option. */
   placeholder?: string | null;
 };
-export const SelectField = forwardRef<HTMLSelectElement, SelectProps>(function SelectField({ label, required, help, error, warning, full, id, options, placeholder, className, ...rest }, ref) {
-  const f = { label, required, help, error, warning, full, id };
+export const SelectField = forwardRef<HTMLSelectElement, SelectProps>(function SelectField({ label, required, help, error, warning, full, id, describedBy, options, placeholder, className, ...rest }, ref) {
+  const f = { label, required, help, error, warning, full, id, describedBy };
   const ids = useFieldIds(f);
   const innerRef = useRef<HTMLSelectElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);

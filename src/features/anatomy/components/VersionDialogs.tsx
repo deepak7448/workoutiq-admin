@@ -11,8 +11,7 @@ import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { Dialog } from '@/shared/ui/Dialog';
 import type { ModelState } from '@/shared/types/admin';
-import type { BodyModel } from '@/shared/types/data';
-import { lostList, modelLabel, type NameOf } from '../lib/view';
+import { lostList, type NameOf } from '../lib/view';
 
 export type VersionDialog =
   | { kind: 'publish'; version: number }
@@ -24,7 +23,6 @@ export type VersionDialog =
 interface Props {
   dlg: VersionDialog;
   setDlg: (d: VersionDialog) => void;
-  model: BodyModel;
   md: ModelState;
   onReview: (version: number) => void;
   /** A version changed status (publish / delete): the upload result for it goes away. */
@@ -40,7 +38,7 @@ export function publishDialogFor(md: ModelState, version: number, name: NameOf):
   return { kind: 'publish', version };
 }
 
-export function VersionDialogs({ dlg, setDlg, model, md, onReview, onVersionGone }: Props) {
+export function VersionDialogs({ dlg, setDlg, md, onReview, onVersionGone }: Props) {
   const api = getApi();
   const toast = useToast();
   const close = () => setDlg(null);
@@ -57,23 +55,23 @@ export function VersionDialogs({ dlg, setDlg, model, md, onReview, onVersionGone
         </>} />
       <ConfirmDialog
         open={dlg?.kind === 'publish'} id="ana-publish" icon="publish"
-        title={dlg ? t('anatomy.publish_title', { version: dlg.version, model: modelLabel(model) }) : ''}
+        title={dlg ? t('anatomy.publish_title', { version: dlg.version }) : ''}
         body={t('anatomy.publish_body', { previous: cur.version })}
         confirmLabel={t('anatomy.publish_confirm')}
         errorText={{ offline: t('anatomy.publish_error_offline'), server: t('anatomy.publish_error_server') }}
         extra={dlg && <Button icon="fact_check" onClick={() => review(dlg.version)}>{t('anatomy.review_draft')}</Button>}
         onCancel={close}
-        run={(signal) => api.anatomy.publish(model, dlg?.version ?? 0, { signal })}
+        run={(signal) => api.anatomy.publish(dlg?.version ?? 0, { signal })}
         onDone={() => { if (dlg) onVersionGone(dlg.version); close(); toast.show(t('anatomy.toast_published')); }}
         onError={(e) => { if (dlg && e.kind === 'conflict' && e.msg) setDlg({ kind: 'blocked', version: dlg.version, text: msgText(e.msg) }); }}
       />
       <ConfirmDialog
         open={dlg?.kind === 'rollback' && target != null} id="ana-rollback" icon="undo"
-        title={t('anatomy.rollback_title', { model: modelLabel(model), version: target ?? '' })}
+        title={t('anatomy.rollback_title', { version: target ?? '' })}
         body={t('anatomy.rollback_body', { version: target ?? '', current: cur.version })}
         confirmLabel={t('anatomy.rollback_to', { version: target ?? '' })}
         onCancel={close}
-        run={(signal) => api.anatomy.rollback(model, { signal })}
+        run={(signal) => api.anatomy.rollback({ signal })}
         onDone={() => { onVersionGone(cur.version); close(); toast.show(t('anatomy.toast_rolled_back')); }}
       />
       <ConfirmDialog
@@ -82,7 +80,7 @@ export function VersionDialogs({ dlg, setDlg, model, md, onReview, onVersionGone
         body={t('anatomy.delete_draft_body')}
         confirmLabel={t('anatomy.delete_draft_confirm')}
         onCancel={close}
-        run={(signal) => api.anatomy.deleteDraft(model, dlg?.version ?? 0, { signal })}
+        run={(signal) => api.anatomy.deleteDraft(dlg?.version ?? 0, { signal })}
         onDone={() => { if (dlg) onVersionGone(dlg.version); close(); toast.show(t('anatomy.toast_draft_deleted')); }}
         onError={(e) => { if (e.kind === 'conflict') { close(); toast.show(t('anatomy.delete_current_blocked'), 'info'); } }}
       />

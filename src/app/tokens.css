@@ -1,9 +1,8 @@
 /* Look B · Midnight + Electric blue ("tech glass"), chosen 2026-12-06. Prototype: fitzone-prototype-v1.html.
  workoutIQ design tokens, look B: canonical source for the v1 file (tokens.css stays canonical for look A).
    Same variable names as tokens.css, plus --stage-2, --hero-top, --r-hero, --r-pill.
-   Anatomy tokens (--muscle-base, --muscle-related, --muscle-line, --stage-body, --stage-rec-*) are copied
-   unchanged from tokens.css so the body looks the same; --muscle-selected is ice white (fix round 1: 4.86:1 vs base, 1.51:1 vs related,
-   so selected vs related never rests on hue alone). */
+   Anatomy tokens have their own values since 2026-12-17: natural muscle red on a slate body, related muscles pale peach, the
+   selected one light blue with the dark outline (so selected vs related never rests on hue alone). */
 :root{
   --bg:#070A12;
   --bg-2:#0B101B;
@@ -32,14 +31,14 @@
   --stage-text-2:#AAB5BF;
   --stage-focus:#FFFFFF;
   --scrim:#03060DD1;
-  --muscle-base:#716C67;
-  --muscle-related:#D4C4F5;
-  --muscle-selected:#F2F8FF;
+  --muscle-base:#9A5A54;
+  --muscle-related:#E9BDB4;
+  --muscle-selected:#F25C54;
   --muscle-line:#0A0B0C;
-  --stage-body:#212327;
-  --stage-rec-ready:#536673;
-  --stage-rec-recovering:#6B9CBA;
-  --stage-rec-fatigued:#6AE6FF;
+  --stage-body:#A08C84;
+  --stage-rec-ready:#35747E;
+  --stage-rec-recovering:#5C9CCB;
+  --stage-rec-fatigued:#7FDCF5;
   --rec-ready:#3FA7B8;
   --rec-recovering:#7CCAD6;
   --rec-fatigued:#CFEFF4;

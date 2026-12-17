@@ -16,6 +16,8 @@ export interface ConfirmDialogProps<T> {
   id: string;
   title: string;
   body: ReactNode;
+  /** A warning shown and read before the body (e.g. lowered limits). */
+  warning?: string;
   confirmLabel: string;
   danger?: boolean;
   icon?: IconName;
@@ -33,7 +35,7 @@ export interface ConfirmDialogProps<T> {
   errorText?: RunOptions['errorText'];
 }
 
-export function ConfirmDialog<T>({ open, id, title, body, confirmLabel, danger, icon, kind = 'action', onCancel, run, onDone, onError, extra, errorText }: ConfirmDialogProps<T>) {
+export function ConfirmDialog<T>({ open, id, title, body, warning, confirmLabel, danger, icon, kind = 'action', onCancel, run, onDone, onError, extra, errorText }: ConfirmDialogProps<T>) {
   const act = useAction(id);
   const confirm = async () => {
     const r: ActionResult<T> = await act.run(run, { kind, label: confirmLabel, errorText });
@@ -48,6 +50,7 @@ export function ConfirmDialog<T>({ open, id, title, body, confirmLabel, danger, 
       alert={danger}
       status={act.statusSlot}
       description={typeof body === 'string' ? body : undefined}
+      warning={warning}
       actions={<>
         <Button variant="quiet" onClick={onCancel}>{t('common.cancel')}</Button>
         {extra}

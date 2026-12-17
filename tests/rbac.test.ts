@@ -10,10 +10,12 @@ const applicable = Object.fromEntries(ADMIN_DEMO.roles.areas.map((a) => [a.id, a
 const CONTENT: Area[] = ['exercises', 'muscles', 'mapping', 'media', 'programs', 'nutrition', 'featured'];
 
 describe('RBAC matrix (mirrors check_admin.py)', () => {
-  it('13 areas, in nav order, each with a matrix row per role', () => {
+  it('13 nav areas plus audit, each with a matrix row per role', () => {
     expect(AREAS).toHaveLength(13);
-    expect(new Set(Object.keys(applicable))).toEqual(new Set(AREAS));
-    for (const r of ['admin', 'content_editor', 'support'] as const) expect(new Set(Object.keys(MATRIX[r]))).toEqual(new Set(AREAS));
+    // audit is not a nav item (roles.rules): it gates the dashboard's change log
+    const dataAreas = new Set<string>([...AREAS, 'audit']);
+    expect(new Set(Object.keys(applicable))).toEqual(dataAreas);
+    for (const r of ['admin', 'content_editor', 'support'] as const) expect(new Set(Object.keys(MATRIX[r]))).toEqual(dataAreas);
   });
   it('no action without view; only applicable actions', () => {
     for (const r of ['admin', 'content_editor', 'support'] as const) {

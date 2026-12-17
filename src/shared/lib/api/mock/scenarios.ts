@@ -3,7 +3,6 @@
    anatomy_manifest.json upload_fixtures). Real files picked by the user are read for real (GLB object names). */
 import { ANATOMY_MANIFEST } from '@/shared/data';
 import { readJson, writeJson, STORAGE_KEYS } from '@/shared/storage';
-import type { BodyModel } from '@/shared/types/data';
 import type { MediaKind } from '@/shared/types/admin';
 import type { UploadInput } from '../types';
 
@@ -42,15 +41,14 @@ const fixture = (id: string) => {
   return f;
 };
 
-/** The simulated GLB for the current scenario (mesh names follow the model: male_ -> female_). */
-export function glbTestFile(model: BodyModel, scen: GlbScenario = getScenarios().glb): UploadInput {
+/** The simulated GLB for the current scenario. */
+export function glbTestFile(scen: GlbScenario = getScenarios().glb): UploadInput {
   const fx = fixture(FIXTURE[scen === 'wrong_type' || scen === 'too_big' ? 'valid' : scen]);
-  const rename = (n: string) => (model === 'female' ? n.replace(/^male_/, 'female_') : n);
   const facts = scen === 'wrong_type'
-    ? { name: rename('male_placeholder_v2.fbx (simulated)'), type: 'application/octet-stream', size_mb: 18 }
+    ? { name: 'male_placeholder_v2.fbx (simulated)', type: 'application/octet-stream', size_mb: 18 }
     : scen === 'too_big'
-      ? { name: rename('male_placeholder_v2_highpoly.glb (simulated)'), type: 'model/gltf-binary', size_mb: 64 }
-      : { name: rename(fx.file_name), type: 'model/gltf-binary', size_mb: 18 };
+      ? { name: 'male_placeholder_v2_highpoly.glb (simulated)', type: 'model/gltf-binary', size_mb: 64 }
+      : { name: fx.file_name, type: 'model/gltf-binary', size_mb: 18 };
   return { facts, meshNames: fx.mesh_names, simulated: true };
 }
 

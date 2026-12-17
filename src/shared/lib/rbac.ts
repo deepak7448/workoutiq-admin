@@ -9,8 +9,11 @@
 import { ADMIN_DEMO } from '@/shared/data/admin';
 import type { Action, Area, StaffRole } from '@/shared/types/data';
 
-/** Every admin area in nav order (spec §21). */
-export const AREAS: readonly Area[] = [
+/** An area with a nav item (all but audit, which gates the dashboard's change log). */
+export type NavArea = Exclude<Area, 'audit'>;
+
+/** Every nav area in nav order (spec §21). */
+export const AREAS: readonly NavArea[] = [
   'dashboard', 'users', 'exercises', 'muscles', 'mapping', 'anatomy', 'media',
   'programs', 'nutrition', 'featured', 'reports', 'subscriptions', 'config',
 ] as const;
@@ -24,7 +27,7 @@ export function can(role: StaffRole | null | undefined, area: Area, action: Acti
   return (MATRIX[role]?.[area] ?? []).includes(action);
 }
 
-export function visibleAreas(role: StaffRole | null | undefined): Area[] {
+export function visibleAreas(role: StaffRole | null | undefined): NavArea[] {
   return AREAS.filter((a) => can(role, a, 'view'));
 }
 
@@ -44,14 +47,14 @@ export function assertCan(role: StaffRole | null | undefined, area: Area, action
 }
 
 /** Route prefix of each area. Sub-routes (/exercises/new, /users/u_002 …) belong to their area. */
-export const AREA_PATHS: Record<Area, string> = {
+export const AREA_PATHS: Record<NavArea, string> = {
   dashboard: '/dashboard', users: '/users', exercises: '/exercises', muscles: '/muscles', mapping: '/mapping',
   anatomy: '/anatomy', media: '/media', programs: '/programs', nutrition: '/nutrition', featured: '/featured',
   reports: '/reports', subscriptions: '/subscriptions', config: '/config',
 };
 
 /** The area a pathname belongs to, or null (sign-in, not found). */
-export function areaForPath(pathname: string): Area | null {
+export function areaForPath(pathname: string): NavArea | null {
   const seg = '/' + (pathname.split('/')[1] ?? '');
-  return (AREAS.find((a) => AREA_PATHS[a] === seg) as Area | undefined) ?? null;
+  return AREAS.find((a) => AREA_PATHS[a] === seg) ?? null;
 }

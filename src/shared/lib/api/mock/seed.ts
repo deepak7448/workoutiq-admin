@@ -1,11 +1,11 @@
 /* The demo store's starting state, built from the synced canonical data (never forked). Content counts as
-   published (admin_demo.json conventions.exercise_status); every media slot starts "Media pending"; each body
-   model starts at v1, the placeholder mannequin, with its mapping read from anatomy_manifest.json. */
+   published (admin_demo.json conventions.exercise_status); every media slot starts "Media pending"; the one 3D
+   body starts at v1, the placeholder mannequin, with its mapping read from anatomy_manifest.json. */
 import {
   ADMIN_DEMO, ANATOMY_MANIFEST, DEMO_CUSTOM_ROUTINES, EQUIPMENT, EXERCISES, EXERCISE_MUSCLES, FOODS, MUSCLES, MUSCLE_GROUPS, PROGRAMS,
 } from '@/shared/data';
 import type { DbShape, ExerciseMedia, ModelState } from '@/shared/types/admin';
-import type { BodyModel } from '@/shared/types/data';
+import type { ManifestModel } from '@/shared/types/data';
 
 const clone = <T,>(o: T): T => JSON.parse(JSON.stringify(o)) as T;
 
@@ -14,15 +14,18 @@ export const pendingMedia = (): ExerciseMedia => ({
   video: { status: 'pending', current: null, history: [] },
 });
 
-export const MODELS: BodyModel[] = ['male', 'female'];
+/** The body's entry in anatomy_manifest.json. The product has one 3D body (user decision 2026-12-15). */
+export function bodyManifest(): ManifestModel {
+  const m = ANATOMY_MANIFEST.models[0];
+  if (!m) throw new Error('anatomy_manifest.json has no model');
+  return m;
+}
 
-function seedModel(body: BodyModel): ModelState {
-  const m = ANATOMY_MANIFEST.models.find((x) => x.body === body);
-  if (!m) throw new Error(`anatomy_manifest.json has no ${body} model`);
+function seedModel(): ModelState {
+  const m = bodyManifest();
   const mapping: Record<string, string[]> = Object.fromEntries(MUSCLES.map((mu) => [mu.id, [] as string[]]));
   for (const s of m.structures) (mapping[s.structure_id] ??= []).push(s.mesh_name);
   return {
-    body,
     versions: [{
       version: m.version, status: 'current', placeholder: m.placeholder, uploaded: m.generated_at, by: null, size_mb: null,
       file_name: null, mesh_names: m.structures.map((s) => s.mesh_name), mapping, noMesh: {},
@@ -63,7 +66,7 @@ export function freshDb(): DbShape {
     featured: clone(ADMIN_DEMO.featured.items),
     config: clone(ADMIN_DEMO.app_config),
     media: Object.fromEntries(exercises.map((e) => [e.id, pendingMedia()])),
-    models: { male: seedModel('male'), female: seedModel('female') },
+    model: seedModel(),
     seq: 0,
   };
 }

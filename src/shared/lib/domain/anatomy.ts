@@ -28,7 +28,7 @@ export function manifestDiff(fileNames: string[], manifestNames: string[]): Mani
 
 export const currentVersion = (m: ModelState): ModelVersion => {
   const v = m.versions.find((x) => x.status === 'current');
-  if (!v) throw new Error(`model ${m.body} has no current version`);
+  if (!v) throw new Error('the 3D model has no current version');
   return v;
 };
 export const draftVersions = (m: ModelState) => m.versions.filter((v) => v.status === 'draft').sort((a, b) => b.version - a.version);

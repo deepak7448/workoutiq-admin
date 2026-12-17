@@ -9,15 +9,42 @@
 import type { FieldErrors, ExerciseInput, FoodInput, MappingInput, MuscleInput, ProgramInput, ExerciseUsage, FileFacts } from '@/shared/lib/domain/content';
 import type { ManifestCheck, VersionDiff } from '@/shared/lib/domain/anatomy';
 import type {
-  AdminExercise, AdminProgram, AdminUser, AppConfig, AuditEntry, Equipment, ExerciseMedia, FeaturedItem, Food, MediaKind,
+  AdminExercise, AdminProgram, AdminUser, AuditEntry, Equipment, ExerciseMedia, FeaturedItem, Food, MediaKind,
   ModelState, ModelVersion, Muscle, MuscleGroup, Report, Session, Subscriber,
 } from '@/shared/types/admin';
 import type {
-  BodyModel, FeaturedSlotId, Id, ManifestStructure, ReportStatus, SeriesPoint, SubscriptionPlan, UploadLimits, UserStatus, WorkoutCategory,
+  ClientNames, CoachLimits, FeaturedSlotId, Id, ImageSizes, LimitRanges, Limits, ManifestStructure, Plans, Uploads, ReportStatus, SeriesPoint, SubscriptionPlan, UploadLimits, UserStatus, WorkoutCategory,
 } from '@/shared/types/data';
 import type { Msg } from './errors';
 
 export type { FieldErrors };
+
+/** The editable config values (API.md §20 ConfigValues). */
+export interface ConfigValues {
+  coach_enabled: boolean;
+  form_check_enabled: boolean;
+  maintenance_message: string;
+  min_app_version: string;
+  client_names: ClientNames;
+  limits: Limits;
+  image_sizes: ImageSizes;
+  plans: Plans;
+  uploads: Uploads;
+  coach: CoachLimits;
+  /** User ids (lowercase with hyphens) whose store test purchases give Premium on the live server. */
+  sandbox_purchase_accounts: string[];
+}
+/** GET /v1/admin/config and the PATCH answer (API.md §20): the values in force and the rules the form checks. */
+export interface AdminConfig {
+  values: ConfigValues;
+  limits_ranges: LimitRanges;
+  maintenance_message_max_chars: number;
+  maintenance_message_forbidden_pattern: string;
+  client_name_max_chars: number;
+  client_name_pattern: string;
+  min_app_version_pattern: string;
+  sandbox_purchase_accounts_max: number;
+}
 
 export interface RequestOptions { signal?: AbortSignal }
 export interface UploadOptions extends RequestOptions {
@@ -42,7 +69,7 @@ export interface DashboardData {
   recent: AuditRow[];
 }
 /** An audit entry with the display names the server knows (raw ids stay; the UI formats the line). `target_name` is
-    null for targets the UI labels itself (config settings, anatomy models). Reports carry their type + reporter. */
+    null for targets the UI labels itself (config settings, the 3D body model). Reports carry their type + reporter. */
 export interface AuditRow extends AuditEntry {
   who_name: string;
   target_name: string | null;
@@ -65,7 +92,6 @@ export interface Lookups {
 }
 export interface MediaRow { exercise_id: Id; name: string; exercise_status: AdminExercise['status']; media: ExerciseMedia }
 export interface ManifestView {
-  model: BodyModel;
   version: number;
   status: ModelVersion['status'];
   /** Rows generated from the file's objects (structure info from the canonical manifest when known). */
@@ -73,7 +99,6 @@ export interface ManifestView {
 }
 export interface GlbUploadResult {
   ok: boolean;
-  model: BodyModel;
   file: FileFacts;
   liveVersion: number;
   /** Set when a draft was created. */
@@ -158,19 +183,19 @@ export interface AdminApi {
     exercisesFor(muscleId: Id, o?: RequestOptions): Promise<{ muscle: { id: Id; display_name: string }; exercise_ids: Id[] }>;
   };
   anatomy: {
-    models(o?: RequestOptions): Promise<Record<BodyModel, ModelState>>;
-    manifest(model: BodyModel, version: number, o?: RequestOptions): Promise<ManifestView>;
-    diff(model: BodyModel, version: number, mapping?: Record<Id, string[]>, o?: RequestOptions): Promise<VersionDiff>;
+    model(o?: RequestOptions): Promise<ModelState>;
+    manifest(version: number, o?: RequestOptions): Promise<ManifestView>;
+    diff(version: number, mapping?: Record<Id, string[]>, o?: RequestOptions): Promise<VersionDiff>;
     /** Type + size first; then transfer (progress); then the file's own manifest: duplicates block, otherwise a draft. */
-    uploadGlb(model: BodyModel, input: UploadInput, o?: UploadOptions): Promise<GlbUploadResult>;
+    uploadGlb(input: UploadInput, o?: UploadOptions): Promise<GlbUploadResult>;
     /** Every name must come from that version's manifest and be used once. Draft, or live while no draft exists. */
-    saveMeshMapping(model: BodyModel, version: number, mapping: Record<Id, string[]>, o?: RequestOptions): Promise<ModelVersion>;
+    saveMeshMapping(version: number, mapping: Record<Id, string[]>, o?: RequestOptions): Promise<ModelVersion>;
     /** Accept a lost mesh for a muscle in a draft ("No mesh in this model" / "Publish without {mesh}"). */
-    acceptLoss(model: BodyModel, version: number, muscleId: Id, o?: RequestOptions): Promise<ModelVersion>;
+    acceptLoss(version: number, muscleId: Id, o?: RequestOptions): Promise<ModelVersion>;
     /** Blocked while a muscle that loses a mesh has no decision. */
-    publish(model: BodyModel, version: number, o?: RequestOptions): Promise<ModelState>;
-    rollback(model: BodyModel, o?: RequestOptions): Promise<ModelState>;
-    deleteDraft(model: BodyModel, version: number, o?: RequestOptions): Promise<ModelState>;
+    publish(version: number, o?: RequestOptions): Promise<ModelState>;
+    rollback(o?: RequestOptions): Promise<ModelState>;
+    deleteDraft(version: number, o?: RequestOptions): Promise<ModelState>;
   };
   media: {
     list(o?: RequestOptions): Promise<MediaRow[]>;
@@ -218,8 +243,8 @@ export interface AdminApi {
   };
   subscriptions: { get(o?: RequestOptions): Promise<SubscriptionsData> };
   config: {
-    get(o?: RequestOptions): Promise<AppConfig>;
-    /** One setting per call; each change is written to the audit log. */
-    set<K extends 'coach_enabled' | 'form_check_enabled' | 'maintenance_message' | 'min_app_version'>(key: K, value: AppConfig[K], o?: RequestOptions): Promise<AppConfig>;
+    get(o?: RequestOptions): Promise<AdminConfig>;
+    /** One setting per call, with the key's whole value; each change is written to the audit log. */
+    set<K extends keyof ConfigValues>(key: K, value: ConfigValues[K], o?: RequestOptions): Promise<AdminConfig>;
   };
 }

@@ -341,6 +341,12 @@
         ]
       },
       {
+        "id": "audit",
+        "applicable_actions": [
+          "view"
+        ]
+      },
+      {
         "id": "users",
         "applicable_actions": [
           "view",
@@ -377,11 +383,7 @@
       {
         "id": "anatomy",
         "applicable_actions": [
-          "view",
-          "create",
-          "edit",
-          "delete",
-          "publish"
+          "view"
         ]
       },
       {
@@ -442,20 +444,21 @@
       }
     ],
     "action_meaning": {
+      "audit.view": "See the audit log: the dashboard's Recent changes list and the All changes page. Admin and support only (user decision 2026-12-11).",
       "users.edit": "Suspend or restore. Plan and email are read-only in the admin.",
       "users.delete": "Admin only. Needs the user's email typed to confirm.",
-      "anatomy.create": "Upload a GLB as a new draft version.",
-      "anatomy.edit": "Change the mesh-ID mapping (mesh names from the manifest only).",
-      "anatomy.publish": "Publish a draft version, or roll back to the previous one.",
-      "anatomy.delete": "Delete a draft version. The published version can't be deleted.",
+      "anatomy.view": "Open the read-only 3D viewer of the body model that ships with the admin (DECISIONS D-22). The server has no 3D model, so there is nothing to upload, map or publish.",
       "media.create": "Upload an image or video to a slot.",
       "reports.edit": "Change status and add a note.",
-      "config.edit": "Change a flag, the maintenance message or the minimum app version. Each change has a confirm step and is written to the audit log.",
+      "config.edit": "Change any setting on the Config screen: the feature flags, the maintenance message, the minimum app version, the sign-in email names, the limits, image sizes, the free plan, upload limits and the coach limits. Each change has a confirm step and is written to the audit log.",
       "featured.edit": "Change dates or the featured item. Featured slots have no draft, so there's no publish."
     },
     "matrix": {
       "admin": {
         "dashboard": [
+          "view"
+        ],
+        "audit": [
           "view"
         ],
         "users": [
@@ -481,11 +484,7 @@
           "edit"
         ],
         "anatomy": [
-          "view",
-          "create",
-          "edit",
-          "delete",
-          "publish"
+          "view"
         ],
         "media": [
           "view",
@@ -527,6 +526,7 @@
         "dashboard": [
           "view"
         ],
+        "audit": [],
         "users": [],
         "exercises": [
           "view",
@@ -580,6 +580,9 @@
         "dashboard": [
           "view"
         ],
+        "audit": [
+          "view"
+        ],
         "users": [
           "view",
           "edit"
@@ -621,7 +624,8 @@
     "rules": [
       "The nav shows an area only when the role has view on it.",
       "Buttons for actions the role doesn't have are hidden, not shown disabled.",
-      "Opening a blocked area shows copy_admin.json access.denied with {area} = the area's nav label."
+      "Opening a blocked area shows copy_admin.json access.denied with {area} = the area's nav label.",
+      "audit is not a nav item: it is the dashboard's Recent changes list and its All changes page. A role without audit.view sees the rest of the dashboard with no Recent changes card; opening All changes shows access.denied with {area} = nav.audit."
     ]
   },
   "analytics": {
@@ -1210,13 +1214,230 @@
     "form_check_enabled": true,
     "maintenance_message": "",
     "maintenance_message_max_chars": 160,
+    "maintenance_message_forbidden_pattern": "[\\x00-\\x09\\x0b-\\x1f\\x7f-\\x9f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]",
     "min_app_version": "1.0.0",
-    "min_app_version_pattern": "^\\d+\\.\\d+\\.\\d+$",
+    "min_app_version_pattern": "^[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}$",
+    "client_names": {
+      "mobile": "the app",
+      "admin": "the admin site"
+    },
+    "client_name_max_chars": 40,
+    "client_name_pattern": "^[\\p{L}\\p{M}\\p{N} ()'’-]+$",
+    "limits": {
+      "workout": {
+        "max_kg": 1000,
+        "max_reps": 3600,
+        "max_duration_s": 86400,
+        "max_exercises": 60,
+        "max_sets_per_exercise": 100
+      },
+      "daily": {
+        "workouts": 100,
+        "health_uploads": 500,
+        "new_activity_sessions": 1000,
+        "new_meals": 200,
+        "new_photos": 20
+      }
+    },
+    "image_sizes": {
+      "photo_max_side": 2048,
+      "thumb_side": 400,
+      "avatar_side": 512,
+      "webp_quality": 85
+    },
+    "plans": {
+      "limits_enabled": false,
+      "free_routines": 3,
+      "free_progress_ranges": [
+        "week",
+        "month"
+      ]
+    },
+    "uploads": {
+      "photo_max_mb": 10,
+      "max_photos_total": 1000,
+      "image_max_mb": 5,
+      "image_min_px": 600,
+      "video_max_mb": 100,
+      "video_max_s": 60
+    },
+    "coach": {
+      "daily_messages": 30,
+      "fixed_replies_per_day": 50,
+      "max_output_tokens": 800,
+      "monthly_budget_inr": 5000,
+      "price_per_mtok_in_inr": 60,
+      "price_per_mtok_out_inr": 80
+    },
+    "sandbox_purchase_accounts": [],
+    "sandbox_purchase_accounts_max": 50,
+    "retention": {
+      "audit_log_months": 24,
+      "store_events_months": 24,
+      "export_file_hours": 24,
+      "export_row_days": 30,
+      "staging_upload_hours": 24,
+      "refresh_token_days": 7,
+      "email_code_days": 1
+    },
+    "grievance_contact": null,
+    "limits_ranges": {
+      "workout": {
+        "max_kg": {
+          "min": 100,
+          "max": 1000
+        },
+        "max_reps": {
+          "min": 600,
+          "max": 3600
+        },
+        "max_duration_s": {
+          "min": 3600,
+          "max": 86400
+        },
+        "max_exercises": {
+          "min": 10,
+          "max": 60
+        },
+        "max_sets_per_exercise": {
+          "min": 10,
+          "max": 100
+        }
+      },
+      "daily": {
+        "workouts": {
+          "min": 10,
+          "max": 100
+        },
+        "health_uploads": {
+          "min": 50,
+          "max": 1000
+        },
+        "new_activity_sessions": {
+          "min": 100,
+          "max": 2000
+        },
+        "new_meals": {
+          "min": 40,
+          "max": 400
+        },
+        "new_photos": {
+          "min": 5,
+          "max": 40
+        }
+      },
+      "image_sizes": {
+        "photo_max_side": {
+          "min": 1024,
+          "max": 2048
+        },
+        "thumb_side": {
+          "min": 200,
+          "max": 800
+        },
+        "avatar_side": {
+          "min": 256,
+          "max": 1024
+        },
+        "webp_quality": {
+          "min": 60,
+          "max": 95
+        }
+      },
+      "plans": {
+        "free_routines": {
+          "min": 1,
+          "max": 20
+        }
+      },
+      "uploads": {
+        "photo_max_mb": {
+          "min": 1,
+          "max": 10
+        },
+        "max_photos_total": {
+          "min": 100,
+          "max": 2000
+        },
+        "image_max_mb": {
+          "min": 1,
+          "max": 5
+        },
+        "image_min_px": {
+          "min": 600,
+          "max": 1200
+        },
+        "video_max_mb": {
+          "min": 10,
+          "max": 100
+        },
+        "video_max_s": {
+          "min": 10,
+          "max": 60
+        }
+      },
+      "coach": {
+        "daily_messages": {
+          "min": 1,
+          "max": 100
+        },
+        "fixed_replies_per_day": {
+          "min": 10,
+          "max": 200
+        },
+        "max_output_tokens": {
+          "min": 200,
+          "max": 2000
+        },
+        "monthly_budget_inr": {
+          "min": 100,
+          "max": 50000
+        },
+        "price_per_mtok_in_inr": {
+          "min": 1,
+          "max": 5000
+        },
+        "price_per_mtok_out_inr": {
+          "min": 1,
+          "max": 5000
+        }
+      },
+      "retention": {
+        "audit_log_months": {
+          "min": 24,
+          "max": 120
+        },
+        "store_events_months": {
+          "min": 12,
+          "max": 120
+        },
+        "export_file_hours": {
+          "min": 1,
+          "max": 24
+        },
+        "export_row_days": {
+          "min": 7,
+          "max": 365
+        },
+        "staging_upload_hours": {
+          "min": 1,
+          "max": 24
+        },
+        "refresh_token_days": {
+          "min": 1,
+          "max": 30
+        },
+        "email_code_days": {
+          "min": 1,
+          "max": 30
+        }
+      }
+    },
     "note": "Prototype values. min_app_version is a placeholder; the app has no released version yet."
   },
   "upload_limits": {
-    "prototype_choice": true,
-    "note": "Prototype choices, not decided product limits. Nothing is really uploaded or parsed; the prototype simulates each result. Review before the backend is built (spec §27: secure file upload).",
+    "prototype_choice": false,
+    "note": "Decided limits (D-14, 2026-12-11), the same as the server's uploads setting defaults. The prototype still uploads nothing; it simulates each result.",
     "image": {
       "types": [
         "image/jpeg",
@@ -1243,16 +1464,6 @@
       ],
       "max_mb": 100,
       "max_seconds": 60
-    },
-    "glb": {
-      "types": [
-        "model/gltf-binary"
-      ],
-      "extensions": [
-        ".glb"
-      ],
-      "max_mb": 50,
-      "manifest_check": "Mesh names in the file are compared with data/anatomy_manifest.json: missing (in the manifest, not in the file), unknown (in the file, not in the manifest) and duplicate names are each listed."
     }
   }
 }

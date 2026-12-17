@@ -1,6 +1,5 @@
 /* Types for the generated ES-module port of fitzone-design/src/anatomy3d.js (the renderer contract in its header).
    Only what the admin uses is typed; extend here when a screen needs more. */
-export type BodyModel = 'male' | 'female';
 export type BodyView = 'front' | 'back' | 'left' | 'right';
 export type MeshSide = 'l' | 'r';
 
@@ -11,7 +10,6 @@ export interface MuscleSelectedDetail {
 }
 
 export interface ViewerOptions {
-  model?: BodyModel;
   view?: BodyView;
   autoHighlight?: boolean;
   names?: Record<string, string>;
@@ -21,7 +19,6 @@ export interface ViewerOptions {
 }
 
 export interface AnatomyViewer {
-  setModel(model: BodyModel): void;
   setView(view: BodyView): void;
   highlight(ids: string[], o?: { related?: string[] }): void;
   clearHighlight(): void;

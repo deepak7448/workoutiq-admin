@@ -7,7 +7,7 @@ import { t, ts } from '@/shared/copy';
 import { EXPLORE_STRINGS, VIEWER_LABELS } from '@/shared/data/copy';
 import { MUSCLES } from '@/shared/data/content';
 import { Icon } from '@/shared/ui/Icon';
-import anatomy, { type AnatomyViewer, type BodyModel, type BodyView, type MeshInfo, type MuscleSelectedDetail } from './anatomy3d.js';
+import anatomy, { type AnatomyViewer, type BodyView, type MeshInfo, type MuscleSelectedDetail } from './anatomy3d.js';
 
 /** Button label for a view: the capitalised copy_explore strings (Front, Back…), as the prototype's switch uses;
     viewer_labels.view_* are lower-case canvas fragments ("turned, closest to the front"). */
@@ -16,7 +16,6 @@ export function viewLabel(v: BodyView): string {
 }
 
 export interface AnatomyPreviewProps {
-  model: BodyModel;
   /** Muscle ids to select (both sides) and related ids (secondary highlight). */
   highlight?: { ids: string[]; related?: string[] };
   /** Exact mesh names to select (admin mesh mapping); wins over `highlight`. */
@@ -45,7 +44,7 @@ function releaseContext(canvas: HTMLCanvasElement | null) {
 }
 const DEFAULT_NAMES = Object.fromEntries(MUSCLES.map((m) => [m.id, m.display_name]));
 
-export default function AnatomyPreviewInner({ model, highlight, meshes, caption, names, onPick, onMeshes, onUnknownMeshes, showFrom }: AnatomyPreviewProps) {
+export default function AnatomyPreviewInner({ highlight, meshes, caption, names, onPick, onMeshes, onUnknownMeshes, showFrom }: AnatomyPreviewProps) {
   const stage = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const viewer = useRef<AnatomyViewer | null>(null);
@@ -54,7 +53,7 @@ export default function AnatomyPreviewInner({ model, highlight, meshes, caption,
   const [attempt, setAttempt] = useState(0);
   const cb = useRef({ onPick, onMeshes, onUnknownMeshes });
   useEffect(() => { cb.current = { onPick, onMeshes, onUnknownMeshes }; });
-  const initial = useRef({ model, view, names });
+  const initial = useRef({ view, names });
 
   // create / dispose
   useEffect(() => {
@@ -77,7 +76,7 @@ export default function AnatomyPreviewInner({ model, highlight, meshes, caption,
     el.addEventListener('fitzone:error', onError);
     el.addEventListener('fitzone:muscle-selected', onSel);
     viewer.current = anatomy.createAnatomyViewer(el, {
-      model: initial.current.model, view: initial.current.view, autoHighlight: false,
+      view: initial.current.view, autoHighlight: false,
       names: initial.current.names ?? DEFAULT_NAMES, labelPosition: 'top-left', labels: VIEWER_LABELS,
     });
     return () => {
@@ -93,7 +92,6 @@ export default function AnatomyPreviewInner({ model, highlight, meshes, caption,
     };
   }, [attempt]);
 
-  useEffect(() => { if (status === 'ready') viewer.current?.setModel(model); }, [model, status]);
   useEffect(() => { if (status === 'ready' && names) viewer.current?.setNames(names); }, [names, status]);
   useEffect(() => {
     const v = viewer.current;
@@ -103,7 +101,7 @@ export default function AnatomyPreviewInner({ model, highlight, meshes, caption,
       cb.current.onUnknownMeshes?.(r.unknown);
     } else if (highlight?.ids.length) v.highlight(highlight.ids, { related: highlight.related ?? [] });
     else v.clearHighlight();
-  }, [highlight, meshes, status, model]);
+  }, [highlight, meshes, status]);
 
   const pickView = (v: BodyView) => { setView(v); viewer.current?.setView(v); };
   const viewRef = useRef(view);

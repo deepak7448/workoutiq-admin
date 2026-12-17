@@ -1,5 +1,5 @@
 'use client';
-/* 1 Dashboard: KPI tiles, two charts (lazy), and the six most recent changes with a link to All changes.
+/* 1 Dashboard: KPI tiles, two charts (lazy), and the six most recent changes with a link to All changes (only with audit.view).
    Every number is sample data (admin_demo.json): one page-level Sample data tag. */
 import dynamic from 'next/dynamic';
 import { useMemo } from 'react';
@@ -13,6 +13,7 @@ import { FeedList } from '@/shared/ui/FeedList';
 import { LinkButton } from '@/shared/ui/LinkButton';
 import { LoadState } from '@/shared/ui/States';
 import { SampleTag } from '@/shared/ui/Tag';
+import { useCan } from '@/features/auth/components/Can';
 import { auditLine } from '../lib/audit';
 
 const DashboardCharts = dynamic(() => import('./DashboardCharts'), {
@@ -29,6 +30,7 @@ const KPI_LABEL: Record<Kpi['id'], 'dashboard.kpi_users' | 'dashboard.kpi_active
 
 function DashboardBody({ d }: { d: DashboardData }) {
   const week = t('dashboard.week_range', { start: fmtDate(d.week.start), end: fmtDate(d.week.end) });
+  const canAudit = useCan('audit', 'view');
   const feed = useMemo(() => d.recent.map((e) => ({ id: e.id, text: auditLine(e), meta: fmtWhen(e.when) })), [d.recent]);
   return (
     <>
@@ -36,14 +38,14 @@ function DashboardBody({ d }: { d: DashboardData }) {
         {d.kpis.map((k) => <StatTile key={k.id} value={k.value} label={t(KPI_LABEL[k.id])} note={k.week ? week : undefined} />)}
       </div>
       <DashboardCharts series={d.series} />
-      <div className="sec">
+      {canAudit && <div className="sec">
         <Card
           title={t('dashboard.recent_changes_title')}
           actions={<LinkButton href="/dashboard/audit" size="sm" icon="history">{t('dashboard.recent_changes_view_all')}</LinkButton>}
         >
           {feed.length ? <FeedList items={feed} label={t('dashboard.recent_changes_title')} /> : <p className="muted">{t('dashboard.recent_changes_empty')}</p>}
         </Card>
-      </div>
+      </div>}
     </>
   );
 }

@@ -1,7 +1,7 @@
 /* The admin's own records: the canonical content plus the state only the admin has (draft/published, model
    versions, media slots). These are the shapes the API returns; the FastAPI admin endpoints return the same. */
 import type {
-  AdminUser, AppConfig, AuditEntry, BodyModel, Equipment, Exercise, ExerciseMuscle, FeaturedItem, Food, Id, Muscle,
+  AdminUser, AppConfig, AuditEntry, Equipment, Exercise, ExerciseMuscle, FeaturedItem, Food, Id, Muscle,
   MuscleGroup, Program, Report, Routine, StaffRole, Subscriber,
 } from './data';
 
@@ -46,7 +46,6 @@ export interface ModelVersion {
   noMesh: Record<Id, NoMeshDecision>;
 }
 export interface ModelState {
-  body: BodyModel;
   versions: ModelVersion[];
   /** versions published before the live one, oldest first (roll back pops) */
   history: number[];
@@ -74,7 +73,8 @@ export interface DbShape {
   featured: FeaturedItem[];
   config: AppConfig;
   media: Record<Id, ExerciseMedia>;
-  models: Record<BodyModel, ModelState>;
+  /** The one 3D body (user decision 2026-12-15). */
+  model: ModelState;
   seq: number;
 }
 

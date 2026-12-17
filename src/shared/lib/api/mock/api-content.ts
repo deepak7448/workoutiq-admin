@@ -134,7 +134,7 @@ export const contentApi: Pick<AdminApi, 'exercises' | 'muscles' | 'mapping' | 'p
       audit('muscle_group.delete', { type: 'muscle_group', id, name: g.display_name });
     }),
     summary: (o) => read('muscles', o, ({ db }) => {
-      const live = currentVersion(db.models.male).mapping;
+      const live = currentVersion(db.model).mapping;
       const out: Record<string, MuscleSummary> = {};
       for (const m of db.muscles) out[m.id] = { exercises: 0, meshes: live[m.id] ?? [] };
       for (const x of db.exm) if (out[x.muscle_id]) out[x.muscle_id].exercises += 1;

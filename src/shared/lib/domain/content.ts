@@ -21,7 +21,7 @@ export function newId(name: string, taken: (id: string) => boolean, fallback: st
 
 // ---- exercises -----------------------------------------------------------------------------------------------
 export const DIFFICULTIES = ['beginner', 'intermediate', 'advanced'] as const;
-export const EXERCISE_TYPES = ['compound', 'isolation'] as const;
+export const EXERCISE_TYPES = ['compound', 'isolation', 'stretching', 'cardio'] as const;
 export const RX_SETS = /^(10|[1-9])(\s?[–-]\s?(10|[1-9]))?$/;
 export const RX_REPS = /^\d+(\s?[–-]\s?\d+)?(\s.*)?$/;
 export const RX_REST = /^\d+(\s?[–-]\s?\d+)?\s?s$/;
@@ -202,7 +202,7 @@ export interface FileFacts { name: string; type: string; size_mb: number; px?: n
 const baseName = (n: string) => n.toLowerCase().replace(/ \(simulated.*\)$/, '');
 const extOk = (lim: UploadLimit, f: FileFacts) => lim.extensions.some((ext) => baseName(f.name).endsWith(ext)) && (!f.type || lim.types.includes(f.type));
 
-/** Image / video checks before anything is uploaded (admin_demo.json upload_limits). */
+/** Image / video checks before anything is uploaded (`lim` from uploadLimitsFrom: the saved uploads setting). */
 export function validateMediaFile(kind: 'image' | 'video', f: FileFacts, lim: UploadLimit): Msg | null {
   const types = lim.extensions.join(', ');
   if (!extOk(lim, f)) return { key: kind === 'image' ? 'media.error_image_type' : 'media.error_video_type', params: { types } };

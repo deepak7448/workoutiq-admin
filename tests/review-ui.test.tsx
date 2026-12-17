@@ -5,7 +5,6 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { AccessDenied } from '@/features/auth/components/AccessDenied';
 import { SignInForm } from '@/features/auth/components/SignInForm';
@@ -21,7 +20,6 @@ import { BarChart } from '@/shared/ui/BarChart';
 import { Card } from '@/shared/ui/Card';
 import { DataTable } from '@/shared/ui/DataTable';
 import { ReadOnlyList } from '@/shared/ui/ListField';
-import { SegmentedControl } from '@/shared/ui/Tabs';
 import { UploadField, type UploadPhase } from '@/shared/ui/UploadField';
 import { toasts } from './helpers/people';
 import { nav } from './helpers/next';
@@ -136,24 +134,6 @@ describe('data table options', () => {
   });
 });
 
-describe('segmented control (radiogroup)', () => {
-  it('one tab stop and arrow keys move + select', async () => {
-    const user = userEvent.setup();
-    function H() { const [v, setV] = useState('male'); return <SegmentedControl label="Body model" value={v} onChange={setV} options={[{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }]} />; }
-    wrap(<H />);
-    const male = screen.getByRole('radio', { name: 'Male' });
-    const female = screen.getByRole('radio', { name: 'Female' });
-    expect(male).toHaveAttribute('tabindex', '0');
-    expect(female).toHaveAttribute('tabindex', '-1');
-    male.focus();
-    await user.keyboard('{ArrowRight}');
-    expect(female).toHaveFocus();
-    expect(female).toHaveAttribute('aria-checked', 'true');
-    await user.keyboard('{ArrowUp}');
-    expect(male).toHaveFocus();
-  });
-});
-
 describe('page header', () => {
   it('tags sit on the title line; the parent crumb is the back arrow; detail pages name the record in the browser title', () => {
     const before = document.title;
@@ -186,7 +166,7 @@ describe('connection toasts (Review tools)', () => {
 
 describe('upload field focus (WCAG 2.4.3)', () => {
   it('when the started control unmounts, focus goes to Cancel; when the field is idle again, to the file control', () => {
-    const props = { chooseLabel: 'Choose file', accept: '.glb', hint: 'GLB, up to 50 MB', pct: 10, progressText: (p: number) => `Uploading ${p}%`, progressLabel: 'Upload', cancelLabel: 'Cancel upload', onFile: () => undefined, onCancel: () => undefined };
+    const props = { chooseLabel: 'Choose file', accept: '.glb', hint: 'GLB, up to 25 MB', pct: 10, progressText: (p: number) => `Uploading ${p}%`, progressLabel: 'Upload', cancelLabel: 'Cancel upload', onFile: () => undefined, onCancel: () => undefined };
     const ui = (phase: UploadPhase) => <Providers><UploadField {...props} phase={phase} /></Providers>;
     const { rerender } = render(ui('idle'));
     rerender(ui('uploading'));

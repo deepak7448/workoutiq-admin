@@ -71,7 +71,14 @@
     "free": "Free plan",
     "premium_demo": "Premium (demo)",
     "premium_demo_renewal": "Renews on {date} (demo)",
-    "premium_demo_note": "Demo plan from the prototype sidebar. No payment was made."
+    "premium_demo_note": "Demo plan from the prototype sidebar. No payment was made.",
+    "active": "Premium, renews on {date}",
+    "in_grace": "Payment failed. You keep Premium until {date}. Fix your payment in Google Play or App Store.",
+    "on_hold": "Premium is paused because the payment failed. Fix your payment in Google Play or App Store to get it back.",
+    "cancelled": "Premium until {date}. It won't renew.",
+    "expired": "Premium ended",
+    "refunded": "Refunded. Premium ended.",
+    "revoked": "Premium was removed by the store."
   },
   "legal": {
     "needs_legal_review": true,

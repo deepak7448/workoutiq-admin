@@ -6,14 +6,15 @@ import { ADMIN_DEMO } from '@/shared/data/admin';
 import { AuditLogScreen } from '@/features/dashboard/components/AuditLogScreen';
 import { DashboardScreen } from '@/features/dashboard/components/DashboardScreen';
 import { auditLine, targetLabel } from '@/features/dashboard/lib/audit';
+import { getApi } from '@/shared/lib/api';
 import { setMode } from '@/shared/lib/api/connection';
 import { devSignInAs } from '@/shared/lib/api/mock/server';
 import type { AuditRow } from '@/shared/lib/api/types';
 import { db, renderScreen } from './helpers/people';
 
 describe('dashboard', () => {
-  it('KPI tiles, the week line, one Sample data tag, recent changes and the link to All changes', async () => {
-    devSignInAs('content_editor');
+  it.each(['admin', 'support'] as const)('%s: KPI tiles, the week line, one Sample data tag, recent changes and the link to All changes', async (role) => {
+    devSignInAs(role);
     renderScreen(<DashboardScreen />);
     expect(await screen.findByText(t('dashboard.kpi_users'))).toBeInTheDocument();
     expect(screen.getByText(String(ADMIN_DEMO.users.length))).toBeInTheDocument();
@@ -22,6 +23,14 @@ describe('dashboard', () => {
     const recent = screen.getByRole('list', { name: t('dashboard.recent_changes_title') });
     expect(within(recent).getAllByRole('listitem')).toHaveLength(6);
     expect(screen.getByRole('link', { name: t('dashboard.recent_changes_view_all') })).toHaveAttribute('href', '/dashboard/audit');
+  });
+  it('content_editor (no audit.view): no Recent changes card or All changes link; the server sends no changes', async () => {
+    devSignInAs('content_editor');
+    renderScreen(<DashboardScreen />);
+    expect(await screen.findByText(t('dashboard.kpi_users'))).toBeInTheDocument();
+    expect(screen.queryByText(t('dashboard.recent_changes_title'))).toBeNull();
+    expect(screen.queryByRole('link', { name: t('dashboard.recent_changes_view_all') })).toBeNull();
+    expect((await getApi().dashboard.get()).recent).toEqual([]);
   });
   it('charts load lazily and switch to a table', async () => {
     const user = userEvent.setup();
@@ -52,6 +61,19 @@ describe('audit log', () => {
     expect(table).toHaveTextContent(t('config.min_version_title'));
     expect(screen.getByRole('link', { name: t('nav.dashboard') })).toHaveAttribute('href', '/dashboard');
   });
+  it('content_editor (no audit.view): not-allowed state, and the API refuses the log', async () => {
+    devSignInAs('content_editor');
+    renderScreen(<AuditLogScreen />);
+    expect(screen.getByRole('heading', { name: t('access.denied_title') })).toBeInTheDocument();
+    expect(screen.getByText(t('access.denied', { area: t('nav.audit') }))).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
+    await expect(getApi().audit.list()).rejects.toMatchObject({ kind: 'forbidden' });
+  });
+  it('admin sees the log too', async () => {
+    devSignInAs('admin');
+    renderScreen(<AuditLogScreen />);
+    expect(await screen.findByRole('table', { name: t('audit_log.title') })).toBeInTheDocument();
+  });
   it('empty log: one line and the way back', async () => {
     devSignInAs('admin');
     db().audit = [];
@@ -72,8 +94,14 @@ describe('audit log', () => {
 describe('audit lines', () => {
   const base: AuditRow = { id: 'a', who: 'u_022', who_name: 'Meera K.', role: 'admin', action: 'anatomy.publish', target: { type: 'anatomy', id: 'male', version: 3 }, when: '2026-12-06T10:00:00+05:30', target_name: null };
   it('anatomy targets name the model and version', () => {
-    expect(targetLabel(base)).toBe(t('dashboard.audit_target_version', { model: t('anatomy.model_male'), version: 3 }));
+    expect(targetLabel(base)).toBe(t('dashboard.audit_target_version', { version: 3 }));
     expect(auditLine(base)).toContain('Meera K. (Admin)');
+  });
+  it('config changes read the same with the server\'s names (config.set / configuration) and the older demo ones', () => {
+    const server = { ...base, action: 'config.set', target: { type: 'configuration', id: 'image_sizes' } };
+    const older = { ...base, action: 'config.edit', target: { type: 'config', id: 'min_app_version' } };
+    expect(auditLine(server)).toBe(t('dashboard.audit_line', { name: 'Meera K.', role: t('top_bar.role_admin'), action: t('dashboard.audit_actions.config.set' as never), target: t('config.image_sizes_title') }));
+    expect(auditLine(older)).toContain(`${t('dashboard.audit_actions.config.edit' as never)} ${t('config.min_version_title')}`);
   });
   it('an unknown action shows its id instead of failing', () => {
     expect(auditLine({ ...base, action: 'x.unknown' })).toContain('x.unknown');

@@ -24,16 +24,8 @@
       "optional_note": "The step itself can't be skipped, but sex_for_formulas can be left empty. Next works without it."
     },
     {
-      "id": "model",
-      "n": 3,
-      "title": "Your 3D body",
-      "helper": "Pick the anatomical model you want to explore.",
-      "skippable": false,
-      "fields": ["anatomical_model"]
-    },
-    {
       "id": "training",
-      "n": 4,
+      "n": 3,
       "title": "Training",
       "helper": "Tell us where you're starting and what you want from training.",
       "skippable": false,
@@ -41,7 +33,7 @@
     },
     {
       "id": "schedule",
-      "n": 5,
+      "n": 4,
       "title": "Schedule",
       "helper": "Used to suggest a program that fits your week and your equipment.",
       "skippable": false,
@@ -49,7 +41,7 @@
     },
     {
       "id": "food",
-      "n": 6,
+      "n": 5,
       "title": "Food",
       "helper": "Used for meal suggestions later. You can skip this and set it in Profile.",
       "skippable": true,
@@ -163,21 +155,8 @@
       ],
       "stored_values": "male, female, prefer_not_to_say, or null when skipped. Only male and female prefill the calculators (calculators.json shared_inputs.sex_for_formula.prefill_rule).",
       "decided": "2026-12-06, by the user (PLAN.md open question 9): ask once in onboarding, optional, explained as used only for calorie formulas.",
-      "note": "Used only by the BMR and daily calories formulas. Separate from anatomical_model: neither is set from, or suggests, the other (PRODUCT.md). The model step stays neutral and doesn't mention this answer.",
+      "note": "Used only by the BMR and daily calories formulas. It has nothing to do with the 3D body, which is the same for everyone (user, 2026-12-15).",
       "errors": {}
-    },
-    "anatomical_model": {
-      "label": "Anatomical model",
-      "input": "single_choice_cards",
-      "required": true,
-      "default": null,
-      "helper": "You can change this any time",
-      "options": [
-        { "id": "male", "label": "Male model" },
-        { "id": "female", "label": "Female model" }
-      ],
-      "note": "A display setting for the 3D explorer only. Not stored as, or inferred from, the user's gender (PRODUCT.md).",
-      "errors": { "required": "Choose a model to continue." }
     },
     "experience": {
       "label": "Experience",

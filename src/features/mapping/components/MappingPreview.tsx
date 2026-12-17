@@ -11,7 +11,7 @@ export function MappingPreview({ primary, secondary, names }: { primary: string[
   return (
     <section className="card sticky-top" aria-labelledby="map-pv-h">
       <CardTitle id="map-pv-h">{t('mapping.preview_title')}</CardTitle>
-      <AnatomyPreview model="male" highlight={highlight} names={names} />
+      <AnatomyPreview highlight={highlight} names={names} />
       <div className="legend">
         <span><i className="sw-pri" />{t('mapping.preview_legend_primary')}</span>
         <span><i className="sw-sec" />{t('mapping.preview_legend_secondary')}</span>

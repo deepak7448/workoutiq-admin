@@ -11,10 +11,9 @@ import { useAction } from '@/shared/hooks/useAction';
 import { getApi } from '@/shared/lib/api';
 import type { GlbUploadResult, UploadInput } from '@/shared/lib/api/types';
 import { useToast } from '@/shared/store/toast';
-import type { BodyModel } from '@/shared/types/data';
 
 export type GlbPhase = 'uploading' | 'checking' | 'done' | 'cancelled';
-export interface GlbUpload { model: BodyModel; phase: GlbPhase; pct: number; slow: boolean; result?: GlbUploadResult }
+export interface GlbUpload { phase: GlbPhase; pct: number; slow: boolean; result?: GlbUploadResult }
 
 /** Name, type and size of a picked file (MB to 2 decimals so the limit check isn't rounded away). */
 export function glbInput(file: File): UploadInput {
@@ -31,16 +30,16 @@ export function useGlbUpload() {
 
   const busy = up?.phase === 'uploading' || up?.phase === 'checking';
 
-  const start = useCallback(async (model: BodyModel, input: UploadInput) => {
+  const start = useCallback(async (input: UploadInput) => {
     if (own.current) return;
     const c = new AbortController();
     own.current = c;
     toast.dismiss('act:glb-upload');
-    setUp({ model, phase: 'uploading', pct: 0, slow: false });
+    setUp({ phase: 'uploading', pct: 0, slow: false });
     const patch = (p: Partial<GlbUpload>) => { if (own.current === c && alive.current) setUp((u) => (u ? { ...u, ...p } : u)); };
     const r = await act.run((signal) => {
       signal.addEventListener('abort', () => c.abort(), { once: true });
-      return getApi().anatomy.uploadGlb(model, input, {
+      return getApi().anatomy.uploadGlb(input, {
         signal: c.signal,
         onProgress: (pct) => patch({ pct }),
         onSlow: () => patch({ slow: true }),
@@ -51,18 +50,18 @@ export function useGlbUpload() {
     own.current = null;
     if (!alive.current) return;
     if (r.ok) {
-      setUp({ model, phase: 'done', pct: 100, slow: false, result: r.data });
+      setUp({ phase: 'done', pct: 100, slow: false, result: r.data });
       if (r.data.ok) toast.show(t('anatomy.toast_uploaded'));
     } else if (r.error.kind === 'cancelled' && c.signal.aborted) {
       // the panel's polite live region shows and announces "Upload cancelled" (announced once, not twice)
-      setUp({ model, phase: 'cancelled', pct: 0, slow: false });
+      setUp({ phase: 'cancelled', pct: 0, slow: false });
     } else setUp(null);
   }, [act, toast]);
 
   const cancel = useCallback(() => { own.current?.abort(); }, []);
   /** The result of a version that was published / deleted / rolled back goes away. */
-  const dropFor = useCallback((model: BodyModel, version: number) => {
-    setUp((u) => (u && u.model === model && u.result?.version === version ? null : u));
+  const dropFor = useCallback((version: number) => {
+    setUp((u) => (u && u.result?.version === version ? null : u));
   }, []);
   const reset = useCallback(() => { if (!own.current) setUp(null); }, []);
 

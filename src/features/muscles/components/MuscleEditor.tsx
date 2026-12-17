@@ -1,6 +1,6 @@
 'use client';
 /* Edit a muscle (prototype 4a): names, group, location, functions, related muscles. Mesh IDs are read only here
-   (set in Anatomy models from the model's manifest). Roles without edit get the read-only view. */
+   (set in Anatomy from the 3D model's manifest). Roles without edit get the read-only view. */
 import { useCallback, useMemo, type FormEvent } from 'react';
 import { t } from '@/shared/copy';
 import { useAction } from '@/shared/hooks/useAction';

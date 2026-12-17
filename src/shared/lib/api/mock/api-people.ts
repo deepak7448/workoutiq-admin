@@ -1,12 +1,15 @@
 /* Demo server handlers: Sign-in, lookups, dashboard, audit log, users, reports, subscriptions, app config. See server.ts. */
 import { ADMIN_DEMO, DEMO_AUTH, SUBSCRIPTION, WORKOUT_CATEGORIES } from '@/shared/data';
 import { TODAY } from '@/shared/lib/format';
-import { validateMaintenance, validateMinVersion, type FieldErrors } from '@/shared/lib/domain/content';
+import { CONFIG_TARGETS } from '@/shared/lib/people';
+import { can } from '@/shared/lib/rbac';
+import type { FieldErrors } from '@/shared/lib/domain/content';
+import { isNumberSetting, uploadLimitsFrom, validateClientNames, validateMaintenance, validateMinVersion, validateNumberSetting, validateSandboxAccounts } from '@/shared/lib/domain/config';
 import type { DbShape } from '@/shared/types/admin';
-import type { AuditEntry, Report, ReportStatus, UserStatus } from '@/shared/types/data';
+import type { AppConfig, AuditEntry, Report, ReportStatus, UserStatus } from '@/shared/types/data';
 import { ApiError } from '../errors';
 import { simulateRequest } from '../connection';
-import type { AdminApi, AuditRow, Lookups, ReportView } from '../types';
+import type { AdminApi, AdminConfig, AuditRow, Lookups, ReportView } from '../types';
 import { getDb } from './store';
 import { EMAIL_RX, clone, conflict, hasErrors, invalid, itemName, must, read, write } from './core';
 import { readSession, sessionFor, subscribeSession, writeSession } from './session';
@@ -41,7 +44,7 @@ function names(db: DbShape) {
     return {
       ...e,
       who_name: user(e.who),
-      target_name: e.target.type === 'report' || e.target.type === 'config' || e.target.type === 'anatomy' ? null : item(e.target.type, e.target.id, e.target.name),
+      target_name: e.target.type === 'report' || CONFIG_TARGETS.includes(e.target.type) || e.target.type === 'anatomy' ? null : item(e.target.type, e.target.id, e.target.name),
       ...(rp ? { report: { type: rp.type, reporter_name: user(rp.reporter_id) } } : {}),
     };
   };
@@ -60,7 +63,24 @@ function names(db: DbShape) {
 /* Untrusted input: the client's enums and setting keys are checked like the FastAPI schemas will. */
 const USER_STATUSES: readonly string[] = ['active', 'suspended'] satisfies UserStatus[];
 const REPORT_STATUSES: readonly string[] = ['open', 'in_review', 'resolved'] satisfies ReportStatus[];
-const CONFIG_KEYS: readonly string[] = ['coach_enabled', 'form_check_enabled', 'maintenance_message', 'min_app_version'];
+/** The stored config (admin_demo.json app_config, flat) in the server's AdminConfig shape. */
+function adminConfig(c: AppConfig): AdminConfig {
+  return {
+    values: {
+      coach_enabled: c.coach_enabled, form_check_enabled: c.form_check_enabled, maintenance_message: c.maintenance_message,
+      min_app_version: c.min_app_version, client_names: c.client_names, limits: c.limits, image_sizes: c.image_sizes,
+      plans: c.plans, uploads: c.uploads, coach: c.coach, sandbox_purchase_accounts: c.sandbox_purchase_accounts,
+    },
+    limits_ranges: c.limits_ranges,
+    maintenance_message_max_chars: c.maintenance_message_max_chars,
+    maintenance_message_forbidden_pattern: c.maintenance_message_forbidden_pattern,
+    client_name_max_chars: c.client_name_max_chars,
+    client_name_pattern: c.client_name_pattern,
+    min_app_version_pattern: c.min_app_version_pattern,
+    sandbox_purchase_accounts_max: c.sandbox_purchase_accounts_max,
+  };
+}
+const CONFIG_KEYS: readonly string[] = ['coach_enabled', 'form_check_enabled', 'maintenance_message', 'min_app_version', 'client_names', 'limits', 'image_sizes', 'plans', 'uploads', 'coach', 'sandbox_purchase_accounts'];
 
 export const peopleApi: Pick<AdminApi, 'auth' | 'lookups' | 'dashboard' | 'audit' | 'users' | 'reports' | 'subscriptions' | 'config'> = {
   auth: {
@@ -94,13 +114,13 @@ export const peopleApi: Pick<AdminApi, 'auth' | 'lookups' | 'dashboard' | 'audit
     foodCategories: [...new Set(db.foods.map((f) => f.category))],
     dietTags: ['veg', 'vegan', 'egg', 'non_veg'],
     featuredSlots: ADMIN_DEMO.featured.slots,
-    uploadLimits: ADMIN_DEMO.upload_limits,
+    uploadLimits: uploadLimitsFrom(ADMIN_DEMO.upload_limits, db.config.uploads),
     people: Object.fromEntries(db.users.map((u) => [u.id, { name: u.display_name, role: u.role }])),
     today: TODAY,
   })),
 
   dashboard: {
-    get: (o) => read('dashboard', o, ({ db }) => {
+    get: (o) => read('dashboard', o, ({ db, me }) => {
       const wk = ADMIN_DEMO.analytics.week;
       const workouts = ADMIN_DEMO.analytics.series.find((s) => s.id === 'workouts_per_day')?.points ?? [];
       return {
@@ -113,12 +133,13 @@ export const peopleApi: Pick<AdminApi, 'auth' | 'lookups' | 'dashboard' | 'audit
           { id: 'workouts_this_week' as const, value: workouts.filter((p) => p.date >= wk.start).reduce((a, p) => a + p.value, 0), week: true },
         ],
         series: ADMIN_DEMO.analytics.series,
-        recent: db.audit.slice(-6).reverse().map(names(db).auditRow),
+        // like the server: the change log is only sent to roles with audit.view
+        recent: can(me.role, 'audit', 'view') ? db.audit.slice(-6).reverse().map(names(db).auditRow) : [],
       };
     }),
   },
 
-  audit: { list: (o) => read('dashboard', o, ({ db }) => { const n = names(db); return db.audit.slice().reverse().map(n.auditRow); }) },
+  audit: { list: (o) => read('audit', o, ({ db }) => { const n = names(db); return db.audit.slice().reverse().map(n.auditRow); }) },
 
   users: {
     list: (o) => read('users', o, ({ db }) => db.users),
@@ -181,26 +202,43 @@ export const peopleApi: Pick<AdminApi, 'auth' | 'lookups' | 'dashboard' | 'audit
   },
 
   config: {
-    get: (o) => read('config', o, ({ db }) => db.config),
+    get: (o) => read('config', o, ({ db }) => adminConfig(db.config)),
+    // Answers like the server (API.md §19): unknown key -> fields.key, bad value -> paths under the key, both with
+    // the server's field keys (errors.*).
     set: (key, value, o) => write('config', 'edit', o, ({ db, audit }) => {
       const c = db.config;
-      if (!CONFIG_KEYS.includes(key)) throw invalid({ key: { key: 'common.invalid_choice' } });
+      const bad = (path: string) => invalid({ [path]: { key: 'errors.field_invalid' } });
+      if (!CONFIG_KEYS.includes(key)) throw bad('key');
       const textKey = key === 'maintenance_message' || key === 'min_app_version';
-      if (textKey && typeof value !== 'string') throw invalid({ [key]: { key: 'common.invalid_choice' } });
+      if (textKey && typeof value !== 'string') throw bad(key);
       if (key === 'maintenance_message') {
-        const e = validateMaintenance(String(value), c.maintenance_message_max_chars);
+        const e = validateMaintenance(String(value), c.maintenance_message_max_chars, c.maintenance_message_forbidden_pattern);
         if (e) throw invalid({ maintenance_message: e });
         c.maintenance_message = String(value).trim();
       } else if (key === 'min_app_version') {
         const e = validateMinVersion(String(value), c.min_app_version_pattern);
         if (e) throw invalid({ min_app_version: e });
         c.min_app_version = String(value).trim();
+      } else if (key === 'client_names') {
+        const names = value as AppConfig['client_names'];
+        const er = validateClientNames(names, c.client_name_max_chars, c.client_name_pattern);
+        if (hasErrors(er)) throw invalid(er);
+        c.client_names = { mobile: names.mobile.trim(), admin: names.admin.trim() };
+      } else if (key === 'sandbox_purchase_accounts') {
+        const er = validateSandboxAccounts(value, c.sandbox_purchase_accounts_max);
+        if (hasErrors(er)) throw invalid(er);
+        c.sandbox_purchase_accounts = [...(value as string[])];
+      } else if (isNumberSetting(key)) {
+        const er = validateNumberSetting(key, value, c.limits_ranges);
+        if (hasErrors(er)) throw invalid(er);
+        (c as unknown as Record<string, unknown>)[key] = structuredClone(value);
       } else {
-        if (typeof value !== 'boolean') throw invalid({ [key]: { key: 'common.invalid_choice' } });
+        if (typeof value !== 'boolean') throw bad(key);
         c[key as 'coach_enabled' | 'form_check_enabled'] = value;
       }
-      audit('config.edit', { type: 'config', id: key });
-      return c;
+      // the server's names (services/meta.py): action config.set on target type configuration
+      audit('config.set', { type: 'configuration', id: key });
+      return adminConfig(c);
     }),
   },
 };
