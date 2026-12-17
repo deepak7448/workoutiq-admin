@@ -13,7 +13,7 @@ import { devSignInAs } from '@/shared/lib/api/mock/server';
 import type { StaffRole } from '@/shared/types/data';
 import { nav } from './helpers/next';
 
-const N_FOODS = 40;
+const N_FOODS = 102;
 const show = (path: string, ui: React.ReactNode, role: StaffRole = 'admin') => {
   devSignInAs(role);
   nav.path = path;
@@ -29,7 +29,7 @@ describe('nutrition list', () => {
     expect(screen.getByText(t('nutrition.estimate_tag'))).toBeInTheDocument();
     await user.type(screen.getByLabelText(t('nutrition.search_label')), 'paneer');
     expect(await screen.findByRole('link', { name: 'Paneer' })).toHaveAttribute('href', '/nutrition/paneer');
-    expect(await screen.findByText(/^Showing \d+ of 40$/)).toBeInTheDocument();
+    expect(await screen.findByText(new RegExp(`^Showing \\d+ of ${N_FOODS}$`))).toBeInTheDocument();
     await user.clear(screen.getByLabelText(t('nutrition.search_label')));
     await user.selectOptions(screen.getByLabelText(t('nutrition.filter_diet')), 'egg');
     await waitFor(() => expect(screen.queryByRole('link', { name: 'Paneer' })).toBeNull());
