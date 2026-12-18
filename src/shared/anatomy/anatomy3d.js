@@ -34,7 +34,7 @@
 // Mesh-level commands (v0.9, for the admin's anatomy preview; the phone doesn't use them):
 //   listMeshes()  -> [{mesh_name, id, side: 'l'|'r', layer: 'superficial'|'deep', group}]
 //       The pickable muscle meshes, read by walking the live scene (not the table), sorted
-//       by mesh_name. Body pieces, outlines and pick rings are never listed.
+//       by mesh_name. Body pieces and pick rings are never listed.
 //   highlightMesh(names, {reveal = true})  -> {found: [mesh_name], unknown: [name]}
 //       Selects exactly these mesh objects (one side only, unlike highlight(ids), which
 //       selects both sides of a muscle). names: string | string[]. Unknown names are
@@ -46,7 +46,7 @@
 //   opts.labels {key: string}     every visible / aria string of the canvas, see DEFAULT_LABELS
 //                                 (exported). Missing keys fall back to the English defaults.
 //                                 Templates use {name} slots. setLabels(map) updates them live.
-//   opts.pickTolerancePx = 24     a tap that hits no muscle (gap, body piece, outline) selects the
+//   opts.pickTolerancePx = 24     a tap that hits no muscle (gap, body piece) selects the
 //                                 nearest visible muscle within this many CSS px. 0 turns it off.
 //                                 setPickTolerance(px). The event then has pick: 'nearest'.
 //   opts.recoveryPattern = 'stripes' | 'none'   recovery map: Fatigued muscles also get fine
@@ -234,9 +234,7 @@ function muscleGeometry(muscle, side) {
 // Viewer
 // ---------------------------------------------------------------------------
 const VIEWS = { front: 0, left: 90, back: 180, right: -90 };
-const OUTLINE_PX = 1.5;
-const OUTLINE_MIX = 0.92; // share of --muscle-line in the outline; the rest is --muscle-base: a dark red, not black
-const SELECT_LIFT = 0.03; // metres a selected muscle and its outline are drawn nearer, clear of their neighbours
+const SELECT_LIFT = 0.03; // metres a selected muscle and its ring are drawn nearer, clear of their neighbours
 const TURN_MS = 640; // turns, focus and reset
 const MODES = ['anatomy', 'recovery'];
 // Recovery statuses. Colours are the FIXED stage tokens (--stage-rec-*), never the themed --rec-*.
@@ -518,8 +516,7 @@ function createViewer(container, opts) {
   const muscleMeshes = [];
   const byName = new Map();
 
-  const outlineUniforms = { uInflate: { value: 0.01 }, uLift: { value: SELECT_LIFT } };
-  function makeOutlineMaterial(color = tokens['--muscle-line'], inflate = outlineUniforms.uInflate) {
+  function makeRingMaterial(color, inflate) {
     const m = new THREE.MeshBasicMaterial({ color });
     m.stencilWrite = true;
     m.stencilRef = 1;
@@ -530,7 +527,7 @@ function createViewer(container, opts) {
     m.depthWrite = false;
     m.onBeforeCompile = (shader) => {
       shader.uniforms.uInflate = inflate;
-      shader.uniforms.uLift = outlineUniforms.uLift;
+      shader.uniforms.uLift = { value: SELECT_LIFT };
       shader.vertexShader = 'uniform float uInflate;\nuniform float uLift;\n' + shader.vertexShader.replace(
         '#include <project_vertex>',
         'vec4 mvPosition = modelViewMatrix * vec4( transformed + normal * uInflate, 1.0 );\n'
@@ -539,13 +536,12 @@ function createViewer(container, opts) {
     };
     return m;
   }
-  const outlineMat = makeOutlineMaterial(tokens['--muscle-base'].clone().lerp(tokens['--muscle-line'], OUTLINE_MIX));
-  // Recovery pick ring: three outline materials, drawn largest first so smaller bands paint over.
+  // Recovery pick ring: three materials, drawn largest first so smaller bands paint over.
   const ringUni = RING_PX.map(() => ({ value: 0.01 }));
   const ringMats = [
-    makeOutlineMaterial(tokens['--muscle-line'].clone(), ringUni[2]), // outer dark
-    makeOutlineMaterial(tokens['--stage-focus'].clone(), ringUni[1]), // white band
-    makeOutlineMaterial(tokens['--muscle-line'].clone(), ringUni[0]), // inner dark
+    makeRingMaterial(tokens['--muscle-line'].clone(), ringUni[2]), // outer dark
+    makeRingMaterial(tokens['--stage-focus'].clone(), ringUni[1]), // white band
+    makeRingMaterial(tokens['--muscle-line'].clone(), ringUni[0]), // inner dark
   ];
   function setRingPx(px, ppm) { for (let i = 0; i < 3; i++) ringUni[i].value = px[i] / ppm; }
   // Ring meshes are made on first use (most muscles are never picked in recovery mode).
@@ -632,7 +628,6 @@ function createViewer(container, opts) {
     for (const mesh of muscleMeshes) {
       const g = G.muscles[mesh.name];
       mesh.geometry = g;
-      mesh.userData.outline.geometry = g;
       if (mesh.userData.ring) for (const r of mesh.userData.ring) r.geometry = g;
       mesh.userData.anchor = g.userData.anchor;
     }
@@ -657,13 +652,7 @@ function createViewer(container, opts) {
           mesh.name = name;
           mesh.userData = { kind: 'muscle', id: def.id, side, layer: def.layer, group: def.group, tween: null };
           mesh.renderOrder = def.layer === DP ? 0 : 1;
-          const outline = new THREE.Mesh(g, outlineMat);
-          outline.name = name + '__outline';
-          outline.visible = false;
-          outline.renderOrder = 5;
-          mesh.userData.outline = outline;
           scene.add(mesh);
-          scene.add(outline);
           byName.set(name, mesh);
           muscleMeshes.push(mesh);
         }
@@ -719,7 +708,7 @@ function createViewer(container, opts) {
     const now = performance.now();
     for (const mesh of muscleMeshes) {
       const id = mesh.userData.id;
-      // recovery mode: neutral outline only, no colour change
+      // recovery mode: a ring only, no colour change
       const sel = state.meshSel ? state.meshSel.has(mesh.name) : state.selected.has(id);
       const m = mesh.material;
       const { color: to, hatch, stripe, lit } = state.meshSel && state.mode !== 'recovery'
@@ -742,8 +731,7 @@ function createViewer(container, opts) {
       m.stencilFunc = THREE.AlwaysStencilFunc;
       m.stencilZPass = THREE.ReplaceStencilOp;
       const on = sel && mesh.visible && isActive(mesh);
-      // anatomy: the original single outline; recovery: the high-contrast ring, no colour change
-      mesh.userData.outline.visible = on && state.mode !== 'recovery';
+      // anatomy: the colour alone; recovery: the high-contrast ring, no colour change
       setRing(mesh, on && state.mode === 'recovery');
       m.userData.lift.value = on ? SELECT_LIFT : 0;
     }
@@ -1085,8 +1073,6 @@ function createViewer(container, opts) {
     for (const mesh of bodyMeshes) { saved.push([mesh, mesh.material, mesh.visible]); mesh.material = idMaterial(0); }
     for (const mesh of muscleMeshes) {
       saved.push([mesh, mesh.material, mesh.visible]);
-      saved.push([mesh.userData.outline, mesh.userData.outline.material, mesh.userData.outline.visible]);
-      mesh.userData.outline.visible = false;
       if (mesh.userData.ring) for (const r of mesh.userData.ring) { saved.push([r, r.material, r.visible]); r.visible = false; }
       if (mesh.visible && isActive(mesh)) {
         names.push(mesh.name);
@@ -1355,7 +1341,7 @@ function createViewer(container, opts) {
     const toList = (x) => (x == null ? [] : Array.isArray(x) ? x : [x]).map(String);
     const mode = o.mode === 'recovery' ? 'recovery' : 'anatomy';
     const sel = new Set(toList(o.ids));
-    // recovery: ids only get the neutral outline; related is ignored (no anatomy colours on this body)
+    // recovery: ids only get the ring; related is ignored (no anatomy colours on this body)
     const rel = mode === 'recovery' ? new Set() : new Set(toList(o.related).filter((i) => !sel.has(i)));
     // recovery map: o.recovery {id: status}; omitted = the viewer's current map
     let rec = state.recovery;
@@ -1374,12 +1360,11 @@ function createViewer(container, opts) {
     scene.visible = true; // the live stage may be hidden by a load; snapshots still draw
     const PW = W * scale, PH = H * scale;
     const saved = muscleMeshes.map((m) => ({
-      m, vis: m.visible, ovis: m.userData.outline.visible, rvis: ringVisible(m), color: m.material.color.clone(),
+      m, vis: m.visible, rvis: ringVisible(m), color: m.material.color.clone(),
       tr: m.material.transparent, op: m.material.opacity, dw: m.material.depthWrite, sw: m.material.stencilWrite,
       hatch: m.material.userData.hatch.value, stripe: m.material.userData.stripe.value,
       lit: m.material.userData.lit.value.clone(), lift: m.material.userData.lift.value,
     }));
-    const savedInflate = outlineUniforms.uInflate.value;
     const savedRing = ringUni.map((u) => u.value);
     const savedPeriod = hatchShared.uHatchPeriod.value, savedStripe = hatchShared.uStripePeriod.value;
     const cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
@@ -1409,7 +1394,6 @@ function createViewer(container, opts) {
         mat.userData.lit.value.set(...lk.lit);
         mat.userData.lift.value = s && active ? SELECT_LIFT : 0;
         mat.stencilWrite = s;
-        mesh.userData.outline.visible = s && active && mode !== 'recovery';
         setRing(mesh, s && active && mode === 'recovery'); // ring only when ids are passed
       }
       scene.add(snapCam);
@@ -1418,8 +1402,6 @@ function createViewer(container, opts) {
       const tanH = Math.tan(15 * D2R);
       const dist = Math.max((FRAME.height + FRAME.pad) / 2 / tanH, 0.5 / (tanH * snapCam.aspect));
       const target = new THREE.Vector3(0, FRAME.center, 0);
-      // 2 CSS px outline, thinner on small thumbnails so it doesn't swallow the muscle
-      outlineUniforms.uInflate.value = Math.min(1.2, H / 130) / (H / (2 * dist * tanH));
       setRingPx(RING_SNAP_PX, H / (2 * dist * tanH));
       hatchShared.uHatchPeriod.value = HATCH_SNAP_PX * scale;
       hatchShared.uStripePeriod.value = STRIPE_SNAP_PX * scale;
@@ -1452,7 +1434,7 @@ function createViewer(container, opts) {
       rt.dispose();
       for (const s of saved) {
         const mat = s.m.material;
-        s.m.visible = s.vis; s.m.userData.outline.visible = s.ovis; setRing(s.m, s.rvis);
+        s.m.visible = s.vis; setRing(s.m, s.rvis);
         mat.color.copy(s.color); mat.stencilWrite = s.sw; mat.userData.hatch.value = s.hatch; mat.userData.stripe.value = s.stripe;
         mat.userData.lit.value.copy(s.lit); mat.userData.lift.value = s.lift;
         if (mat.transparent !== s.tr) { mat.transparent = s.tr; mat.needsUpdate = true; }
@@ -1460,7 +1442,6 @@ function createViewer(container, opts) {
       }
       bodyMat.color.copy(bodyColor(state.layer));
       scene.visible = sceneWasVisible;
-      outlineUniforms.uInflate.value = savedInflate;
       ringUni.forEach((u, i) => { u.value = savedRing[i]; });
       hatchShared.uHatchPeriod.value = savedPeriod;
       hatchShared.uStripePeriod.value = savedStripe;
@@ -1508,7 +1489,6 @@ function createViewer(container, opts) {
     dirty = false;
     const dist = camera.position.distanceTo(controls.target);
     const ppm = size.h / (2 * dist * Math.tan((camera.fov * D2R) / 2));
-    outlineUniforms.uInflate.value = OUTLINE_PX / ppm;
     setRingPx(RING_PX, ppm);
     renderer.render(scene, camera);
     if (!readySent) {
@@ -1632,7 +1612,7 @@ function createViewer(container, opts) {
       state.meshSel = null;
       const list = ids == null ? [] : Array.isArray(ids) ? ids : [ids];
       state.selected = new Set(list.map(String));
-      // recovery mode: selected ids get a neutral outline only; related is ignored
+      // recovery mode: selected ids get a ring only; related is ignored
       state.related = state.mode === 'recovery' ? new Set()
         : new Set((o.related || []).map(String).filter((i) => !state.selected.has(i)));
       applyHighlight(false);
@@ -1835,7 +1815,6 @@ function createViewer(container, opts) {
       const li = liveViewers.indexOf(viewer);
       if (li >= 0) liveViewers.splice(li, 1);
       bodyMat.dispose();
-      outlineMat.dispose();
       for (const m of ringMats) m.dispose();
       for (const m of idMats.values()) m.dispose();
       renderer.dispose();
@@ -1868,7 +1847,7 @@ function createViewer(container, opts) {
         return { w, h, data: Array.from(buf) };
       },
       materialState: () => Object.fromEntries(muscleMeshes.map((m) => [m.name, {
-        hex: m.material.color.getHexString(), hatch: m.material.userData.hatch.value, stripe: m.material.userData.stripe.value, outline: m.userData.outline.visible, ring: ringVisible(m) }])),
+        hex: m.material.color.getHexString(), hatch: m.material.userData.hatch.value, stripe: m.material.userData.stripe.value, ring: ringVisible(m) }])),
       ringColors: () => ringMats.map((m) => m.color.getHexString()),
       tokenHex: () => Object.fromEntries(Object.entries(tokens).filter(([, v]) => v && v.isColor).map(([k, v]) => [k, v.getHexString()])),
       anchors: () => Object.fromEntries(muscleMeshes.map((m) => [m.name, project(m.userData.anchor)])),
