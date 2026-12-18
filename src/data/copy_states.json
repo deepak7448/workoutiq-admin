@@ -35,6 +35,9 @@
     "auth_sign_in_loading": "Logging in",
     "auth_sign_in_error_server": "Couldn't log in. Something went wrong on our side. Wait a moment, then tap Log in again.",
     "auth_sign_in_error_offline": "You're offline. Logging in needs a connection. Connect, then tap Log in again.",
+    "auth_google_loading": "Logging in with Google",
+    "auth_google_error_server": "Couldn't log in with Google. Something went wrong on our side. Wait a moment, then tap Continue with Google again.",
+    "auth_google_error_offline": "You're offline. Logging in needs a connection. Connect, then tap Continue with Google again.",
     "auth_register_loading": "Creating your account",
     "auth_register_error_server": "Couldn't create your account. Something went wrong on our side. Your answers are still here. Tap Create account again.",
     "auth_register_error_offline": "You're offline. Creating an account needs a connection. Your answers are still here. Connect, then tap Create account again.",
@@ -153,6 +156,8 @@
     "toast_err_offline": "You're offline. Connect, then try again.",
     "toast_err_auth_sign_in_server": "Couldn't log in. Tap Log in again.",
     "toast_err_auth_sign_in_offline": "You're offline. Connect, then tap Log in.",
+    "toast_err_auth_google_server": "Couldn't log in. Tap Continue with Google again.",
+    "toast_err_auth_google_offline": "You're offline. Connect, then try again.",
     "toast_err_auth_register_server": "Couldn't create account. Tap Create account.",
     "toast_err_auth_register_offline": "You're offline. Connect, tap Create account.",
     "toast_err_auth_reset_server": "Couldn't send the link. Tap Send link again.",
@@ -224,6 +229,16 @@
     "export_proto": "Prototype: no file is made, downloaded or shared, and no email is sent. The size and progress are samples."
   },
   "features": [
+    {
+      "id": "auth_google",
+      "label": "Continue with Google",
+      "kind": "action",
+      "loading": "auth_google_loading",
+      "error_server": "auth_google_error_server",
+      "error_offline": "auth_google_error_offline",
+      "empty": null,
+      "success": "Goes to Home. Someone new first ticks 18+ and the terms."
+    },
     {
       "id": "auth_sign_in",
       "label": "Sign in",
@@ -726,6 +741,10 @@
     "unsupported_media_type": "Our server couldn't read this request, so nothing was saved. Try again.",
     "validation_failed": "Some fields need a fix. Check the marked ones, then try again.",
     "code_invalid": "That code is wrong or has expired. Check it, or ask for a new one.",
+    "google_sign_in_failed": "Google couldn't confirm it's you. Check your connection and try again.",
+    "google_email_unsupported": "This Google account's email isn't a Gmail address. Use that email with a password instead.",
+    "google_other_account": "That's a different Google account. Choose the one you log in with.",
+    "sign_up_needed": "Tick both boxes to create your account.",
     "client_uuid_mismatch": "This workout couldn't be saved to your account. It's still on this phone.",
     "workout_not_synced": "This workout couldn't be saved to your account yet. It's still on this phone. Sync again.",
     "rate_limited": "Too many tries. Wait {retry_after_s} seconds, then try again.",
@@ -756,7 +775,10 @@
     "exercises_max": "A routine can have up to {max} exercises. Remove one to add another.",
     "sets_max": "An exercise can have up to {max} sets, so you can't add another.",
     "water_max": "You can log up to {max} glasses of water a day.",
-    "duration_range": "Workouts are saved with a time from 1 second to 24 hours, so this time was limited."
+    "duration_range": "Workouts are saved with a time from 1 second to 24 hours, so this time was limited.",
+    "forbidden": "Your account isn't allowed to do this, so nothing was changed.",
+    "image_too_small": "This photo is too small. Take or choose a bigger photo.",
+    "already_used": "This is already used. Choose another one."
   },
   "conflict": {
     "last_admin": "You're the last admin. Add another admin before deleting this account."
