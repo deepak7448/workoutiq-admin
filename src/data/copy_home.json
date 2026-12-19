@@ -3,7 +3,7 @@
   "voice": "PRODUCT.md: plain verbs, sentence case, no hype.",
   "notes": {
     "reuse": "The rest-day title is today_rest_title. The first-workout card for new users reuses copy_entry home_first_workout_*. The greeting reuses copy_entry.home_new_greeting ({first_name}).",
-    "goal": "{goal_label} is the onboarding.json goal option label, lower-cased after the first word: 'Goal: muscle building'.",
+    "goal": "{goal_label} is the onboarding.json goal option label as it is: 'Goal: Muscle building'.",
     "dates": "{date} is short form 'D Mon' (1 Dec). {day} is the full weekday (Thursday). {date_long} is 'Thursday, 3 December'. Patterns for all dates are in copy_states.json date_formats.",
     "reasons": "Recommendation reason lines live in home.json recommendation.reasons. For a new user, when all 3 reasons are the same, show for_you_new_user_reason once under the For you title, with {kit} from for_you_kit_{preset}, and drop the per-card line.",
     "placeholder": "home_later_* is a placeholder card. No action, no lime. Version numbers belong in the sidebar, not here.",
@@ -14,6 +14,7 @@
   "strings": {
     "home_date": "{date_long}",
     "home_goal_line": "Goal: {goal_label}",
+    "home_your_goal": "Your goal",
     "home_demo_note": "Demo account. Numbers are sample data.",
     "today_title": "Today",
     "today_planned_meta": "{count} exercises · {estimate}",
