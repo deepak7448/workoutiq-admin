@@ -100,7 +100,7 @@
     "calc_how": "How it's worked out",
     "calc_limits": "Limits",
     "calc_sources": "Sources",
-    "calc_sex_label": "Sex used in the formula",
+    "calc_sex_label": "Gender used in the formula",
     "calc_sex_helper": "The formula has a male and a female version. This is only used for this estimate.",
     "calc_sex_required": "Choose one to see the estimate.",
     "calc_activity_label": "Activity level",

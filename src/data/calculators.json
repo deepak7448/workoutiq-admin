@@ -29,7 +29,7 @@
       "error_key": "copy_progress.calc_age_error"
     },
     "sex_for_formula": {
-      "label": "Sex used in the formula",
+      "label": "Gender used in the formula",
       "helper": "The formula has a male and a female version. This is only used for this estimate.",
       "options": [
         {
@@ -183,7 +183,7 @@
       ],
       "formula": "male: 10 × weight_kg + 6.25 × height_cm − 5 × age_years + 5; female: 10 × weight_kg + 6.25 × height_cm − 5 × age_years − 161",
       "rounding": "nearest 10 kcal",
-      "explanation": "BMR is an estimate of the energy your body uses at complete rest. It uses the Mifflin-St Jeor equation with your weight, height, age and the sex you chose for the formula.",
+      "explanation": "BMR is an estimate of the energy your body uses at complete rest. It uses the Mifflin-St Jeor equation with your weight, height, age and the gender you chose for the formula.",
       "limitations": "An equation for groups of people, so your real number can be about 10% higher or lower. It doesn't account for muscle mass.",
       "sources": [
         "Mifflin MD, St Jeor ST, et al. A new predictive equation for resting energy expenditure in healthy individuals. Am J Clin Nutr 1990;51:241-247."

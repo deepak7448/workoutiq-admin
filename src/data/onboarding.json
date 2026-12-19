@@ -17,7 +17,7 @@
       "id": "body",
       "n": 2,
       "title": "Your body",
-      "helper": "Used for calculators and estimates. You can change units any time.",
+      "helper": "Used for calculations and estimates. You can change these anytime in your profile.",
       "skippable": false,
       "fields": ["height_cm", "weight_kg", "sex_for_formulas"],
       "optional_fields": ["sex_for_formulas"],
@@ -35,7 +35,7 @@
       "id": "schedule",
       "n": 4,
       "title": "Schedule",
-      "helper": "Used to suggest a program that fits your week and your equipment.",
+      "helper": "Help us suggest a program that fits your week and your equipment.",
       "skippable": false,
       "fields": ["days_per_week", "workout_minutes", "equipment_preset", "equipment_ids"]
     },
@@ -43,7 +43,7 @@
       "id": "food",
       "n": 5,
       "title": "Food",
-      "helper": "Used for meal suggestions later. You can skip this and set it in Profile.",
+      "helper": "Used for meal suggestions later. You can change this anytime in your profile.",
       "skippable": true,
       "fields": ["diet_type", "diet_modifiers"]
     }
@@ -86,7 +86,7 @@
         "default": "cm",
         "options": [
           { "id": "cm", "label": "cm" },
-          { "id": "ft_in", "label": "ft in" }
+          { "id": "ft_in", "label": "ft/in" }
         ]
       },
       "validation": {
@@ -142,7 +142,7 @@
       }
     },
     "sex_for_formulas": {
-      "label": "Sex for calorie formulas",
+      "label": "Gender (for calorie formula)",
       "input": "single_choice_list",
       "required": false,
       "optional_marker": true,
@@ -204,7 +204,7 @@
       "input": "segmented",
       "required": true,
       "default": null,
-      "helper": "How many days you can train in a normal week.",
+      "helper": "How many days can you train in a normal week?",
       "options": [
         { "id": 1, "label": "1" },
         { "id": 2, "label": "2" },
@@ -265,7 +265,7 @@
       "label": "Your equipment",
       "input": "multi_choice_chips",
       "required": true,
-      "helper": "Selecting a preset fills this in. Tap to add or remove items.",
+      "helper": "Select what you have access to. Tap to add or remove items.",
       "options_source": "equipment.json",
       "options": ["barbell", "dumbbells", "cable", "smith_machine", "resistance_bands", "bodyweight", "kettlebells", "gym_machines", "bench", "pull_up_bar"],
       "validation": { "min_selected": 1 },
@@ -284,11 +284,11 @@
       "input": "single_choice_list",
       "required": false,
       "default": null,
-      "helper": null,
+      "helper": "Select the option that best describes your diet.",
       "options": [
-        { "id": "vegetarian", "label": "Vegetarian" },
-        { "id": "non_vegetarian", "label": "Non-vegetarian" },
-        { "id": "vegan", "label": "Vegan" }
+        { "id": "vegetarian", "label": "Vegetarian", "description": "No meat, fish or eggs. Dairy is fine." },
+        { "id": "non_vegetarian", "label": "Non-vegetarian", "description": "Includes meat, fish and eggs." },
+        { "id": "vegan", "label": "Vegan", "description": "No animal products (no meat, dairy or eggs)." }
       ],
       "errors": {}
     },
@@ -297,10 +297,13 @@
       "input": "multi_choice_chips",
       "required": false,
       "default": [],
-      "helper": "Optional. Pick any that apply.",
+      "helper": "Pick any that apply.",
       "options": [
         { "id": "high_protein", "label": "High-protein" },
-        { "id": "budget_friendly", "label": "Budget-friendly" }
+        { "id": "budget_friendly", "label": "Budget-friendly" },
+        { "id": "quick_easy", "label": "Quick & easy" },
+        { "id": "low_carb", "label": "Low-carb" },
+        { "id": "low_fat", "label": "Low-fat" }
       ],
       "errors": {}
     }

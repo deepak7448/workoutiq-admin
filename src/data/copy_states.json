@@ -226,7 +226,8 @@
     "export_new_failed": "We couldn't make a new file. Tap Make a new file to try again.",
     "export_download_stopped": "The download stopped. Tap Download again.",
     "export_no_space": "There isn't enough space on your phone. Free up {size} MB, then tap Download again.",
-    "export_proto": "Prototype: no file is made, downloaded or shared, and no email is sent. The size and progress are samples."
+    "export_proto": "Prototype: no file is made, downloaded or shared, and no email is sent. The size and progress are samples.",
+    "report_send_loading": "Sending your report"
   },
   "features": [
     {
