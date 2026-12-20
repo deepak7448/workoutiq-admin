@@ -100,6 +100,222 @@
       "label": "Goal",
       "prefill": "onboarding goal",
       "options_source": "onboarding.json fields.goal"
+    },
+    "waist_cm": {
+      "label": "Waist",
+      "unit": "cm",
+      "min": 40,
+      "max": 200,
+      "step": 0.5,
+      "start": 80,
+      "decimals": 1,
+      "prefill": "latest waist measurement"
+    },
+    "neck_cm": {
+      "label": "Neck",
+      "unit": "cm",
+      "min": 20,
+      "max": 70,
+      "step": 0.5,
+      "start": 36,
+      "decimals": 1,
+      "prefill": "empty: the person types it"
+    },
+    "hip_cm": {
+      "label": "Hip",
+      "unit": "cm",
+      "min": 50,
+      "max": 200,
+      "step": 0.5,
+      "start": 95,
+      "decimals": 1,
+      "prefill": "latest hip measurement; asked for only with the female formula"
+    },
+    "lift_kg": {
+      "label": "Weight lifted",
+      "unit": "kg",
+      "min": 1,
+      "max": 600,
+      "step": 2.5,
+      "start": 40,
+      "decimals": 2,
+      "prefill": "empty: the person types it"
+    },
+    "reps": {
+      "label": "Reps",
+      "min": 1,
+      "max": 12,
+      "step": 1,
+      "start": 5,
+      "decimals": 0,
+      "prefill": "empty: the person types it"
+    },
+    "distance_km": {
+      "label": "Distance",
+      "unit": "km",
+      "min": 0.1,
+      "max": 500,
+      "step": 0.5,
+      "start": 5,
+      "decimals": 2,
+      "prefill": "empty: the person types it"
+    },
+    "time_min": {
+      "label": "Minutes",
+      "min": 0,
+      "max": 1440,
+      "step": 1,
+      "start": 30,
+      "decimals": 0,
+      "prefill": "empty: the person types it"
+    },
+    "time_s": {
+      "label": "Seconds",
+      "min": 0,
+      "max": 59,
+      "step": 1,
+      "start": 0,
+      "decimals": 0,
+      "prefill": "0"
+    },
+    "minutes": {
+      "label": "Minutes",
+      "min": 1,
+      "max": 600,
+      "step": 5,
+      "start": 30,
+      "decimals": 0,
+      "prefill": "empty: the person types it"
+    },
+    "amount": {
+      "label": "Number to convert",
+      "min": 0,
+      "max": 100000,
+      "step": 1,
+      "start": 1,
+      "decimals": 2,
+      "prefill": "empty: the person types it"
+    },
+    "exercise_kind": {
+      "label": "Activity",
+      "default": "walking",
+      "options": [
+        {
+          "id": "walking",
+          "label": "Walking",
+          "description": "Level ground, about 5 km/h",
+          "met": 3.5,
+          "compendium_code": "17190"
+        },
+        {
+          "id": "walking_brisk",
+          "label": "Brisk walking",
+          "description": "Level ground, about 5.5 km/h",
+          "met": 4.3,
+          "compendium_code": "17200"
+        },
+        {
+          "id": "running_easy",
+          "label": "Easy running",
+          "description": "About 8 km/h",
+          "met": 8.3,
+          "compendium_code": "12030"
+        },
+        {
+          "id": "running_fast",
+          "label": "Faster running",
+          "description": "About 10 km/h",
+          "met": 9.8,
+          "compendium_code": "12050"
+        },
+        {
+          "id": "cycling",
+          "label": "Cycling",
+          "description": "19 to 22 km/h, moderate effort",
+          "met": 8.0,
+          "compendium_code": "01030"
+        },
+        {
+          "id": "strength",
+          "label": "Strength training",
+          "description": "Several exercises, 8 to 15 reps",
+          "met": 3.5,
+          "compendium_code": "02054"
+        },
+        {
+          "id": "strength_hard",
+          "label": "Hard strength training",
+          "description": "Heavy lifting, vigorous effort",
+          "met": 6.0,
+          "compendium_code": "02050"
+        },
+        {
+          "id": "swimming",
+          "label": "Swimming",
+          "description": "Freestyle laps, light to moderate effort",
+          "met": 5.8,
+          "compendium_code": "18240"
+        },
+        {
+          "id": "rope",
+          "label": "Skipping rope",
+          "description": "100 to 120 skips a minute",
+          "met": 11.8,
+          "compendium_code": "15551"
+        },
+        {
+          "id": "yoga",
+          "label": "Hatha yoga",
+          "description": "Slow poses",
+          "met": 2.5,
+          "compendium_code": "02150"
+        },
+        {
+          "id": "badminton",
+          "label": "Badminton",
+          "description": "Friendly singles or doubles",
+          "met": 5.5,
+          "compendium_code": "15030"
+        },
+        {
+          "id": "cricket",
+          "label": "Cricket",
+          "description": "Batting, bowling and fielding",
+          "met": 4.8,
+          "compendium_code": "15150"
+        }
+      ],
+      "source": "Ainsworth BE, et al. 2011 Compendium of Physical Activities: a second update of codes and MET values. Med Sci Sports Exerc 2011;43:1575-1581."
+    },
+    "conversion": {
+      "label": "Convert",
+      "default": "kg_lb",
+      "options": [
+        {
+          "id": "kg_lb",
+          "label": "kg to lb"
+        },
+        {
+          "id": "lb_kg",
+          "label": "lb to kg"
+        },
+        {
+          "id": "cm_ft",
+          "label": "cm to feet and inches"
+        },
+        {
+          "id": "in_cm",
+          "label": "Inches to cm"
+        },
+        {
+          "id": "km_mi",
+          "label": "km to miles"
+        },
+        {
+          "id": "mi_km",
+          "label": "Miles to km"
+        }
+      ]
     }
   },
   "calculators": [
@@ -209,10 +425,12 @@
         "strength": 0.05,
         "muscle_building": 0.1
       },
+      "fat_share": 0.25,
+      "fat_share_note": "Share of the target from fat. fat g = target × fat_share / 9; carbs g = (target − protein g × 4 − fat g × 9) / 4, never below 0; protein g is the low end of the protein calculator; nearest 5 g. Judgement call, inside the 20 to 35% of energy range for adults (Institute of Medicine, Dietary Reference Intakes, 2005).",
       "goal_adjustment_note": "Judgement call: a moderate deficit or surplus. Not from a single source.",
       "floor": "If target < bmr, show bmr and the line calc_floor_note.",
       "rounding": "nearest 50 kcal, for maintenance and target",
-      "explanation": "We multiply your BMR by an activity factor to estimate the calories you use in a day, then adjust for your goal: less to lose fat, a little more to build muscle.",
+      "explanation": "We multiply your BMR by an activity factor to estimate the calories you use in a day, then adjust for your goal: less to lose fat, a little more to build muscle. In Nutrition, a quarter of this target is fat, and carbs are what is left after protein and fat.",
       "limitations": "Activity factors are rough, and people often overestimate how active they are. Track your weight for 2 to 3 weeks and adjust.",
       "sources": [
         "Mifflin MD, St Jeor ST, et al. Am J Clin Nutr 1990;51:241-247 (BMR).",
@@ -296,6 +514,192 @@
         "WHO. Obesity: preventing and managing the global epidemic. WHO Technical Report Series 894, 2000."
       ],
       "bands_shown": "Both, matching the BMI page: Asian Indian first, then WHO."
+    }
+  ],
+  "more_calculators": [
+    {
+      "id": "body_fat",
+      "name": "Body fat %",
+      "inputs": [
+        "sex_for_formula",
+        "height_cm",
+        "waist_cm",
+        "neck_cm",
+        "hip_cm"
+      ],
+      "formula": "male: 495 / (1.0324 − 0.19077 × log10(waist − neck) + 0.15456 × log10(height)) − 450; female: 495 / (1.29579 − 0.35004 × log10(waist + hip − neck) + 0.22100 × log10(height)) − 450; all in cm",
+      "constants": {
+        "male": [
+          1.0324,
+          0.19077,
+          0.15456
+        ],
+        "female": [
+          1.29579,
+          0.35004,
+          0.221
+        ],
+        "error": 3.5,
+        "min": 3,
+        "max": 60
+      },
+      "rounding": "nearest whole percent; the range is ± 3.5 points. Below 3 or above 60 nothing is shown (calc_no_fit).",
+      "explanation": "The US Navy tape method works out body fat from your height, waist and neck, and your hips too with the female formula. Use a soft tape without pulling it tight. Men measure the waist at the navel, women at its narrowest. Measure the neck just below the Adam's apple and the hips at their widest.",
+      "limitations": "The range is plus or minus 3.5 points, the typical error in the original study, and some people fall outside it. Small tape differences change the result, so measure the same way each time.",
+      "sources": [
+        "Hodgdon JA, Beckett MB. Prediction of percent body fat for U.S. Navy men (Report 84-11) and women (Report 84-29) from body circumferences and height. Naval Health Research Center, San Diego, 1984."
+      ]
+    },
+    {
+      "id": "lean_mass",
+      "name": "Lean body mass",
+      "inputs": [
+        "weight_kg",
+        "height_cm",
+        "sex_for_formula"
+      ],
+      "formula": "male: 0.407 × weight_kg + 0.267 × height_cm − 19.2; female: 0.252 × weight_kg + 0.473 × height_cm − 48.3",
+      "constants": {
+        "male": [
+          0.407,
+          0.267,
+          -19.2
+        ],
+        "female": [
+          0.252,
+          0.473,
+          -48.3
+        ]
+      },
+      "rounding": "nearest 0.5 kg, and the share of body weight to the nearest whole percent. Not between 0 and body weight: calc_no_fit.",
+      "explanation": "Lean body mass is everything in your body that is not fat: muscle, bone, organs and water. This uses the Boer formula with your weight and height.",
+      "limitations": "The formula only knows your weight and height, so it reads low for very muscular people. Lean mass is not the same as muscle.",
+      "sources": [
+        "Boer P. Estimated lean body mass as an index for normalization of body fluid volumes in humans. Am J Physiol 1984;247:F632-F636."
+      ]
+    },
+    {
+      "id": "calorie_goal",
+      "name": "Calorie goal",
+      "inputs": [
+        "weight_kg",
+        "height_cm",
+        "age_years",
+        "sex_for_formula",
+        "activity_level"
+      ],
+      "formula": "maintenance and target as in daily_calories: cut uses goal_adjustment.fat_loss, bulk uses goal_adjustment.muscle_building",
+      "rounding": "nearest 50 kcal; the cut is never shown below BMR (calc_floor_note)",
+      "explanation": "The same estimate as Daily calories, shown for three goals at once: 15% less to lose fat, the same to keep your weight, and 10% more to build muscle.",
+      "limitations": "Activity factors are rough, and people often overestimate how active they are. Track your weight for 2 to 3 weeks and adjust.",
+      "sources": [
+        "Mifflin MD, St Jeor ST, et al. Am J Clin Nutr 1990;51:241-247 (BMR).",
+        "Activity multipliers: see shared_inputs.activity_level.source."
+      ]
+    },
+    {
+      "id": "activity_calories",
+      "name": "Activity calories",
+      "inputs": [
+        "minutes",
+        "weight_kg",
+        "exercise_kind"
+      ],
+      "formula": "kcal = MET × weight_kg × minutes / 60",
+      "rounding": "nearest 10 kcal",
+      "explanation": "Each activity has a MET value: how many times more energy it uses than sitting still. We multiply it by your weight and the time.",
+      "limitations": "MET values are averages. Your pace, rests and fitness change the real number. It includes the calories you would have used at rest.",
+      "sources": [
+        "Ainsworth BE, et al. 2011 Compendium of Physical Activities: a second update of codes and MET values. Med Sci Sports Exerc 2011;43:1575-1581."
+      ]
+    },
+    {
+      "id": "heart_zones",
+      "name": "Heart rate zones",
+      "inputs": [
+        "age_years"
+      ],
+      "formula": "max = 208 − 0.7 × age_years; zone = max × percent",
+      "constants": {
+        "zones": [
+          {
+            "id": "light",
+            "percent": [
+              57,
+              63
+            ]
+          },
+          {
+            "id": "moderate",
+            "percent": [
+              64,
+              76
+            ]
+          },
+          {
+            "id": "vigorous",
+            "percent": [
+              77,
+              95
+            ]
+          }
+        ]
+      },
+      "rounding": "nearest whole beat",
+      "explanation": "We estimate your highest heart rate from your age, then take the share of it that light, moderate and vigorous exercise usually reach.",
+      "limitations": "Two people of the same age can differ by 10 beats or more. Some medicines change your heart rate. If you have a heart condition, follow your doctor's advice instead.",
+      "sources": [
+        "Tanaka H, Monahan KD, Seals DR. Age-predicted maximal heart rate revisited. J Am Coll Cardiol 2001;37:153-156.",
+        "American College of Sports Medicine. ACSM's Guidelines for Exercise Testing and Prescription, 10th ed. 2018 (intensity as a share of maximal heart rate)."
+      ]
+    },
+    {
+      "id": "one_rep_max",
+      "name": "One-rep max",
+      "inputs": [
+        "lift_kg",
+        "reps"
+      ],
+      "formula": "max = lift_kg × (1 + reps / 30); 1 rep: max = lift_kg; weight for n reps = max / (1 + n / 30)",
+      "rounding": "nearest 0.5 kg",
+      "explanation": "The most you could lift once, worked out from a set you did with good form. It uses the Epley formula, the same as your strength progress.",
+      "limitations": "It is most accurate with 1 to 6 reps, and less so near 12. Do not test a true one-rep max without a warm-up and a spotter.",
+      "sources": [
+        "Epley B. Poundage chart. Boyd Epley Workout. Lincoln, NE: Body Enterprises, 1985."
+      ]
+    },
+    {
+      "id": "pace",
+      "name": "Pace converter",
+      "estimate": false,
+      "inputs": [
+        "distance_km",
+        "time_min",
+        "time_s"
+      ],
+      "formula": "pace = time / distance; speed = distance / time; 1 mile = 1.609344 km",
+      "rounding": "pace and times to the nearest second, speed to 1 decimal",
+      "explanation": "Your time divided by the distance gives your pace. The same pace then gives your time for 5 km and 10 km.",
+      "limitations": "It assumes one steady pace. Most people slow down over a longer distance.",
+      "sources": [
+        "International yard and pound agreement, 1959: 1 mile = 1.609344 km."
+      ]
+    },
+    {
+      "id": "units",
+      "name": "Units converter",
+      "estimate": false,
+      "inputs": [
+        "conversion",
+        "amount"
+      ],
+      "formula": "1 lb = 0.45359237 kg; 1 inch = 2.54 cm; 1 foot = 12 inches; 1 mile = 1.609344 km",
+      "rounding": "at most 2 decimals; inches next to feet to 1 decimal",
+      "explanation": "One pound is 0.45359237 kg, one inch is 2.54 cm, and one mile is 1.609344 km.",
+      "limitations": "The numbers are exact; only the result is rounded.",
+      "sources": [
+        "International yard and pound agreement, 1959."
+      ]
     }
   ],
   "rounding_rule": "Round half up (x.5 goes up) for every displayed value. Calculations use unrounded intermediate values."
