@@ -309,9 +309,17 @@
     }
   },
   "program_matching": {
-    "note": "Deterministic lookup: table[preset][experience][days_per_week - 1]. Only free programs are suggested at onboarding, so a new user is never pointed at a locked plan (PRODUCT.md: no paywall in the core flow). Goal and workout length are not used yet. Premium programs stay reachable from Browse programs.",
+    "note": "Goal first (user decision 2026-12-21): goal_table[goal][preset]; goal picks the kind of program and the equipment preset keeps it doable, days and level do not change it. Without a goal, the deterministic lookup table[preset][experience][days_per_week - 1]. Only free programs are suggested at onboarding, so a new user is never pointed at a locked plan (PRODUCT.md: no paywall in the core flow). Workout length is not used yet. Premium programs stay reachable from Browse programs.",
     "inputs": ["days_per_week", "experience", "equipment_preset"],
-    "candidate_programs": ["full_body_2day", "beginner_3day", "bodyweight_3day", "home_3day", "full_body_3day", "upper_lower_4day"],
+    "candidate_programs": ["full_body_2day", "beginner_3day", "bodyweight_3day", "home_3day", "full_body_3day", "upper_lower_4day", "bro_split_5day", "strength_3day", "conditioning_3day"],
+    "goal_table": {
+      "muscle_building":    { "full_gym": "upper_lower_4day", "home_dumbbells": "home_3day", "bodyweight_only": "bodyweight_3day" },
+      "muscle_definition":  { "full_gym": "bro_split_5day", "home_dumbbells": "home_3day", "bodyweight_only": "bodyweight_3day" },
+      "strength":           { "full_gym": "strength_3day", "home_dumbbells": "home_3day", "bodyweight_only": "bodyweight_3day" },
+      "fat_loss":           { "full_gym": "conditioning_3day", "home_dumbbells": "home_3day", "bodyweight_only": "bodyweight_3day" },
+      "general_fitness":    { "full_gym": "full_body_3day", "home_dumbbells": "home_3day", "bodyweight_only": "bodyweight_3day" },
+      "weight_maintenance": { "full_gym": "full_body_3day", "home_dumbbells": "home_3day", "bodyweight_only": "bodyweight_3day" }
+    },
     "table": {
       "full_gym": {
         "beginner":     ["full_body_2day", "full_body_2day", "beginner_3day", "beginner_3day", "beginner_3day", "beginner_3day", "beginner_3day"],

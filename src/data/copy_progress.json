@@ -67,6 +67,8 @@
     "training_chart_range_name": "Training chart range",
     "training_volume_name": "Volume, {period}: {kg} kg",
     "training_workouts_name": "Workouts, {period}: {n}",
+    "training_charts_soon_week": "Your weekly bars start after your second week.",
+    "training_charts_soon_month": "Your monthly bars start after your second month.",
     "consistency_title": "Consistency",
     "consistency_value": "{n} of {total} weeks on plan",
     "consistency_helper": "A week is on plan when you train on at least your planned number of days.",

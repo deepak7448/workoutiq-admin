@@ -115,6 +115,8 @@
     "today_done_heading": "{routine} completed",
     "today_done_body": "Nice work. You finished today's workout.",
     "today_next_value": "{routine} · {day}",
-    "today_next_name": "Next workout: {routine}, {day}"
+    "today_next_name": "Next workout: {routine}, {day}",
+    "today_exercises_label": "Exercises",
+    "today_exercise_label": "Exercise"
   }
 }
