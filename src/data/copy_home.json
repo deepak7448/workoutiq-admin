@@ -25,7 +25,7 @@
     "today_status_paused": "Paused",
     "today_status_unsaved": "Finished, not saved",
     "today_first_up": "First up",
-    "today_return": "Return to workout",
+    "today_return": "Continue workout",
     "today_rest_title": "Rest day",
     "today_rest_next": "Next: {routine}, {day}",
     "today_train_anyway": "Train anyway",
@@ -98,6 +98,23 @@
     "today_train_anyway_name": "Train anyway, start {routine} today",
     "today_muscles_strip_title": "Today's muscles",
     "today_muscles_strip_helper": "Tap to see them in 3D",
-    "today_muscles_strip_name": "Today's muscles: {muscles}. Tap to see them in 3D"
+    "today_muscles_strip_name": "Today's muscles: {muscles}. Tap to see them in 3D",
+    "today_heading": "Today's workout",
+    "today_tag_not_started": "Not started",
+    "today_tag_done": "Completed",
+    "today_ready": "Your workout for today is ready.",
+    "today_sets_label": "Sets",
+    "today_sets_done_label": "Sets done",
+    "today_last_label": "Volume last time",
+    "today_volume_label": "Volume",
+    "today_time_label": "Time",
+    "today_est_time_label": "Est. time",
+    "today_duration_label": "Duration",
+    "today_progress": "{done} / {total} sets ({pct}%)",
+    "today_end": "End workout",
+    "today_done_heading": "{routine} completed",
+    "today_done_body": "Nice work. You finished today's workout.",
+    "today_next_value": "{routine} · {day}",
+    "today_next_name": "Next workout: {routine}, {day}"
   }
 }
