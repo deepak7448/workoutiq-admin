@@ -409,7 +409,7 @@
     "recovery_legend_name": "Legend",
     "recovery_groups_name": "Muscle groups",
     "recovery_map_title": "Recovery map",
-    "recovery_map_name": "Recovery map, simplified body, front and back: {counts}. {action}",
+    "recovery_map_name": "Recovery map, 3D body from real muscle shapes, front and back: {counts}. {action}",
     "recovery_view_name": "View",
     "group_show_exercises": "Show {exercises}",
     "sheet_close_name": "Close {name}",

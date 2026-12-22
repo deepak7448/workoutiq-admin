@@ -2,7 +2,8 @@
  workoutIQ design tokens, look B: canonical source for the v1 file (tokens.css stays canonical for look A).
    Same variable names as tokens.css, plus --stage-2, --hero-top, --r-hero, --r-pill.
    Anatomy tokens have their own values since 2026-12-17: natural muscle red on a slate body, related muscles pale peach, the
-   selected one light blue with the dark outline (so selected vs related never rests on hue alone). */
+   selected one coral (user decision 2026-12-22: kept although only 1.7:1 on the muscle red). Selected and related keep the
+   muscle's shading and fibres; they differ by hue, and the selected one also has its name on screen. */
 :root{
   --bg:#070A12;
   --bg-2:#0B101B;
@@ -31,7 +32,7 @@
   --stage-text-2:#AAB5BF;
   --stage-focus:#FFFFFF;
   --scrim:#03060DD1;
-  --muscle-base:#9A5A54;
+  --muscle-base:#AA4A40;
   --muscle-related:#E9BDB4;
   --muscle-selected:#F25C54;
   --muscle-line:#0A0B0C;

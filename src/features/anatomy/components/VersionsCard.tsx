@@ -84,7 +84,11 @@ export function VersionsCard({ md, people, onPublish, onReview, onDelete, onRoll
         <CardTitle id="ana-ver-h">{t('anatomy.card_title')}</CardTitle>
         <span className="cap">{tn('anatomy.versions_count', md.versions.length)}</span>
       </div>
-      <div className="ana-gap"><NoteBox icon="construction">{t('anatomy.placeholder_note')}</NoteBox></div>
+      <div className="ana-gap">
+        <NoteBox icon="construction">{t('anatomy.placeholder_note')}</NoteBox>
+        {/* BodyParts3D's licence (CC BY 4.0) asks for this credit line word for word. */}
+        <p className="cap ana-after">{t('anatomy.credit')}</p>
+      </div>
       <DataTable rows={rows} columns={columns} rowKey={(r) => String(r.v.version)} label={t('anatomy.versions_title')} hideCount />
       {target == null && canPublish && <p className="help ana-after">{t('anatomy.rollback_none')}</p>}
     </section>

@@ -15,7 +15,7 @@ import { devSignInAs } from '@/shared/lib/api/mock/server';
 import type { StaffRole } from '@/shared/types/data';
 import { nav } from './helpers/next';
 
-const N = 44;
+const N = 49;
 const show = (path: string, ui: ReactNode, role: StaffRole = 'admin') => {
   devSignInAs(role);
   nav.path = path;
