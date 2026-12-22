@@ -243,6 +243,8 @@
     "photos_choose_other": "Choose another photo",
     "photos_save": "Save",
     "photos_try_again": "Try again",
+    "photos_loading_more": "Loading more photos",
+    "photos_photo_loading": "Loading the photo",
     "photos_discard_title": "Discard this photo?",
     "photos_discard_body": "It isn't saved yet.",
     "photos_discard_confirm": "Discard",
