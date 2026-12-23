@@ -12,7 +12,6 @@ export function FoodReadOnly({ food: f }: { food: Food }) {
       <NoteBox icon="visibility">{t('common.read_only_note')}</NoteBox>
       <div className="form-grid sec-sm">
         <ReadOnlyField label={t('nutrition.fields.display_name')}>{f.display_name}</ReadOnlyField>
-        <ReadOnlyField label={t('nutrition.fields.hindi_name')}>{f.hindi_name}</ReadOnlyField>
         <ReadOnlyField label={t('nutrition.fields.category')}>{human(f.category)}</ReadOnlyField>
         <ReadOnlyField label={t('nutrition.fields.state')}>{f.state}</ReadOnlyField>
         <div className="full form-grid-4">

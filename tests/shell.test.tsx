@@ -3,13 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { SignInForm } from '@/features/auth/components/SignInForm';
 import { t } from '@/shared/copy';
-import { DEMO_AUTH } from '@/shared/data';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { Providers } from '@/shared/layout/Providers';
-import { setMode } from '@/shared/lib/api/connection';
-import { devSignInAs } from '@/shared/lib/api/mock/server';
+import { getApi } from '@/shared/lib/api';
 import { useQuery } from '@/shared/lib/api/query';
 import { LoadState } from '@/shared/ui/States';
+import { setMode } from './fake-api/connection';
+import { devSignInAs } from './fake-api/server';
+import { DEMO_AUTH } from './fake-api/data';
 import { nav } from './helpers/next';
 
 const shell = (path: string, body = <h1 data-page-title tabIndex={-1}>Screen body</h1>) => {
@@ -31,6 +32,13 @@ describe('route guard', () => {
     const navEl = screen.getAllByRole('navigation', { name: t('nav.label') })[0];
     expect(navEl).not.toHaveTextContent(t('nav.users'));
     expect(navEl).toHaveTextContent(t('nav.exercises'));
+  });
+  it('the signed-in shell has no Review tools or demo labels (every record is the server\'s)', () => {
+    devSignInAs('admin');
+    shell('/dashboard');
+    expect(screen.getByText('Screen body')).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: t('sidebar.title') })).toBeNull();
+    expect(document.querySelector('.tag-sample')).toBeNull();
   });
   it('a role with view sees the screen; current area is aria-current', () => {
     devSignInAs('support');
@@ -79,7 +87,7 @@ describe('sign in', () => {
 
 function UsersCount() {
   const q = useQuery('users', (api, signal) => api.users.list({ signal }));
-  return <LoadState q={q} area="users">{(rows) => <p>{rows.length} users</p>}</LoadState>;
+  return <LoadState q={q} area="users">{(page) => <p>{page.items.length} users</p>}</LoadState>;
 }
 
 describe('query states', () => {
@@ -104,6 +112,16 @@ describe('query states', () => {
     expect(document.querySelector('.st-err')).toBeNull();
     await act(async () => { await vi.advanceTimersByTimeAsync(1600); });
     expect(document.querySelector('.st-err')).toHaveTextContent(t('users.error_server'));
+  });
+  it('sign-out drops loaded data: the next person never sees it, even for a moment (S8)', async () => {
+    devSignInAs('admin');
+    const first = render(<Providers><UsersCount /></Providers>);
+    expect(await screen.findByText(/\d+ users/)).toBeInTheDocument();
+    first.unmount();
+    await getApi().auth.signOut();
+    devSignInAs('admin');
+    render(<Providers><UsersCount /></Providers>);
+    expect(screen.queryByText(/\d+ users/)).toBeNull();
   });
   it('slow shows the slow line after 10 s', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });

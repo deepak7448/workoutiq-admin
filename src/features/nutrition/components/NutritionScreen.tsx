@@ -1,6 +1,5 @@
 'use client';
-/* /nutrition (prototype 9): Indian foods with per-100 g values (estimates, tagged), search over the name and the
-   Hindi name (debounced), Category and Diet tag filters, a sortable paginated table, the result count announced. */
+/* /nutrition (prototype 9): Indian foods with per-100 g values (estimates, tagged), search over the name (debounced), Category and Diet tag filters, a sortable paginated table, the result count announced. */
 import { useEffect, useMemo, useState } from 'react';
 import { Can, NoCreateNote } from '@/features/auth/components/Can';
 import { t, tn } from '@/shared/copy';
@@ -51,8 +50,8 @@ function FoodList({ rows }: { rows: Food[] }) {
   const [diet, setDiet] = useState('');
   const dq = useDebounced(query.trim().toLowerCase(), 200);
   const say = useAnnounce();
-  // the search text of each food, built once per data load (not per keystroke)
-  const haystack = useMemo(() => new Map(rows.map((f) => [f.id, `${f.display_name} ${f.hindi_name ?? ''}`.toLowerCase()])), [rows]);
+  // the lower-cased name of each food, built once per data load (not per keystroke)
+  const haystack = useMemo(() => new Map(rows.map((f) => [f.id, f.display_name.toLowerCase()])), [rows]);
   const categories = useMemo(() => [...new Set(rows.map((f) => f.category))].map((c) => ({ value: c, label: human(c) })), [rows]);
   const filtered = useMemo(() => rows.filter((f) =>
     (!dq || (haystack.get(f.id) ?? '').includes(dq)) && (!category || f.category === category) && (!diet || f.diet_tags.includes(diet as Food['diet_tags'][number]))), [rows, haystack, dq, category, diet]);

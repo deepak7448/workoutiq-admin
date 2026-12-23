@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { t } from '@/shared/copy';
 import { Providers } from '@/shared/layout/Providers';
-import { setMode } from '@/shared/lib/api/connection';
 import { useToast } from '@/shared/store/toast';
 import { Button } from '@/shared/ui/Button';
 import { DataTable, type Column } from '@/shared/ui/DataTable';
@@ -12,6 +11,7 @@ import { Dialog } from '@/shared/ui/Dialog';
 import { SelectField, TextField } from '@/shared/ui/Field';
 import { FilterChips } from '@/shared/ui/FilterChips';
 import { Tabs } from '@/shared/ui/Tabs';
+import { setMode } from './fake-api/connection';
 
 const wrap = (ui: React.ReactNode) => render(<Providers><div data-app-root>{ui}</div></Providers>);
 

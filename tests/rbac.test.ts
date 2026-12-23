@@ -1,15 +1,19 @@
-/* The UI's RBAC is roles.matrix from admin_demo.json: the same rules fitzone-design/tools/check_admin.py asserts
-   for PLAN.md v0.9. If the matrix changes, both fail together. */
+/* The UI's RBAC is roles.matrix from admin_demo.json (synced as src/data/roles_matrix.json; the backend reads the same
+   file): the same rules fitzone-design/tools/check_admin.py asserts for PLAN.md v0.9. If the matrix changes, both
+   fail together. */
 import { describe, expect, it } from 'vitest';
-import { ADMIN_DEMO } from '@/shared/data';
 import { AREAS, areaForPath, can, MATRIX, visibleAreas } from '@/shared/lib/rbac';
 import { safeNext } from '@/shared/lib/nav';
 import type { Area } from '@/shared/types/data';
+import { ADMIN_DEMO } from './fake-api/data';
 
 const applicable = Object.fromEntries(ADMIN_DEMO.roles.areas.map((a) => [a.id, a.applicable_actions])) as Record<Area, string[]>;
 const CONTENT: Area[] = ['exercises', 'muscles', 'mapping', 'media', 'programs', 'nutrition', 'featured'];
 
 describe('RBAC matrix (mirrors check_admin.py)', () => {
+  it('is exactly the canonical roles.matrix the backend enforces', () => {
+    expect(MATRIX).toEqual(ADMIN_DEMO.roles.matrix);
+  });
   it('13 nav areas plus audit, each with a matrix row per role', () => {
     expect(AREAS).toHaveLength(13);
     // audit is not a nav item (roles.rules): it gates the dashboard's change log

@@ -1,4 +1,4 @@
-/* One error type for every API failure, so screens handle the mock and the future FastAPI client the same way.
+/* One error type for every API failure, from the FastAPI client.
    kind:
    - offline     no connection; nothing reached the server, nothing changed
    - server      the server failed (5xx); nothing changed
@@ -7,7 +7,9 @@
    - conflict    a business rule blocks it (409): delete locks, overlapping featured dates, staff rules …
    - validation  field errors (422): `fields` maps a field path to a copy key + params
    - unauthenticated  no session (401)
-   - cancelled   the caller aborted (upload Cancel, leaving the screen) */
+   - cancelled   the caller aborted (upload Cancel, leaving the screen)
+   From the FastAPI client also: `code` (the server's error code, API.md §2) and `requestId` (ties a report to the
+   server's log line). */
 import type { CopyKey, CopyParams } from '@/shared/copy';
 
 export type ApiErrorKind = 'offline' | 'server' | 'forbidden' | 'not_found' | 'conflict' | 'validation' | 'unauthenticated' | 'cancelled';
@@ -19,6 +21,8 @@ export interface ApiErrorInit {
   message?: Msg;
   fields?: Record<string, Msg>;
   details?: Record<string, unknown>;
+  code?: string;
+  requestId?: string;
 }
 
 export class ApiError extends Error {
@@ -26,6 +30,8 @@ export class ApiError extends Error {
   readonly msg?: Msg;
   readonly fields?: Record<string, Msg>;
   readonly details?: Record<string, unknown>;
+  readonly code?: string;
+  readonly requestId?: string;
   constructor(kind: ApiErrorKind, init: ApiErrorInit = {}) {
     super(`ApiError(${kind})${init.message ? ': ' + init.message.key : ''}`);
     this.name = 'ApiError';
@@ -33,6 +39,8 @@ export class ApiError extends Error {
     this.msg = init.message;
     this.fields = init.fields;
     this.details = init.details;
+    this.code = init.code;
+    this.requestId = init.requestId;
   }
 }
 

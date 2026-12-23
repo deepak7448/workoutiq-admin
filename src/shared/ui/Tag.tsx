@@ -10,7 +10,7 @@ export function Tag({ children, icon, tone = 'neutral', fill }: { children: stri
   return <span className={cls}>{icon && <Icon name={icon} fill={fill} />}<span>{children}</span></span>;
 }
 
-/** "Sample data" on demo records (users, analytics, reports, subscribers, audit log). */
+/** "Sample data": shown only when the server marks the numbers as sample (`sample: true` on the dashboard and subscriptions). */
 export function SampleTag() {
   return (
     <span className="tag tag-sample">

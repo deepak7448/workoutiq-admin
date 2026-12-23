@@ -1,20 +1,16 @@
-/* Strings the whole app needs on first load: admin copy, shared state strings + the connection simulation config,
-   and the 3D canvas labels. Kept apart from the content data so the shell's bundle stays small. */
+/* Strings the whole app needs on first load: admin copy, shared state strings, the slow-line threshold and the 3D
+   canvas labels. */
 import copyAdminJson from '@/data/copy_admin.json';
 import copyExploreJson from '@/data/copy_explore.json';
 import copyStatesJson from '@/data/copy_states.json';
-import type { SimulationMode } from '@/shared/types/data';
 
 export const COPY_ADMIN = copyAdminJson;
 export type CopyAdmin = typeof copyAdminJson;
 
-/** copy_states.json: shared state strings (3D cover lines) and the connection simulation config. */
+/** copy_states.json: shared state strings (3D cover lines). */
 export const COPY_STATES = copyStatesJson.strings as Record<string, string>;
-export const SIMULATION = copyStatesJson.simulation as unknown as {
-  default: SimulationMode['id'];
-  slow_line_after_ms: number;
-  modes: SimulationMode[];
-};
+/** How long a load runs before "Still loading" shows (shared with the prototypes and the phone). */
+export const SLOW_LINE_AFTER_MS: number = copyStatesJson.simulation.slow_line_after_ms;
 
 /** copy_explore.json viewer_labels: every string the 3D module draws (shared with the phone so they can't drift). */
 export const VIEWER_LABELS = copyExploreJson.viewer_labels as Record<string, string>;

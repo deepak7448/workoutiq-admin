@@ -1,11 +1,11 @@
 'use client';
-/* Upload control for GLB models, exercise images and videos. The real <input type="file"> is visually hidden and its
+/* Upload control for exercise images and videos. The real <input type="file"> is visually hidden and its
    <label> is the button (keyboard focus shows on the label). Phases:
-     idle      Choose file (+ optional "Use test file" in the demo) and the hint line (types, size)
+     idle      Choose file and the hint line (types, size)
      uploading progress bar "Uploading {percent}%" + Cancel upload; "Still working" after 10 s
      checking  "Checking the file"
    Validation errors are shown by the caller under the control (`error`), and the result / version list as children.
-   The caller runs the upload (api.anatomy.uploadGlb / api.media.upload) and feeds phase + pct back.
+   The caller runs the upload (api.media.upload) and feeds phase + pct back.
    Focus follows the phase (WCAG 2.4.3): each phase unmounts the previous controls, so when focus was on them (it is
    now on <body>) it moves to Cancel while uploading, the "Checking" line while checking, and back to the file
    control when the field is idle again (done, failed or cancelled). A caller may then move it on (to a result). */
@@ -21,7 +21,7 @@ export type UploadPhase = 'idle' | 'uploading' | 'checking';
 export interface UploadFieldProps {
   /** Button text (anatomy.upload_choose, media.upload_image …). */
   chooseLabel: string;
-  /** accept attribute, from upload_limits extensions (".glb", ".jpg,.png"). */
+  /** accept attribute, from upload_limits extensions (".jpg,.png"). */
   accept: string;
   hint: string;
   phase: UploadPhase;
@@ -34,8 +34,6 @@ export interface UploadFieldProps {
   cancelLabel: string;
   onFile: (file: File) => void;
   onCancel: () => void;
-  /** Demo only: start an upload with the simulated test file picked in Review tools. */
-  onTestFile?: () => void;
   error?: string;
   disabled?: boolean;
   children?: ReactNode;
@@ -73,7 +71,6 @@ export function UploadField(p: UploadFieldProps) {
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) p.onFile(f); }}
           />
           <label htmlFor={`${id}-in`} className="btn btn-secondary"><Icon name="folder_open" />{p.chooseLabel}</label>
-          {p.onTestFile && <Button icon="science" onClick={p.onTestFile}>{t('common.use_test_file')}</Button>}
         </div>
       )}
       {p.phase === 'idle' && <p className="help" id={`${id}-h`}>{p.hint}</p>}

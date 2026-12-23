@@ -6,9 +6,9 @@ import { t } from '@/shared/copy';
 import { ConfigScreen } from '@/features/config/components/ConfigScreen';
 import { checkSetting, confirmCopy, fieldErrorTexts, textValues } from '@/features/config/lib/config';
 import { getApi } from '@/shared/lib/api';
-import { devSignInAs } from '@/shared/lib/api/mock/server';
 import { validateSandboxAccounts } from '@/shared/lib/domain/config';
 import { MATRIX } from '@/shared/lib/rbac';
+import { devSignInAs } from './fake-api/server';
 import { db, expectToast, renderScreen, toasts } from './helpers/people';
 
 const ID_A = '7f6c8a5e-2a0e-4d55-9f1e-2c9f8b1d3e4a';
@@ -93,7 +93,7 @@ describe('test purchase accounts card', () => {
     await user.type(box, ID_A);
     await user.click(screen.getByRole('button', { name: t('config.save_sandbox') }));
     // the server sees a repeat the form didn't send, as if the list had changed underneath
-    const api = await import('@/shared/lib/api/mock/api-people');
+    const api = await import('./fake-api/api-people');
     const set = api.peopleApi.config.set;
     api.peopleApi.config.set = ((key: never, value: string[], o?: never) => set(key, [...value, ...value] as never, o)) as never;
     try {

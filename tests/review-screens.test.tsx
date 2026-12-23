@@ -7,7 +7,6 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AnatomyScreen } from '@/features/anatomy/components/AnatomyScreen';
-import { MeshMappingScreen } from '@/features/anatomy/components/MeshMappingScreen';
 import { ExerciseEditor } from '@/features/exercises/components/ExerciseEditor';
 import { ExercisesScreen } from '@/features/exercises/components/ExercisesScreen';
 import { MappingEditor } from '@/features/mapping/components/MappingEditor';
@@ -15,13 +14,13 @@ import { MuscleEditor } from '@/features/muscles/components/MuscleEditor';
 import { MusclesScreen } from '@/features/muscles/components/MusclesScreen';
 import { ProgramEditorScreen } from '@/features/programs/components/ProgramEditorScreen';
 import { t, tn } from '@/shared/copy';
-import { EXERCISES } from '@/shared/data';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { Providers } from '@/shared/layout/Providers';
 import { getApi } from '@/shared/lib/api';
-import { devSignInAs } from '@/shared/lib/api/mock/server';
-import { getDb } from '@/shared/lib/api/mock/store';
 import type { StaffRole } from '@/shared/types/data';
+import { devSignInAs } from './fake-api/server';
+import { getDb } from './fake-api/store';
+import { EXERCISES } from './fake-api/data';
 import { nav } from './helpers/next';
 
 const preview = vi.hoisted(() => ({ props: null as null | { meshes?: string[] | null } }));
@@ -91,7 +90,7 @@ describe('muscles: exercise counts link to Exercises; groups card; no muscle del
     show('/muscles', <MusclesScreen />, 'support');
     await loaded(t('muscles.title'));
     const n = (await getApi().muscles.summary()).pectoralis_major_sternal.exercises;
-    const link = screen.getByRole('link', { name: tn('muscles.exercises_link', n, { name: 'Pectoralis major (sternal head)' }) });
+    const link = screen.getByRole('link', { name: tn('muscles.exercises_link', n, { name: 'Pectoralis major (sternocostal part)' }) });
     expect(link).toHaveAttribute('href', '/exercises?muscle=pectoralis_major_sternal');
     expect(link).toHaveTextContent(String(n));
   });
@@ -147,7 +146,7 @@ describe('exercises ?muscle= filter', () => {
     show('/exercises?muscle=pectoralis_major_sternal', <ExercisesScreen />, 'support');
     await loaded(t('exercises.title'));
     const { exercise_ids: ids } = await getApi().mapping.exercisesFor('pectoralis_major_sternal');
-    expect(screen.getByText(t('exercises.filter_muscle', { name: 'Pectoralis major (sternal head)' }))).toBeInTheDocument();
+    expect(screen.getByText(t('exercises.filter_muscle', { name: 'Pectoralis major (sternocostal part)' }))).toBeInTheDocument();
     expect(screen.getByText(t('common.showing_filtered', { n: ids.length, total: EXERCISES.length }))).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Flat bench press' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: t('exercises.filter_muscle_clear') }));
@@ -173,30 +172,16 @@ describe('exercise read-only view', () => {
 });
 
 describe('anatomy tables', () => {
-  it('mesh mapping: Preview and Edit meshes side by side; clicking a row previews it', async () => {
+  it('3D body: the Preview button stays on one line; clicking a row previews it', async () => {
     const user = userEvent.setup();
-    show('/anatomy/mesh-mapping', <MeshMappingScreen />);
+    show('/anatomy', <AnatomyScreen />);
     await loaded(t('anatomy.title'));
-    const prevBtn = await screen.findByRole('button', { name: t('anatomy.mesh_preview_for', { name: 'Trapezius' }) });
+    const prevBtn = await screen.findByRole('button', { name: t('anatomy.mesh_preview_for', { name: 'Trapezius (upper)' }) });
     const row = prevBtn.closest('tr')!;
-    expect(prevBtn.parentElement).toHaveClass('row-x', 'nw');
     expect(prevBtn.closest('td')).toHaveClass('nowrap');
     await user.click(within(row).getByRole('rowheader'));
     await waitFor(() => expect(row).toHaveAttribute('aria-selected', 'true'));
     expect(preview.props?.meshes).toEqual(expect.arrayContaining(['trapezius__l']));
-  });
-  it('versions: no "1 row" line under the card head; date and size cells stay on one line', async () => {
-    show('/anatomy', <AnatomyScreen />);
-    await loaded(t('anatomy.title'));
-    const card = await screen.findByRole('region', { name: t('anatomy.card_title') });
-    await waitFor(() => expect(within(card).getByRole('table')).toBeInTheDocument());
-    expect(within(card).queryByText(tn('common.rows_count', 1))).toBeNull();
-    const tbl = within(card).getByRole('table');
-    const cols = [...tbl.querySelectorAll('thead th')].map((th) => th.textContent);
-    const firstRow = tbl.querySelector('tbody tr')!;
-    const cell = (h: string) => firstRow.children[cols.indexOf(h)];
-    expect(cell(t('anatomy.col_uploaded'))).toHaveClass('nowrap');
-    expect(cell(t('anatomy.col_size'))).toHaveClass('nowrap');
   });
 });
 

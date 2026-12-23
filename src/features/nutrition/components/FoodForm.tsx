@@ -86,7 +86,6 @@ export function FoodForm({ food, others, categories, dietOptions }: Props) {
       <form noValidate onSubmit={submit} data-form="food">
         <div className="form-grid">
           <TextField id={fid('display_name')} label={t('nutrition.fields.display_name')} required value={d.display_name} onChange={set('display_name')} error={errors.display_name} maxLength={80} />
-          <TextField id={fid('hindi_name')} label={t('nutrition.fields.hindi_name')} value={d.hindi_name} onChange={set('hindi_name')} maxLength={80} />
           <SelectField id={fid('category')} label={t('nutrition.fields.category')} required options={categories} value={d.category} onChange={set('category')} error={errors.category} />
           <TextField id={fid('state')} label={t('nutrition.fields.state')} help={t('nutrition.fields.state_helper')} value={d.state} onChange={set('state')} maxLength={60} />
           <div className="full form-grid-4">
@@ -102,10 +101,10 @@ export function FoodForm({ food, others, categories, dietOptions }: Props) {
             <div className="portions">
               {d.portions.map((p, i) => (
                 <div className="portion-row" key={p.key}>
-                  <TextField id={fid(`portions.${i}.label`)} label={t('nutrition.fields.portion_label')} required value={p.label} maxLength={60}
-                    error={errors[`portions.${i}.label`]} onChange={(e) => dispatch({ type: 'portion', index: i, field: 'label', value: e.target.value })} />
-                  <TextField id={fid(`portions.${i}.grams`)} label={t('nutrition.fields.portion_grams')} required type="number" inputMode="decimal" min={1} max={1000}
-                    value={p.grams} error={errors[`portions.${i}.grams`]} onChange={(e) => dispatch({ type: 'portion', index: i, field: 'grams', value: e.target.value })} />
+                  <TextField id={fid(`portions[${i}].label`)} label={t('nutrition.fields.portion_label')} required value={p.label} maxLength={80}
+                    error={errors[`portions[${i}].label`]} onChange={(e) => dispatch({ type: 'portion', index: i, field: 'label', value: e.target.value })} />
+                  <TextField id={fid(`portions[${i}].grams`)} label={t('nutrition.fields.portion_grams')} required type="number" inputMode="decimal" min={1} max={1000}
+                    value={p.grams} error={errors[`portions[${i}].grams`]} onChange={(e) => dispatch({ type: 'portion', index: i, field: 'grams', value: e.target.value })} />
                   {d.portions.length > 1 && (
                     <IconButton icon="close" className="portion-rm" label={t('nutrition.fields.remove_portion', { name: p.label || String(i + 1) })}
                       onClick={() => { dispatch({ type: 'remove_portion', index: i }); focusNext.current = fid('portions'); }} />
@@ -114,7 +113,7 @@ export function FoodForm({ food, others, categories, dietOptions }: Props) {
               ))}
             </div>
             <div className="sec-sm">
-              <Button size="sm" icon="add" onClick={() => { dispatch({ type: 'add_portion' }); focusNext.current = fid(`portions.${d.portions.length}.label`); }}>{t('nutrition.fields.add_portion')}</Button>
+              <Button size="sm" icon="add" onClick={() => { dispatch({ type: 'add_portion' }); focusNext.current = fid(`portions[${d.portions.length}].label`); }}>{t('nutrition.fields.add_portion')}</Button>
             </div>
           </fieldset>
 

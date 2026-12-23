@@ -1,7 +1,7 @@
 'use client';
 /* 13 App config: the two feature flags (switches), the maintenance message (with a character count), the minimum
    app version, the names used in the "New sign-in" email, the limits, image sizes, free plan, upload limits, coach
-   limits and the test purchase accounts. Each change is checked here first,
+   limits, the test purchase accounts, and the DPDP settings: data retention and the privacy contact. Each change is checked here first,
    then confirmed, then written (and audited) one setting at a time. Unsaved text asks "Discard changes?" on leave.
    Roles without config.edit see the values read-only. */
 import { useEffect, useState, type FormEvent } from 'react';
@@ -24,7 +24,7 @@ import { configLabel } from '@/shared/lib/people';
 import { CardTitle } from '@/shared/ui/Card';
 import { SANDBOX_PATH } from '@/shared/lib/domain/config';
 import {
-  checkSetting, COACH_BUDGET_PATH, COACH_FIXED_REPLIES_PATH, COACH_LIMIT_FIELDS, COACH_PRICE_FIELDS, confirmCopy, DURATION_PATH, durationText, fieldErrorTexts, FLAG_HELP, FLAGS, IMAGE_FIELDS, joinRanges, LIMIT_GROUPS, LIMITS_ENABLED_PATH,
+  checkSetting, COACH_BUDGET_PATH, GRIEVANCE_FIELDS, RETENTION_FIELDS, COACH_FIXED_REPLIES_PATH, COACH_LIMIT_FIELDS, COACH_PRICE_FIELDS, confirmCopy, DURATION_PATH, durationText, fieldErrorTexts, FLAG_HELP, FLAGS, IMAGE_FIELDS, joinRanges, LIMIT_GROUPS, LIMITS_ENABLED_PATH,
   NAME_FIELDS, RANGES_PATH, rangeOf, rangeOptions, ROUTINES_FIELD, SETTING_PATHS, splitIds, splitRanges, textValues, UPLOAD_FIELDS,
   type Change, type NumberField, type TextSetting,
 } from '../lib/config';
@@ -234,6 +234,27 @@ function ConfigForm({ c }: { c: AdminConfig }) {
             {c.values.sandbox_purchase_accounts.length ? <span className="mono">{c.values.sandbox_purchase_accounts.join(', ')}</span> : t('config.sandbox_none')}
           </ReadOnlyField>
         )}
+      </SettingCard>
+
+      <SettingCard id="cfg-retention" title={t('config.retention_title')} help={t('config.retention_help')} saveLabel={t('config.save_retention')} edit={edit} onSubmit={save('retention')}>
+        <div className="form-grid">{RETENTION_FIELDS.map((f) => numberField(f, 'cfg-retention-help cfg-retention-storage'))}</div>
+        <p className="help" id="cfg-retention-storage">{t('config.retention_storage_note')}</p>
+      </SettingCard>
+
+      <SettingCard id="cfg-grievance" title={t('config.grievance_title')} help={t('config.grievance_help')} saveLabel={t('config.save_grievance')} edit={edit} onSubmit={save('grievance_contact')}>
+        <NoteBox icon={c.values.grievance_contact ? 'lock' : 'warning'}>{t(c.values.grievance_contact ? 'config.grievance_cant_clear' : 'config.grievance_not_set')}</NoteBox>
+        <div className="form-grid">
+          {GRIEVANCE_FIELDS.map((f) => {
+            const path = `grievance_contact.${f.key}`;
+            const label = t(`config.grievance_labels.${f.key}`);
+            if (!edit) return <ReadOnlyField key={path} label={label}>{saved[path] || t('config.grievance_not_set_short')}</ReadOnlyField>;
+            return (
+              <TextField key={path} id={fieldId(path)} label={label} describedBy="cfg-grievance-help" type={f.type}
+                help={f.key === 'breach_contact_email' ? t('config.grievance_breach_helper') : undefined}
+                error={errors[path]} autoComplete="off" spellCheck={false} value={value(path)} onChange={(e) => setValue(path, e.target.value)} />
+            );
+          })}
+        </div>
       </SettingCard>
 
       {edit && pending && copy && (

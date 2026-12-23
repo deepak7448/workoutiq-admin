@@ -7,9 +7,9 @@ import { t, tn } from '@/shared/copy';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { Providers } from '@/shared/layout/Providers';
 import { getApi } from '@/shared/lib/api';
-import { setMode } from '@/shared/lib/api/connection';
-import { devSignInAs } from '@/shared/lib/api/mock/server';
 import type { StaffRole } from '@/shared/types/data';
+import { setMode } from './fake-api/connection';
+import { devSignInAs } from './fake-api/server';
 import { nav } from './helpers/next';
 
 const show = (role: StaffRole = 'admin', ui: React.ReactNode = <FeaturedScreen />) => {

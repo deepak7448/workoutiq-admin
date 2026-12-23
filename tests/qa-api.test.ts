@@ -1,13 +1,13 @@
 /* QA round (API): an ended or tampered session ends centrally (Q3, Q7), staff accounts only by an admin and never
    the last active admin (Q4), enum / key checks on status and config (Q6), routines only with known exercises (Q2),
-   GLB version numbers never reused (Q10), Review tools refuse suspended accounts (Q9). */
+   GLB version numbers never reused (Q10) */
 import { describe, expect, it } from 'vitest';
 import { getApi, ApiError } from '@/shared/lib/api';
-import { devSignInAs, readSession, staffSuspended } from '@/shared/lib/api/mock/server';
-import { writeSession } from '@/shared/lib/api/mock/sessionStore';
-import { getDb } from '@/shared/lib/api/mock/store';
-import { sessionEnded } from '@/shared/lib/api/sessionEnd';
+import { writeSession } from '@/shared/lib/api/sessionStore';
+import { sessionEndNote } from '@/shared/lib/api/sessionEnd';
 import type { ProgramInput } from '@/shared/lib/domain/content';
+import { getDb } from './fake-api/store';
+import { devSignInAs, readSession } from './fake-api/server';
 
 const api = () => getApi();
 async function fails(p: Promise<unknown>): Promise<ApiError> {
@@ -26,7 +26,7 @@ describe('Q3 / Q7: an invalid session ends, centrally', () => {
     user('u_023').status = 'suspended';
     expect((await fails(api().exercises.list())).kind).toBe('unauthenticated');
     expect(readSession()).toBeNull();
-    expect(sessionEnded()).toBe(true);
+    expect(sessionEndNote()).toEqual({ key: 'sign_in.session_ended' });
   });
   it('an action ends it the same way', async () => {
     devSignInAs('admin');
@@ -48,10 +48,10 @@ describe('Q3 / Q7: an invalid session ends, centrally', () => {
   it('a valid session verifies (the server\'s role); sign-in errors never end anything', async () => {
     devSignInAs('support');
     expect((await api().auth.verify()).role).toBe('support');
-    expect(sessionEnded()).toBe(false);
+    expect(sessionEndNote()).toBeNull();
     devSignInAs(null);
     expect((await fails(api().users.list())).kind).toBe('unauthenticated');
-    expect(sessionEnded()).toBe(false); // nobody was signed in: nothing "ended"
+    expect(sessionEndNote()).toBeNull(); // nobody was signed in: nothing "ended"
     expect((await fails(api().auth.signIn('meera.k@example.com', 'wrong'))).kind).toBe('validation');
   });
 });
@@ -131,7 +131,7 @@ describe('Q2: routines only use exercises from the exercise list', () => {
     i.routines[0].exercises[1].exercise_id = 'no_such_exercise';
     for (const e of [await fails(api().programs.update('full_body_3day', i)), await fails(api().programs.create({ ...i, name: 'Plan B' }))]) {
       expect(e.kind).toBe('validation');
-      expect(e.fields?.['routines.0.exercises.1.exercise_id']?.key).toBe('programs.validation.unknown_exercise');
+      expect(e.fields?.['routines[0].exercises[1].exercise_id']?.key).toBe('programs.validation.unknown_exercise');
     }
   });
   it('publish rejects a stored program whose exercise has gone', async () => {
@@ -140,17 +140,7 @@ describe('Q2: routines only use exercises from the exercise list', () => {
     const p = getDb().programs.find((x) => x.id === 'full_body_3day');
     if (!p) throw new Error('seed');
     p.routines[0].exercises[0].exercise_id = 'deleted_exercise';
-    expect((await fails(api().programs.publish('full_body_3day'))).fields?.['routines.0.exercises.0.exercise_id']?.key).toBe('programs.validation.unknown_exercise');
+    expect((await fails(api().programs.publish('full_body_3day'))).fields?.['routines[0].exercises[0].exercise_id']?.key).toBe('programs.validation.unknown_exercise');
     expect(p.status).toBe('draft');
-  });
-});
-
-describe('Q9: Review tools "Sign in as" refuses a suspended account', () => {
-  it('throws the sign-in form\'s suspended message and leaves the session alone', () => {
-    devSignInAs('admin');
-    user('u_024').status = 'suspended';
-    expect(staffSuspended('support')).toBe(true);
-    expect(() => devSignInAs('support')).toThrow(ApiError);
-    expect(readSession()?.role).toBe('admin');
   });
 });

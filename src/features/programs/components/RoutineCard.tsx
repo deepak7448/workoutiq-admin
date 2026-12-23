@@ -31,7 +31,7 @@ function RoutineCardImpl({ ri, routine, canRemove, exById, exOptions, errors, di
   const [pick, setPick] = useState('');
   const [pickErr, setPickErr] = useState(false);
   const label = routine.name || String(ri + 1);
-  const base = `routines.${ri}`;
+  const base = `routines[${ri}]`;
   const minutes = routineMinutes(routine);
   const fieldLabel: Record<RowField, string> = { sets: t('programs.fields.sets'), reps: t('programs.fields.reps'), rest_s: t('programs.fields.rest_s') };
 
@@ -48,7 +48,7 @@ function RoutineCardImpl({ ri, routine, canRemove, exById, exOptions, errors, di
       <h3 className="sr-only" id={`${fid(base)}-h`}>{label}</h3>
       <div className="form-grid-3">
         <TextField id={fid(`${base}.name`)} label={t('programs.fields.routine_name')} required value={routine.name} error={errors[`${base}.name`]}
-          onChange={(e) => dispatch({ type: 'routine', ri, field: 'name', value: e.target.value })} maxLength={60} />
+          onChange={(e) => dispatch({ type: 'routine', ri, field: 'name', value: e.target.value })} maxLength={80} />
         <TextField id={fid(`${base}.focus`)} label={t('programs.fields.routine_focus')} value={routine.focus}
           onChange={(e) => dispatch({ type: 'routine', ri, field: 'focus', value: e.target.value })} maxLength={60} />
         <div className="fld">
@@ -78,7 +78,7 @@ function RoutineCardImpl({ ri, routine, canRemove, exById, exOptions, errors, di
                   <tr key={row.key}>
                     <th scope="row">{name}</th>
                     {ROW_FIELDS.map(({ field, cls, numeric }) => {
-                      const path = `${base}.exercises.${ei}.${field}`;
+                      const path = `${base}.exercises[${ei}].${field}`;
                       const err = errors[path];
                       return (
                         <td key={field}>

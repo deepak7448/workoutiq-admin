@@ -3,17 +3,18 @@
    plus the non-blocking kcal-vs-macros warning. Values are estimates per 100 g, never medical advice. */
 import { featuredUse, kcalMismatch, validateFood, type FieldErrors, type FoodInput } from '@/shared/lib/domain/content';
 import type { FeaturedItem, Food, Id, Portion } from '@/shared/types/data';
+import { fieldId as fid } from '@/shared/lib/fieldPaths';
 
 /** meta: a stored serving's provenance (approx / basis / flag from foods.json) and the grams it describes. It is sent
     back on save while the grams are unchanged; a serving whose grams were edited loses it (the basis no longer
     explains the new weight). */
 export interface PortionDraft { key: number; id?: Id; label: string; grams: string; meta?: Pick<Portion, 'approx' | 'basis' | 'flag' | 'grams'> }
 export interface FoodDraft {
-  display_name: string; hindi_name: string; category: string; state: string;
+  display_name: string; category: string; state: string;
   kcal: string; protein_g: string; carbs_g: string; fat_g: string;
   portions: PortionDraft[]; diet_tags: Food['diet_tags']; source: string;
 }
-export type FoodTextField = 'display_name' | 'hindi_name' | 'category' | 'state' | 'kcal' | 'protein_g' | 'carbs_g' | 'fat_g' | 'source';
+export type FoodTextField = 'display_name' | 'category' | 'state' | 'kcal' | 'protein_g' | 'carbs_g' | 'fat_g' | 'source';
 export const MACRO_FIELDS = ['kcal', 'protein_g', 'carbs_g', 'fat_g'] as const;
 export const MACRO_MAX: Record<(typeof MACRO_FIELDS)[number], number> = { kcal: 900, protein_g: 100, carbs_g: 100, fat_g: 100 };
 
@@ -30,7 +31,7 @@ export function initFood({ food, gramsLabel }: { food: Food | null; gramsLabel: 
   if (!food) {
     return {
       dirty: false, seq: 1,
-      draft: { display_name: '', hindi_name: '', category: '', state: '', kcal: '', protein_g: '', carbs_g: '', fat_g: '', portions: [{ key: 1, id: 'g', label: gramsLabel, grams: '1' }], diet_tags: [], source: '' },
+      draft: { display_name: '', category: '', state: '', kcal: '', protein_g: '', carbs_g: '', fat_g: '', portions: [{ key: 1, id: 'g', label: gramsLabel, grams: '1' }], diet_tags: [], source: '' },
     };
   }
   const portions = food.portions.map((p, i) => ({
@@ -39,7 +40,7 @@ export function initFood({ food, gramsLabel }: { food: Food | null; gramsLabel: 
   return {
     dirty: false, seq: portions.length,
     draft: {
-      display_name: food.display_name, hindi_name: food.hindi_name ?? '', category: food.category, state: food.state ?? '',
+      display_name: food.display_name, category: food.category, state: food.state ?? '',
       kcal: String(food.per_100g.kcal), protein_g: String(food.per_100g.protein_g), carbs_g: String(food.per_100g.carbs_g), fat_g: String(food.per_100g.fat_g),
       portions, diet_tags: [...food.diet_tags], source: food.source ?? '',
     },
@@ -78,6 +79,6 @@ export const kcalWarning = (d: FoodDraft) => (d.kcal.trim() === '' ? null : kcal
 /** The live or scheduled featured entry that blocks deleting this food. */
 export const featuredBlock = (all: FeaturedItem[], id: Id, today: string) => featuredUse(all, 'nutrition_food', id, today) ?? null;
 
-export const fid = (path: string) => `f-${path.replace(/\./g, '-')}`;
+export { fid };
 /** Error-summary target: the "macros" rule points at the protein field. */
 export const errorTarget = (path: string) => (path === 'macros' ? fid('protein_g') : fid(path));

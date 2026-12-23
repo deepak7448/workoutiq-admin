@@ -1,6 +1,7 @@
 /* Labels shared by the people & ops screens (users, audit log, config). Pure: copy lookups only. */
 import { t } from '@/shared/copy';
-import type { UserRole } from '@/shared/types/data';
+import type { Lookups } from '@/shared/lib/api/types';
+import type { Id, UserRole } from '@/shared/types/data';
 
 const ROLE_KEYS = {
   user: 'users.role_user',
@@ -24,6 +25,8 @@ const CONFIG_KEYS = {
   uploads: 'config.uploads_title',
   coach: 'config.coach_title',
   sandbox_purchase_accounts: 'config.sandbox_title',
+  retention: 'config.retention_title',
+  grievance_contact: 'config.grievance_title',
 } as const;
 export type ConfigSetting = keyof typeof CONFIG_KEYS;
 export const isConfigSetting = (id: string): id is ConfigSetting => id in CONFIG_KEYS;
@@ -38,4 +41,12 @@ export const configLabel = (id: string): string => (isConfigSetting(id) ? t(CONF
     ("All"). */
 export function pickOption<T extends string>(allowed: readonly T[], v: string): '' | T {
   return (allowed as readonly string[]).includes(v) ? (v as T) : '';
+}
+
+/** A staff member's name for a line (uploads, assignees). Never their email: null id = the system or a closed
+    account; a staff member with no name set says so. */
+export function staffName(people: Lookups['people'], id: Id | null): string {
+  if (!id) return t('common.no_person');
+  const name = people[id]?.name;
+  return name ?? t('common.unnamed_staff');
 }

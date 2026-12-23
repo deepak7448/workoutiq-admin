@@ -9,18 +9,18 @@ import { describe, expect, it, vi } from 'vitest';
 import { AccessDenied } from '@/features/auth/components/AccessDenied';
 import { SignInForm } from '@/features/auth/components/SignInForm';
 import { t } from '@/shared/copy';
-import { DEMO_AUTH } from '@/shared/data';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { PageHeader } from '@/shared/layout/PageHeader';
 import { Providers } from '@/shared/layout/Providers';
-import { setMode } from '@/shared/lib/api/connection';
-import { devSignInAs } from '@/shared/lib/api/mock/server';
 import { requestTitleFocus } from '@/shared/lib/focus';
 import { BarChart } from '@/shared/ui/BarChart';
 import { Card } from '@/shared/ui/Card';
 import { DataTable } from '@/shared/ui/DataTable';
 import { ReadOnlyList } from '@/shared/ui/ListField';
 import { UploadField, type UploadPhase } from '@/shared/ui/UploadField';
+import { devSignInAs, readSession } from './fake-api/server';
+import { setMode } from './fake-api/connection';
+import { DEMO_AUTH } from './fake-api/data';
 import { toasts } from './helpers/people';
 import { nav } from './helpers/next';
 
@@ -68,23 +68,28 @@ describe('cards', () => {
   });
 });
 
-describe('sign-in (demo build)', () => {
-  it('lists the demo staff accounts with the labelled demo password; Use this account fills the form', async () => {
+describe('sign-in', () => {
+  it('a staff email and password sign in; no demo accounts or demo notes are shown', async () => {
     const user = userEvent.setup();
     render(<Providers><SignInForm /></Providers>);
-    expect(screen.getByText(t('sign_in.demo_note'))).toBeInTheDocument();
-    expect(screen.queryByText(t('sign_in.mock_note'))).toBeNull();
-    const box = await screen.findByRole('region', { name: t('demo_accounts.title') });
-    expect(within(box).getByText('meera.k@example.com')).toBeInTheDocument();
-    expect(within(box).getByText('rohan.d@example.com')).toBeInTheDocument();
-    expect(within(box).getByText('fatima.a@example.com')).toBeInTheDocument();
-    expect(within(box).getByText(t('demo_accounts.password_line', { pw: DEMO_AUTH.demo_password }))).toBeInTheDocument();
-    await user.click(within(box).getByRole('button', { name: t('demo_accounts.use_label', { role: t('top_bar.role_support'), email: 'fatima.a@example.com' }) }));
-    expect(screen.getByLabelText(t('sign_in.email_label'))).toHaveValue('fatima.a@example.com');
-    expect(screen.getByLabelText(t('sign_in.password_label'))).toHaveValue(DEMO_AUTH.demo_password);
-    expect(screen.getByRole('button', { name: t('sign_in.submit') })).toHaveFocus();
+    expect(screen.queryByText(t('sign_in.demo_note'))).toBeNull();
+    expect(screen.queryByRole('region', { name: t('demo_accounts.title') })).toBeNull();
+    await user.type(screen.getByLabelText(t('sign_in.email_label')), 'fatima.a@example.com');
+    await user.type(screen.getByLabelText(t('sign_in.password_label')), DEMO_AUTH.demo_password);
     await user.click(screen.getByRole('button', { name: t('sign_in.submit') }));
     await waitFor(() => expect(nav.replace).toHaveBeenCalledWith('/dashboard'));
+  });
+  it('sent by the page gate for an idle session: says why, signs that session out, and does not bounce back', async () => {
+    devSignInAs('admin');
+    nav.search = new URLSearchParams('next=%2Fusers&ended=session_idle');
+    try {
+      render(<Providers><SignInForm /></Providers>);
+      expect(screen.getByText(t('errors.session_idle', { minutes: 30 }))).toBeInTheDocument();
+      await waitFor(() => expect(readSession()).toBeNull());
+      expect(nav.replace).not.toHaveBeenCalled();
+    } finally {
+      nav.search = new URLSearchParams();
+    }
   });
   it('arriving after Sign out focuses the sign-in title (not <body>)', () => {
     requestTitleFocus();
@@ -150,17 +155,17 @@ describe('page header', () => {
   });
 });
 
-describe('connection toasts (Review tools)', () => {
-  it('Offline -> Server error says nothing about saves; Offline -> Normal says Back online', async () => {
+describe('connection (the browser\'s online / offline events)', () => {
+  it('offline shows the banner and says nothing yet; back online hides it and says Back online', async () => {
     devSignInAs('admin');
     nav.path = '/dashboard';
     render(<Providers><AdminShell><h1 data-page-title tabIndex={-1}>x</h1></AdminShell></Providers>);
     act(() => setMode('offline'));
-    act(() => setMode('server_error'));
+    expect(await screen.findByText(t('common.offline_banner'))).toBeInTheDocument();
     expect(toasts()).not.toContain(t('toast.online_again'));
-    act(() => setMode('offline'));
     act(() => setMode('normal'));
     await waitFor(() => expect(toasts()).toContain(t('toast.online_again')));
+    expect(screen.queryByText(t('common.offline_banner'))).toBeNull();
   });
 });
 
@@ -200,14 +205,14 @@ describe('read-only lists and No access', () => {
 });
 
 describe('copy and assets', () => {
-  it('the inaccurate "no file is read" strings are not used anywhere; the web app uses the accurate _web / _file ones', () => {
+  it('no demo-only or inaccurate strings are used anywhere (Review tools, demo accounts, test files, "no file is read")', () => {
     const used: string[] = [];
     const walk = (d: string) => readdirSync(d).forEach((f) => {
       const p = join(d, f);
       if (statSync(p).isDirectory()) { if (!p.endsWith('/data')) walk(p); return; }
       if (!/\.tsx?$/.test(p)) return;
       const s = readFileSync(p, 'utf8');
-      for (const k of ["'anatomy.glb_honest_note'", "'sidebar.upload_scenario_note'", "'sign_in.mock_note'"]) if (s.includes(k)) used.push(`${p}: ${k}`);
+      for (const k of ["'anatomy.glb_honest_note'", "'sign_in.mock_note'", "'sign_in.mock_tag'", "'sign_in.demo_note'", "'sidebar.", "'demo_accounts.", "'common.use_test_file'", "'media.demo_note'", "'shell.review_"]) if (s.includes(k)) used.push(`${p}: ${k}`);
     });
     walk(join(ROOT, 'src'));
     expect(used).toEqual([]);

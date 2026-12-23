@@ -90,6 +90,7 @@
 
 /* ---- fields ---- */
 .toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3); margin-bottom: var(--s3); }
+.load-more { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-top: var(--s3); }
 .fld { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
 .fld > label, .fld > .lbl, .fs > legend { font-size: var(--fs-cap); line-height: var(--lh-cap); font-weight: 600; color: var(--text); }
 .fld.full, .fs.full { grid-column: 1 / -1; }

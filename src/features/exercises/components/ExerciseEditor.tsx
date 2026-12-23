@@ -110,7 +110,7 @@ function EditorBody({ id, detail }: { id: string | null; detail: ExerciseDetail 
         {isNew && <NoteBox icon="edit_note">{t('exercises.draft_note')}</NoteBox>}
         {readOnly ? <NoteBox icon="visibility">{t('common.read_only_note')}</NoteBox> : (
           <p className="cap">{e?.status === 'published' ? t('common.required_legend')
-            : t('exercises.draft_required_note', { name: t('exercises.fields.name'), category: t('exercises.fields.category') })}</p>
+            : t('exercises.draft_required_note', { name: t('exercises.fields.name'), category: t('exercises.fields.category'), difficulty: t('exercises.fields.difficulty'), type: t('exercises.fields.exercise_type') })}</p>
         )}
         <ErrorSummary errors={errs} />
       </FormIntro>

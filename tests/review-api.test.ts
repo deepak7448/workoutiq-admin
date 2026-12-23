@@ -4,9 +4,9 @@
 import { describe, expect, it } from 'vitest';
 import { initFood, toFoodInput } from '@/features/nutrition/lib/foodDraft';
 import { getApi, ApiError } from '@/shared/lib/api';
-import { devSignInAs } from '@/shared/lib/api/mock/server';
-import { getDb } from '@/shared/lib/api/mock/store';
 import type { ProgramInput } from '@/shared/lib/domain/content';
+import { devSignInAs } from './fake-api/server';
+import { getDb } from './fake-api/store';
 
 const api = () => getApi();
 async function fails(p: Promise<unknown>): Promise<ApiError> {
@@ -54,12 +54,12 @@ describe('programs: Move to draft and Delete', () => {
 
 describe('programs: the API enforces the row ranges the form checks (shared validateProgram)', () => {
   it.each([
-    ['sets 0', (i: ProgramInput) => { i.routines[0].exercises[0].sets = 0; }, 'routines.0.exercises.0.sets'],
-    ['sets 11', (i: ProgramInput) => { i.routines[0].exercises[0].sets = 11; }, 'routines.0.exercises.0.sets'],
-    ['sets 2.5', (i: ProgramInput) => { i.routines[0].exercises[0].sets = 2.5; }, 'routines.0.exercises.0.sets'],
-    ['reps empty', (i: ProgramInput) => { i.routines[0].exercises[0].reps = '  '; }, 'routines.0.exercises.0.reps'],
-    ['rest -1', (i: ProgramInput) => { i.routines[0].exercises[0].rest_s = -1; }, 'routines.0.exercises.0.rest_s'],
-    ['rest 601', (i: ProgramInput) => { i.routines[0].exercises[0].rest_s = 601; }, 'routines.0.exercises.0.rest_s'],
+    ['sets 0', (i: ProgramInput) => { i.routines[0].exercises[0].sets = 0; }, 'routines[0].exercises[0].sets'],
+    ['sets 11', (i: ProgramInput) => { i.routines[0].exercises[0].sets = 11; }, 'routines[0].exercises[0].sets'],
+    ['sets 2.5', (i: ProgramInput) => { i.routines[0].exercises[0].sets = 2.5; }, 'routines[0].exercises[0].sets'],
+    ['reps empty', (i: ProgramInput) => { i.routines[0].exercises[0].reps = '  '; }, 'routines[0].exercises[0].reps'],
+    ['rest -1', (i: ProgramInput) => { i.routines[0].exercises[0].rest_s = -1; }, 'routines[0].exercises[0].rest_s'],
+    ['rest 601', (i: ProgramInput) => { i.routines[0].exercises[0].rest_s = 601; }, 'routines[0].exercises[0].rest_s'],
     ['weeks 0', (i: ProgramInput) => { i.weeks = 0; }, 'weeks'],
     ['weeks 53', (i: ProgramInput) => { i.weeks = 53; }, 'weeks'],
   ])('%s is a validation error and nothing is saved', async (_name, mutate, field) => {
@@ -119,7 +119,7 @@ describe('muscle groups: rename any, delete an empty custom one only', () => {
     expect(groups.every((g) => g.custom === false)).toBe(true);
     expect((await fails(api().muscles.renameGroup('chest', ' '))).fields?.name?.key).toBe('muscles.group_validation_name_required');
     expect((await fails(api().muscles.renameGroup('chest', 'back'))).fields?.name?.key).toBe('muscles.group_validation_name_taken');
-    expect((await fails(api().muscles.renameGroup('chest', 'x'.repeat(61)))).fields?.name?.key).toBe('muscles.group_validation_name_long');
+    expect((await fails(api().muscles.renameGroup('chest', 'x'.repeat(61)))).fields?.name).toEqual({ key: 'errors.too_long', params: { max: 60 } });
     expect((await api().muscles.renameGroup('chest', 'Chest & pecs')).display_name).toBe('Chest & pecs');
     expect(getDb().audit.at(-1)).toMatchObject({ action: 'muscle_group.edit', target: { id: 'chest' } });
   });
@@ -148,7 +148,7 @@ describe('exercises for a muscle (Exercises ?muscle=)', () => {
   it('lists the exercises mapping the muscle; unknown muscle is not_found', async () => {
     devSignInAs('support');
     const r = await api().mapping.exercisesFor('pectoralis_major_sternal');
-    expect(r.muscle.display_name).toBe('Pectoralis major (sternal head)');
+    expect(r.muscle.display_name).toBe(getDb().muscles.find((m) => m.id === 'pectoralis_major_sternal')?.display_name);
     expect(r.exercise_ids).toContain('flat_bench_press');
     const mapped = new Set(getDb().exm.filter((x) => x.muscle_id === 'pectoralis_major_sternal').map((x) => x.exercise_id));
     expect(new Set(r.exercise_ids)).toEqual(mapped);

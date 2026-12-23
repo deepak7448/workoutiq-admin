@@ -3,11 +3,12 @@
    `npm run sync`. `npm run sync -- --check` writes nothing and exits 1 when any copy differs (CI / pre-test).
 
    Copies (byte-identical):
-     ../fitzone-design/data/*.json                               -> src/data/*.json   (seed content + admin copy)
-       except DATA_SKIP (phone-only copy the admin never reads, e.g. copy_app.json) and subfolders (i18n/: the
-       admin is English-only).
+     ../fitzone-design/data/DATA_FILES                           -> src/data/          (UI copy and the 3D body's
+       manifest only: every record the admin shows comes from the backend, never from the seed files)
      ../.claude/skills/fitzone-design-system/tokens-v1.css       -> src/app/tokens.css (look B tokens)
    Generates (a fixed, checked transform):
+     ../fitzone-design/data/admin_demo.json roles.matrix         -> src/data/roles_matrix.json (the RBAC matrix the
+       backend also reads at start-up; only the matrix, none of the sample records in that file)
      ../fitzone-design/src/anatomy3d.js                          -> src/shared/anatomy/anatomy3d.js
        - the CDN-era dynamic `import('three')` block becomes static imports of the npm `three` package;
        - the `window.fitzoneAnatomy3d` publish + `fitzone:anatomy3d-loaded` event become `export default api`.
@@ -31,11 +32,9 @@ const CHECK = process.argv.includes('--check');
 
 const DATA_SRC = join(REPO, 'fitzone-design', 'data');
 const DATA_DST = join(ROOT, 'src', 'data');
-/** Phone-only data files: never copied into the admin (and flagged as stale if they appear in src/data). The line
-    drawings (exercise_art/ and its credits) are part of the phone app. */
-const DATA_SKIP = new Set([
-  'copy_app.json', 'wearables.json', 'sync_privacy.json', 'notifications.json', 'exercise_art.json', 'search_words.json',
-]);
+/** The data files the admin reads. Anything else in src/data is stale and removed. */
+const DATA_FILES = ['anatomy_manifest.json', 'copy_admin.json', 'copy_explore.json', 'copy_states.json'];
+const ROLES_FILE = 'roles_matrix.json';
 const TOKENS_SRC = join(REPO, '.claude', 'skills', 'fitzone-design-system', 'tokens-v1.css');
 const TOKENS_DST = join(ROOT, 'src', 'app', 'tokens.css');
 const ANATOMY_SRC = join(REPO, 'fitzone-design', 'src', 'anatomy3d.js');
@@ -60,6 +59,13 @@ function brandColors(tokens) {
 // The web manifest needs a literal colour (it can't read CSS variables), so it reads it from here.
 export const BRAND_BG = '${bg[1]}';
 `;
+}
+
+/** roles.matrix out of admin_demo.json (the rest of that file is sample data the admin must not ship). */
+function rolesMatrix(adminDemo) {
+  const matrix = JSON.parse(adminDemo).roles?.matrix;
+  if (!matrix) throw new Error('admin_demo.json: roles.matrix not found; update tools/sync.mjs');
+  return JSON.stringify(matrix, null, 2) + '\n';
 }
 
 const IMPORT_BLOCK = `let THREE = null;
@@ -105,13 +111,13 @@ function anatomyPort(src) {
 /** [dst, expected content] for every managed file. */
 function plan() {
   const out = [];
-  const json = readdirSync(DATA_SRC).filter((f) => f.endsWith('.json') && !DATA_SKIP.has(f)).sort();
-  for (const f of json) out.push([join(DATA_DST, f), readFileSync(join(DATA_SRC, f))]);
+  for (const f of DATA_FILES) out.push([join(DATA_DST, f), readFileSync(join(DATA_SRC, f))]);
+  out.push([join(DATA_DST, ROLES_FILE), Buffer.from(rolesMatrix(readFileSync(join(DATA_SRC, 'admin_demo.json'), 'utf8')))]);
   out.push([TOKENS_DST, readFileSync(TOKENS_SRC)]);
   out.push([BRAND_TS, Buffer.from(brandColors(readFileSync(TOKENS_SRC, 'utf8')))]);
   for (const [src, dst] of BRAND) out.push([dst, readFileSync(join(BRAND_SRC, src))]);
   out.push([ANATOMY_DST, Buffer.from(anatomyPort(readFileSync(ANATOMY_SRC, 'utf8')))]);
-  return { out, json };
+  return { out, json: [...DATA_FILES, ROLES_FILE] };
 }
 
 function main() {
@@ -123,7 +129,7 @@ function main() {
     problems.push(`${have ? 'differs' : 'missing'}: ${dst.slice(ROOT.length + 1)}`);
     if (!CHECK) { mkdirSync(dirname(dst), { recursive: true }); writeFileSync(dst, want); }
   }
-  // Stale copies: a data file that no longer exists upstream.
+  // Stale copies: a data file the admin no longer reads.
   if (existsSync(DATA_DST)) {
     for (const f of readdirSync(DATA_DST).filter((x) => x.endsWith('.json'))) {
       if (json.includes(f)) continue;
@@ -137,10 +143,10 @@ function main() {
       console.error(`sync --check: ${problems.length} of ${n} managed files out of date. Run \`npm run sync\`.\n  ${problems.join('\n  ')}`);
       process.exit(1);
     }
-    console.log(`sync --check: OK, ${n} managed files match their canonical sources (${json.length} data files, tokens, anatomy3d port, ${BRAND.length} brand icons, brand colours).`);
+    console.log(`sync --check: OK, ${n} managed files match their canonical sources (${DATA_FILES.length} data files, roles matrix, tokens, anatomy3d port, ${BRAND.length} brand icons, brand colours).`);
     return;
   }
-  console.log(problems.length ? `sync: updated ${problems.length} of ${n} files.\n  ${problems.join('\n  ')}` : `sync: all ${n} files already up to date.`);
+  console.log(problems.length ? `sync: ${problems.length} changes (${n} managed files).\n  ${problems.join('\n  ')}` : `sync: all ${n} files already up to date.`);
 }
 
 try { main(); } catch (e) { console.error(`sync: ${e.message}`); process.exit(2); }

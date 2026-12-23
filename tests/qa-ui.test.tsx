@@ -1,11 +1,10 @@
 /* QA round (screens): ended session -> Sign in with the page kept in ?next and a notice (Q3, Q10), shared not-found
-   state (Q5), staff accounts in User details (Q4), Add with nothing picked (Q8), Review tools and suspended
-   accounts + popover closing (Q9, Q10), media upload Cancel says so (Q10). The 3D preview is stubbed. */
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+   state (Q5), staff accounts in User details (Q4), Add with nothing picked (Q8), media upload Cancel says so
+   (Q10). The 3D preview is stubbed. */
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MeshEditor } from '@/features/anatomy/components/MeshEditor';
 import { SignInForm } from '@/features/auth/components/SignInForm';
 import { DashboardScreen } from '@/features/dashboard/components/DashboardScreen';
 import { ExerciseEditor } from '@/features/exercises/components/ExerciseEditor';
@@ -15,16 +14,15 @@ import { MuscleEditor } from '@/features/muscles/components/MuscleEditor';
 import { UserDetailScreen } from '@/features/users/components/UserDetailScreen';
 import { t } from '@/shared/copy';
 import { AdminShell } from '@/shared/layout/AdminShell';
-import { DevToolbar } from '@/shared/layout/DevToolbar';
 import { Providers } from '@/shared/layout/Providers';
 import { ApiError } from '@/shared/lib/api';
-import { devSignInAs, readSession } from '@/shared/lib/api/mock/server';
-import { getDb } from '@/shared/lib/api/mock/store';
 import type { QueryResult } from '@/shared/lib/api/query';
 import type { StaffRole } from '@/shared/types/data';
 import { LoadState } from '@/shared/ui/States';
-import { toasts } from './helpers/people';
+import { getDb } from './fake-api/store';
+import { devSignInAs, readSession } from './fake-api/server';
 import { nav } from './helpers/next';
+import { chooseFile } from './helpers/upload';
 
 vi.mock('@/shared/anatomy/AnatomyPreview', () => ({ AnatomyPreview: () => <div data-testid="preview" /> }));
 
@@ -121,55 +119,14 @@ describe('Q8: Add with nothing picked is an inline error, not a no-op', () => {
     await u.selectOptions(sel, within(sel).getAllByRole('option')[1]);
     expect(within(card).queryByText(t('mapping.pick_first'))).toBeNull();
   });
-  it('Mesh mapping: the same for Add mesh', async () => {
-    const u = userEvent.setup();
-    const onAdd = vi.fn();
-    render(<Providers><MeshEditor muscleName="Trapezius" versionLabel="v1" names={[]} available={['trapezius__l']} focusTick={0} onAdd={onAdd} onRemove={() => undefined} /></Providers>);
-    await u.click(screen.getByRole('button', { name: t('anatomy.add_mesh') }));
-    expect(screen.getByText(t('anatomy.mesh_pick_first'))).toBeInTheDocument();
-    expect(screen.getByRole('combobox')).toHaveFocus();
-    expect(onAdd).not.toHaveBeenCalled();
-  });
-});
-
-describe('Q9 / Q10: Review tools', () => {
-  const openTools = async (u: ReturnType<typeof userEvent.setup>) => {
-    await u.click(screen.getByRole('button', { name: t('shell.review_tools_open') }));
-    return screen.getByRole('combobox', { name: t('sidebar.sign_in_as') });
-  };
-  it('a suspended sample account is marked and refused, with the sign-in message', async () => {
-    const u = userEvent.setup();
-    devSignInAs('admin');
-    user('u_024').status = 'suspended';
-    render(<Providers><DevToolbar /></Providers>);
-    const sel = await openTools(u);
-    const label = t('sidebar.sign_in_as_suspended', { role: t('sidebar.sign_in_as_support') });
-    expect(within(sel).getByRole('option', { name: label })).toBeInTheDocument();
-    await u.selectOptions(sel, 'support');
-    await waitFor(() => expect(toasts()).toContain(t('sign_in.error_suspended')));
-    expect(readSession()?.role).toBe('admin');
-  });
-  it('Escape closes the panel and returns focus to the toggle; so does a click outside', async () => {
-    const u = userEvent.setup();
-    devSignInAs('admin');
-    render(<Providers><button type="button">Outside</button><DevToolbar /></Providers>);
-    const sel = await openTools(u);
-    sel.focus();
-    await u.keyboard('{Escape}');
-    expect(screen.queryByRole('combobox', { name: t('sidebar.sign_in_as') })).toBeNull();
-    expect(screen.getByRole('button', { name: t('shell.review_tools_open') })).toHaveFocus();
-    await openTools(u);
-    act(() => { fireEvent.pointerDown(screen.getByRole('button', { name: 'Outside' })); });
-    expect(screen.queryByRole('combobox', { name: t('sidebar.sign_in_as') })).toBeNull();
-  });
 });
 
 describe('Q10: media upload Cancel says nothing was added', () => {
   it('one polite note in the slot', async () => {
     const u = userEvent.setup();
     show('/media/flat_bench_press', <MediaDetail id="flat_bench_press" />);
-    const slot = await waitFor(() => { const s = document.querySelector('[data-slot-kind="video"]'); if (!s) throw new Error('slot'); return s as HTMLElement; });
-    await u.click(within(slot).getByRole('button', { name: t('common.use_test_file') }));
+    const slot = await waitFor(() => { const s = document.querySelector('[data-slot-kind="image"]'); if (!s) throw new Error('slot'); return s as HTMLElement; });
+    await chooseFile(slot, 'cover.jpg', 'image/jpeg');
     await u.click(await within(slot).findByRole('button', { name: t('media.upload_cancel') }));
     const note = await within(slot).findByText(t('media.upload_cancelled'));
     expect(note.closest('[aria-live="polite"]')).not.toBeNull();

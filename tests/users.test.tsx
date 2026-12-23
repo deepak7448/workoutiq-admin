@@ -1,27 +1,26 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { t } from '@/shared/copy';
-import { ADMIN_DEMO } from '@/shared/data/admin';
+import { t, tn } from '@/shared/copy';
 import { UserDetailScreen } from '@/features/users/components/UserDetailScreen';
 import { UsersScreen } from '@/features/users/components/UsersScreen';
-import { filterUsers, NO_FILTERS } from '@/features/users/lib/users';
-import { setMode } from '@/shared/lib/api/connection';
-import { devSignInAs } from '@/shared/lib/api/mock/server';
+import { ADMIN_DEMO } from './fake-api/data';
+import { setMode } from './fake-api/connection';
+import { devSignInAs } from './fake-api/server';
 import { db, expectToast, renderScreen } from './helpers/people';
 import { nav } from './helpers/next';
 
 const N = ADMIN_DEMO.users.length;
 
 describe('users list', () => {
-  it('lists every user with a Sample data tag; names link to details', async () => {
+  it('lists every user (no Sample data tag: the records are the server\'s); names link to details', async () => {
     devSignInAs('support');
     renderScreen(<UsersScreen />);
     const table = await screen.findByRole('table', { name: t('users.title') });
     expect(screen.getByText(t('common.rows_count', { n: N }))).toBeInTheDocument();
     expect(within(table).getByRole('link', { name: 'Diya R.' })).toHaveAttribute('href', '/users/u_002');
-    expect(within(table).getByText(t('users.demo_user_tag'))).toBeInTheDocument();
-    expect(document.querySelector('.tag-sample')).not.toBeNull();
+    expect(within(table).queryByText(t('users.demo_user_tag'))).toBeNull(); // the server sends no demo flag
+    expect(document.querySelector('.tag-sample')).toBeNull();
   });
   it('search (debounced) + filters narrow the list, Clear filters resets; no match shows the empty state', async () => {
     const user = userEvent.setup();
@@ -29,19 +28,12 @@ describe('users list', () => {
     renderScreen(<UsersScreen />);
     await screen.findByRole('table', { name: t('users.title') });
     await user.type(screen.getByLabelText(t('users.search_label')), 'diya');
-    await waitFor(() => expect(screen.getByText(t('common.showing_filtered', { n: 1, total: N }))).toBeInTheDocument());
+    expect(await screen.findByText(tn('common.rows_count', 1))).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText(t('users.filter_role')), 'admin');
     expect(await screen.findByText(t('users.empty_title'))).toBeInTheDocument();
     await user.click(within(document.querySelector<HTMLElement>('.empty')!).getByRole('button', { name: t('users.empty_action') }));
     expect(await screen.findByText(t('common.rows_count', { n: N }))).toBeInTheDocument();
     expect(screen.getByLabelText(t('users.search_label'))).toHaveValue('');
-  });
-  it('filter helper: plan, status and role', () => {
-    const rows = ADMIN_DEMO.users;
-    expect(filterUsers(rows, NO_FILTERS)).toBe(rows);
-    expect(filterUsers(rows, { ...NO_FILTERS, role: 'support' }).map((u) => u.id)).toEqual(['u_024']);
-    expect(filterUsers(rows, { ...NO_FILTERS, status: 'suspended' }).every((u) => u.status === 'suspended')).toBe(true);
-    expect(filterUsers(rows, { ...NO_FILTERS, q: 'EXAMPLE.COM', plan: 'premium' }).every((u) => u.plan === 'premium')).toBe(true);
   });
   it('server error: the error state with Retry', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });

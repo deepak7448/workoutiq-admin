@@ -41,9 +41,6 @@
 .app[data-nav-hidden="true"] > .anav .nv:hover .nv-lbl,
 .app[data-nav-hidden="true"] > .anav .nv:focus-visible .nv-lbl { opacity: 1; visibility: visible; }
 .app[data-nav-hidden="true"] > .anav[data-tipoff] .nv .nv-lbl { opacity: 0; visibility: hidden; }
-body:has(.app[data-nav-hidden="true"]) .devtools { left: calc((var(--nav-w-collapsed) - 40px) / 2); }
-body:has(.app[data-nav-hidden="true"]) .devtools-toggle { width: 40px; height: 40px; min-height: 40px; padding: 0; }
-body:has(.app[data-nav-hidden="true"]) .devtools-toggle .devtools-lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .nav-toggle { display: inline-grid; box-shadow: inset 0 0 0 1px var(--line); background: var(--card); }
 .menu-btn { display: none; }
 
@@ -57,18 +54,8 @@ body:has(.app[data-nav-hidden="true"]) .devtools-toggle .devtools-lbl { position
 .signin { width: min(440px, 100%); }
 .signin .title { margin-bottom: var(--s3); }
 
-/* Review tools (demo build only). Full nav: a labelled pill at the foot of the nav column. Icon nav (< 1280): an
-   icon-only button docked in the rail. No nav (< 900): docked in the top bar beside Menu, the panel opens below it.
-   It never sits over the content. */
-.devtools { position: fixed; left: var(--s3); bottom: var(--s3); z-index: var(--z-sheet); display: flex; flex-direction: column; align-items: flex-start; }
-.devtools-panel { width: min(300px, calc(100vw - 2 * var(--s3))); max-height: calc(100vh - 96px); overflow: auto; margin-bottom: var(--s2); }
-.devtools-panel .fld + .fld, .devtools-panel .stack + .stack { margin-top: var(--s3); }
-
 @media (max-width: 1279px) {
   .nav-toggle { display: none; }
-  .devtools { left: calc((var(--nav-w-collapsed) - 40px) / 2); }
-  .devtools-toggle { width: 40px; height: 40px; min-height: 40px; padding: 0; }
-  .devtools-toggle .devtools-lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
   .app { grid-template-columns: var(--nav-w-collapsed) minmax(0, 1fr); }
   .app > .anav { padding: var(--s3) var(--s1); align-items: center; overflow: visible; }
   .app > .anav .brand { padding: 0; justify-content: center; width: 100%; }
@@ -84,9 +71,6 @@ body:has(.app[data-nav-hidden="true"]) .devtools-toggle .devtools-lbl { position
   .offbar { margin: calc(-1 * var(--s5)) calc(-1 * var(--s5)) var(--s5); padding: var(--s1) var(--s5); }
 }
 @media (max-width: 899px) {
-  .devtools { top: calc((var(--top-h) - 40px) / 2); bottom: auto; left: calc(var(--s4) + 44px + var(--s2)); flex-direction: column-reverse; }
-  .devtools-panel { margin: var(--s2) 0 0; max-height: calc(100vh - var(--top-h) - var(--s6)); }
-  body:has(.drawer) .devtools { display: none; }
   .app { grid-template-columns: minmax(0, 1fr); }
   .app > .anav { display: none; }
   .nav-toggle { display: none; }
@@ -98,17 +82,6 @@ body:has(.app[data-nav-hidden="true"]) .devtools-toggle .devtools-lbl { position
 }
 .stack-nav > li { display: contents; }
 .sec-sm { margin-top: var(--s3); }
-.signin-tag { align-self: flex-start; }
-
-/* demo staff accounts (sign-in page + Review tools, demo build only) */
-.demo-acc { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3) var(--s4); border-radius: var(--r-input); background: var(--bg-2); box-shadow: 0 0 0 1px var(--line); }
-.demo-acc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); }
-.demo-acc-list { display: flex; flex-direction: column; }
-.demo-acc-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
-.demo-acc-list li:last-child { border-bottom: 0; }
-.demo-acc-who { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-.demo-acc-who b { font-weight: 600; color: var(--text); }
-.demo-acc-who .mono { color: var(--text-2); font-size: var(--fs-cap); }
 
 /* 320 px reflow (WCAG 1.4.10): the top bar keeps Menu, the role tag and a Sign out icon; "Signed in as" and the
    Sign out word stay in the accessibility tree but are visually hidden */

@@ -129,10 +129,8 @@ export function ExerciseStatusActions({ exercise: e, detail, dirty, checkSaved, 
               {usage.programs.map((p) => <li key={p.id}><AppLink className="lnk" href={`/programs/${p.id}`} onClick={close}>{t('exercises.usage_program', { name: p.name, list: p.routines.join(', ') })}</AppLink></li>)}
             </ul>
           </>}
-          {usage.custom.length > 0 && <>
-            <p>{tn(canPublish && unpublishAllowed ? 'exercises.delete_blocked_custom' : 'exercises.delete_blocked_custom_no_alt', usage.custom.length)}</p>
-            <ul className="stack tight">{usage.custom.map((c, i) => <li key={`${c}-${i}`}>{t('exercises.custom_routine_label', { name: c })}</li>)}</ul>
-          </>}
+          {/* people's own routines: a count only, their names are personal (API.md §19) */}
+          {usage.custom > 0 && <p>{tn(canPublish && unpublishAllowed ? 'exercises.delete_blocked_custom' : 'exercises.delete_blocked_custom_no_alt', usage.custom)}</p>}
         </Dialog>
       )}
     </>

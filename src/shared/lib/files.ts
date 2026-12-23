@@ -29,7 +29,7 @@ function videoSeconds(file: Blob, timeoutMs = 4000): Promise<number | null> {
   });
 }
 
-export async function probeFile(file: File, kind: 'image' | 'video' | 'glb'): Promise<FileFacts> {
+export async function probeFile(file: File, kind: 'image' | 'video'): Promise<FileFacts> {
   const facts: FileFacts = { name: file.name, type: file.type, size_mb: bytesToMb(file.size) };
   if (kind === 'image' && file.type.startsWith('image/')) facts.px = await imagePx(file);
   if (kind === 'video' && file.type.startsWith('video/')) facts.seconds = await videoSeconds(file);

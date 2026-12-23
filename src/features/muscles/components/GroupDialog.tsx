@@ -15,7 +15,9 @@ import { Dialog } from '@/shared/ui/Dialog';
 import { TextField } from '@/shared/ui/Field';
 
 const NAME_ID = 'dlg-gname';
-const MAX = 60;
+/** Server limits (API.md §19): a new group's name is also its group word (40); a rename may be longer (60). */
+const NEW_MAX = 40;
+const RENAME_MAX = 60;
 
 interface Props {
   open: boolean;
@@ -29,8 +31,9 @@ interface Props {
 /** The same rules as the API, checked before sending. */
 export function groupNameError(name: string, groups: MuscleGroup[], selfId: string | null): string {
   const n = name.trim();
+  const max = selfId ? RENAME_MAX : NEW_MAX;
   if (!n) return t('muscles.group_validation_name_required');
-  if (n.length > MAX) return t('muscles.group_validation_name_long');
+  if (n.length > max) return t('errors.too_long', { max });
   if (groups.some((g) => g.id !== selfId && g.display_name.toLowerCase() === n.toLowerCase())) return t('muscles.group_validation_name_taken', { name: n });
   return '';
 }
@@ -65,7 +68,7 @@ export function GroupDialog({ open, groups, group, onClose, onSaved }: Props) {
         <Button variant="quiet" onClick={onClose}>{t('common.cancel')}</Button>
         <Button variant="primary" icon={group ? 'save' : 'add'} onClick={save} {...act.buttonProps}>{label}</Button>
       </>}>
-      <TextField id={NAME_ID} label={t('muscles.group_name')} required value={name} error={err} maxLength={MAX}
+      <TextField id={NAME_ID} label={t('muscles.group_name')} required value={name} error={err} maxLength={group ? RENAME_MAX : NEW_MAX}
         onChange={(e) => { setName(e.target.value); setErr(''); }} />
       {!group && <TextField id="dlg-gorder" label={t('muscles.group_order')} type="number" min={1} max={999} value={order} onChange={(e) => setOrder(e.target.value)} />}
     </Dialog>

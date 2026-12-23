@@ -23,6 +23,7 @@ import { SaveBar } from '@/shared/ui/SaveBar';
 import { NotFoundState, ErrorSummary, LoadState, NoteBox } from '@/shared/ui/States';
 import { useCan } from '@/features/auth/components/Can';
 import { FormIntro } from '@/shared/ui/FormIntro';
+import { meshesOf } from '@/shared/anatomy/body';
 import { groupOptions } from '../lib/group';
 
 const ORDER: (keyof MuscleInput)[] = ['display_name', 'common_name', 'group', 'location', 'primary_function', 'secondary_function', 'related'];
@@ -31,8 +32,8 @@ const crumbs = (title: string): Crumb[] => [{ label: t('muscles.title'), href: '
 
 const load = (id: string) => async (api: AdminApi, signal: AbortSignal) => {
   const o = { signal };
-  const [muscle, muscles, groups, summary] = await Promise.all([api.muscles.get(id, o), api.muscles.list(o), api.muscles.groups(o), api.muscles.summary(o)]);
-  return { muscle, muscles, groups, meshes: summary[id]?.meshes ?? [] };
+  const [muscle, muscles, groups] = await Promise.all([api.muscles.get(id, o), api.muscles.list(o), api.muscles.groups(o)]);
+  return { muscle, muscles, groups, meshes: meshesOf(id) };
 };
 type Data = Awaited<ReturnType<ReturnType<typeof load>>>;
 
@@ -97,7 +98,7 @@ function Body({ id, data }: { id: string; data: Data }) {
       <ul className="chips" aria-labelledby="mesh-l">
         {data.meshes.length ? data.meshes.map((n) => <li key={n} className="pchip ro mono">{n}</li>) : <li className="muted">{t('common.mesh_none')}</li>}
       </ul>
-      <p className="help">{t('muscles.fields.mesh_id_helper')} <AppLink className="lnk" href={`/anatomy/mesh-mapping?muscle=${encodeURIComponent(id)}`}>{t('muscles.fields.mesh_id_link')}</AppLink></p>
+      <p className="help">{t('muscles.fields.mesh_id_helper')} <AppLink className="lnk" href={`/anatomy?muscle=${encodeURIComponent(id)}`}>{t('muscles.fields.mesh_id_link')}</AppLink></p>
     </div>
   );
   const errs = ORDER.filter((k) => form.errors[k]).map((k) => ({ field: k, target: fid(k), text: form.errors[k] }));

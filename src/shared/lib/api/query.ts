@@ -2,15 +2,15 @@
 /* A small query cache for screens: useQuery(key, fetcher) -> { status, data, error, slow, retry }.
    Behaviour (PLAN.md v0.8 states, as in the prototypes):
    - first load shows a skeleton; past 10 s "Still loading" (slow) and a Retry;
-   - a failed load shows the error state (offline / server copy) with Retry; Retry runs again in the current mode;
-   - switching the connection mode restarts loads that are still running or failed; loaded data stays;
+   - a failed load shows the error state (offline / server copy) with Retry;
+   - coming back online restarts loads that are still running or failed; loaded data stays;
    - after any change to the store (a save elsewhere) loaded queries re-read at once and keep showing the old data
      until then (no skeleton flash). A failed re-read keeps the old data. */
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { ApiError } from './errors';
-import { getEpoch, runUnsimulated, SLOW_LINE_AFTER_MS, subscribeConnection } from './connection';
+import { isOnline, SLOW_LINE_AFTER_MS, subscribeConnection } from './connection';
 import { subscribeChanges } from './changes';
-import { onSessionEnd } from './sessionEnd';
+import { readSession, subscribeSession } from './sessionStore';
 import { getApi, type AdminApi } from './index';
 
 export type QueryStatus = 'loading' | 'ok' | 'error';
@@ -28,7 +28,6 @@ export interface QueryResult<T> extends QueryState<T> { retry: () => void }
 type Fetcher<T> = (api: AdminApi, signal: AbortSignal) => Promise<T>;
 interface Entry<T = unknown> {
   state: QueryState<T>;
-  epoch: number;
   fetcher: Fetcher<T>;
   ctrl: AbortController | null;
   slowTimer: ReturnType<typeof setTimeout> | null;
@@ -47,20 +46,17 @@ function toApiError(err: unknown): ApiError {
   return err instanceof ApiError ? err : new ApiError('server', { details: { cause: String(err) } });
 }
 
-function start<T>(key: string, e: Entry<T>, background = false) {
+function start<T>(e: Entry<T>, background = false) {
   e.ctrl?.abort();
   if (e.slowTimer) clearTimeout(e.slowTimer);
   const ctrl = new AbortController();
   e.ctrl = ctrl;
-  e.epoch = getEpoch();
   if (background) set(e, { refreshing: true });
   else {
     set(e, { status: 'loading', error: undefined, slow: false, refreshing: false });
     e.slowTimer = setTimeout(() => { if (e.ctrl === ctrl && e.state.status === 'loading') set(e, { slow: true }); }, SLOW_LINE_AFTER_MS);
   }
-  const run = () => e.fetcher(getApi(), ctrl.signal);
-  const p = background ? runUnsimulated(run) : run();
-  p.then(
+  e.fetcher(getApi(), ctrl.signal).then(
     (data) => { if (e.ctrl === ctrl) { e.ctrl = null; set(e, { status: 'ok', data, error: undefined, slow: false, refreshing: false }); } },
     (err) => {
       if (e.ctrl !== ctrl) return;
@@ -71,13 +67,12 @@ function start<T>(key: string, e: Entry<T>, background = false) {
       else set(e, { status: 'error', error: ae, slow: false, refreshing: false });
     },
   ).finally(() => { if (e.slowTimer && e.ctrl === null) clearTimeout(e.slowTimer); });
-  void key;
 }
 
 function entry<T>(key: string, fetcher: Fetcher<T>): Entry<T> {
   let e = cache.get(key) as Entry<T> | undefined;
   if (!e) {
-    e = { state: INITIAL, epoch: -1, fetcher, ctrl: null, slowTimer: null, listeners: new Set() };
+    e = { state: INITIAL, fetcher, ctrl: null, slowTimer: null, listeners: new Set() };
     cache.set(key, e as Entry);
   }
   e.fetcher = fetcher;
@@ -91,12 +86,13 @@ function wire() {
   wired = true;
   subscribeChanges(() => {
     for (const [key, e] of cache) {
-      if (e.listeners.size && e.state.status === 'ok') start(key, e, true);
+      if (e.listeners.size && e.state.status === 'ok') start(e, true);
       else if (!e.listeners.size) cache.delete(key);
     }
   });
   subscribeConnection(() => {
-    for (const [key, e] of cache) if (e.listeners.size && e.state.status !== 'ok') start(key, e);
+    if (!isOnline()) return;
+    for (const e of cache.values()) if (e.listeners.size && e.state.status !== 'ok') start(e);
   });
 }
 
@@ -111,7 +107,7 @@ export function useQuery<T>(key: string | null, fetcher: Fetcher<T>): QueryResul
     if (!key) return () => undefined;
     const e = entry(key, stable);
     e.listeners.add(l);
-    if (e.state.status !== 'ok' && (e.ctrl === null || e.epoch !== getEpoch())) start(key, e);
+    if (e.state.status !== 'ok' && e.ctrl === null) start(e);
     return () => {
       e.listeners.delete(l);
       if (!e.listeners.size && e.state.status !== 'ok') { e.ctrl?.abort(); e.ctrl = null; cache.delete(key); }
@@ -119,20 +115,22 @@ export function useQuery<T>(key: string | null, fetcher: Fetcher<T>): QueryResul
   }, [key, stable]);
   const snap = useCallback(() => (key ? entry(key, stable).state : INITIAL) as QueryState<T>, [key, stable]);
   const state = useSyncExternalStore(subscribe, snap, () => INITIAL as QueryState<T>);
-  const retry = useCallback(() => { if (key) start(key, entry(key, stable)); }, [key, stable]);
+  const retry = useCallback(() => { if (key) start(entry(key, stable)); }, [key, stable]);
   return { ...state, retry };
 }
 
-/** Drop cached data (e.g. after sign-out, or Reset data) so the next screen loads fresh. */
-/* An ended session: drop everything read as that user (nothing re-reads; the shell is leaving for Sign in). */
-onSessionEnd(() => {
+// No session, no cached data: sign-out (any path) and an ended session both drop every loaded list (users' emails,
+// reports), not just restart them.
+subscribeSession(() => {
+  if (readSession()) return;
   for (const e of cache.values()) { e.ctrl?.abort(); if (e.slowTimer) clearTimeout(e.slowTimer); }
   cache.clear();
 });
 
+/** After sign-in: re-read what is on screen and drop the rest, so nothing read as someone else stays. */
 export function clearQueryCache() {
   for (const [key, e] of cache) {
-    if (e.listeners.size) start(key, e);
+    if (e.listeners.size) start(e);
     else { e.ctrl?.abort(); cache.delete(key); }
   }
 }

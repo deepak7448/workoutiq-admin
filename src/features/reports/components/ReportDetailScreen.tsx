@@ -20,7 +20,6 @@ import { Button } from '@/shared/ui/Button';
 import { ReadOnlyField, TextAreaField } from '@/shared/ui/Field';
 import { KeyValueTable, type KeyValueRow } from '@/shared/ui/KeyValueTable';
 import { LoadState, NoteBox } from '@/shared/ui/States';
-import { SampleTag } from '@/shared/ui/Tag';
 import { useSession } from '@/features/auth/lib/session';
 import { NEXT, itemArea, typeLabel } from '../lib/reports';
 import { ReportStatusTag } from './ReportStatusTag';
@@ -37,7 +36,7 @@ function facts(r: ReportView, role: StaffRole): KeyValueRow[] {
   return [
     { id: 'created', label: t('reports.col_created'), value: <span className="mono">{fmtWhen(r.created)}</span> },
     { id: 'type', label: t('reports.col_type'), value: typeLabel(r.type) },
-    { id: 'reporter', label: t('reports.detail_reporter'), value: r.reporter_name },
+    { id: 'reporter', label: t('reports.detail_reporter'), value: r.reporter_name ?? t('reports.reporter_unknown') },
     ...(r.platform ? [{ id: 'platform', label: t('reports.detail_platform'), value: human(r.platform) }] : []),
     ...(r.app_version ? [{ id: 'app_version', label: t('reports.detail_app_version'), value: r.app_version }] : []),
     { id: 'about', label: t('reports.col_about'), value: about },
@@ -115,7 +114,7 @@ export function ReportDetailScreen({ id }: { id: string }) {
       <PageHeader
         title={r ? `${t('reports.detail_title')}: ${typeLabel(r.type)}` : t('reports.detail_title')}
         crumbs={[{ label: t('reports.title'), href: '/reports' }, { label: t('reports.detail_title') }]}
-        tags={<>{r && <ReportStatusTag status={r.status} />}<SampleTag /></>}
+        tags={r && <ReportStatusTag status={r.status} />}
       />
       <LoadState q={q} area="reports" shape="cards" back="/reports">{(rep) => <ReportBody key={rep.id} r={rep} role={me.role} />}</LoadState>
     </div>

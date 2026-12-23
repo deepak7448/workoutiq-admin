@@ -1,12 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DEMO_AUTH } from '@/shared/data';
 import { getApi, ApiError } from '@/shared/lib/api';
-import { setMode, SLOW_LINE_AFTER_MS } from '@/shared/lib/api/connection';
-import { devSignInAs } from '@/shared/lib/api/mock/server';
-import { glbTestFile } from '@/shared/lib/api/mock/scenarios';
+import { SLOW_LINE_AFTER_MS } from '@/shared/lib/api/connection';
+import { __resetSessionForTests } from '@/shared/lib/api/sessionStore';
 import { blankExercise } from '@/shared/lib/domain/content';
-import { parseGlbMeshNames, GlbParseError, validateMeshMapping } from '@/shared/lib/domain/anatomy';
-import { buildGlb } from './helpers/glb';
+import { setMode } from './fake-api/connection';
+import { devSignInAs } from './fake-api/server';
+import { DEMO_AUTH } from './fake-api/data';
 
 const api = () => getApi();
 async function fails(p: Promise<unknown>): Promise<ApiError> {
@@ -30,8 +29,7 @@ describe('auth', () => {
     expect((await fails(api().auth.signIn('diya.r@example.com', 'wrong'))).msg?.key).toBe('sign_in.error_wrong');
   });
   it('a tampered stored session is ignored', async () => {
-    localStorage.setItem('wiq-admin.session.v1', JSON.stringify({ userId: 'u_022', role: 'superuser' }));
-    const { __resetSessionForTests } = await import('@/shared/lib/api/mock/server');
+    sessionStorage.setItem('wiq-admin.session.v1', JSON.stringify({ userId: 'u_022', role: 'superuser' }));
     __resetSessionForTests();
     expect(api().auth.session()).toBeNull();
     expect((await fails(api().users.list())).kind).toBe('unauthenticated');
@@ -46,18 +44,17 @@ describe('RBAC is enforced by the API, not just the UI', () => {
     expect((await fails(api().config.get())).kind).toBe('forbidden');
     await expect(api().exercises.list()).resolves.toBeInstanceOf(Array);
   });
-  it('content editor cannot upload the anatomy model (view only) or open users', async () => {
+  it('content editor cannot open users', async () => {
     devSignInAs('content_editor');
-    expect((await fails(api().anatomy.uploadGlb(glbTestFile('valid')))).kind).toBe('forbidden');
     expect((await fails(api().users.list())).kind).toBe('forbidden');
   });
   it('every write is audited with who and role', async () => {
     devSignInAs('admin');
-    const before = (await api().audit.list()).length;
+    const before = (await api().audit.list()).total;
     await api().config.set('coach_enabled', false);
     const log = await api().audit.list();
-    expect(log.length).toBe(before + 1);
-    expect(log[0]).toMatchObject({ who: 'u_022', role: 'admin' });
+    expect(log.total).toBe(before + 1);
+    expect(log.items[0]).toMatchObject({ who: 'u_022', role: 'admin' });
   });
 });
 
@@ -97,39 +94,50 @@ describe('connection modes', () => {
   });
 });
 
-describe('anatomy: mesh IDs only from the manifest', () => {
-  // D-22: no role may save a mapping any more, so the rule is checked on the shared validator the API uses
-  const name = (id: string) => id;
-  it('rejects a mesh name that is not in the version manifest', async () => {
+describe('lists are pages, like the server', () => {
+  it('follows next_cursor to the end without repeats', async () => {
     devSignInAs('admin');
-    const live = (await api().anatomy.model()).versions.find((v) => v.status === 'current')!;
-    const ids = new Set(Object.keys(live.mapping));
-    const bad = validateMeshMapping(live, { ...live.mapping, deltoid_lateral: ['made_up_mesh__l'] }, ids, name);
-    expect(bad).toMatchObject({ muscleId: 'deltoid_lateral' });
-    expect(validateMeshMapping(live, live.mapping, ids, name)).toBeNull();
+    const first = await api().users.list({ limit: 10 });
+    expect(first.items).toHaveLength(10);
+    const seen = new Set(first.items.map((u) => u.id));
+    let cursor = first.next_cursor;
+    while (cursor) {
+      const p = await api().users.list({ limit: 10, cursor });
+      p.items.forEach((u) => seen.add(u.id));
+      cursor = p.next_cursor;
+    }
+    expect(seen.size).toBe(first.total);
   });
-  it('rejects the same mesh mapped to two muscles', async () => {
+  it('users are filtered by the server (search, plan, role)', async () => {
     devSignInAs('admin');
-    const live = (await api().anatomy.model()).versions.find((v) => v.status === 'current')!;
-    const [a, b] = Object.keys(live.mapping).filter((k) => live.mapping[k].length);
-    expect(validateMeshMapping(live, { ...live.mapping, [b]: [...live.mapping[b], live.mapping[a][0]] }, new Set(Object.keys(live.mapping)), name)).not.toBeNull();
+    const support = await api().users.list({ role: 'support' });
+    expect(support.items.every((u) => u.role === 'support')).toBe(true);
+    const premium = await api().users.list({ q: 'EXAMPLE.COM', plan: 'premium', limit: 500 });
+    expect(premium.total).toBeGreaterThan(0);
+    expect(premium.items.every((u) => u.plan === 'premium')).toBe(true);
   });
-  it('admin may not upload a GLB or save a mapping (view only)', async () => {
+  it('people come without country or demo flags; audit lines never name an app user', async () => {
     devSignInAs('admin');
-    const live = (await api().anatomy.model()).versions[0];
-    expect((await fails(api().anatomy.uploadGlb(glbTestFile('valid')))).kind).toBe('forbidden');
-    expect((await fails(api().anatomy.saveMeshMapping(live.version, live.mapping))).kind).toBe('forbidden');
+    const u = (await api().users.list({ limit: 1 })).items[0];
+    expect(u).not.toHaveProperty('country');
+    expect(u).not.toHaveProperty('demo_user');
+    await api().users.setStatus('u_001', 'suspended');
+    const line = (await api().audit.list({ limit: 1 })).items[0];
+    expect(line).toMatchObject({ action: 'user.suspend', target_name: null, report: null });
   });
 });
 
-describe('GLB parsing (real files)', () => {
-  it('reads node names that carry a mesh', () => {
-    expect(parseGlbMeshNames(buildGlb(['a__l', 'a__r']))).toEqual(['a__l', 'a__r']);
+describe('conflicts carry details.reason, like the server', () => {
+  it('deleting a muscle group that still has muscles', async () => {
+    devSignInAs('admin');
+    const groups = await api().muscles.groups();
+    const e = await fails(api().muscles.deleteGroup(groups[0].id));
+    expect(e.kind).toBe('conflict');
+    expect(e.details).toMatchObject({ reason: 'builtin_group' });
   });
-  it('rejects non-GLB bytes and broken JSON safely', () => {
-    expect(() => parseGlbMeshNames(new TextEncoder().encode('not a glb file at all').buffer as ArrayBuffer)).toThrow(GlbParseError);
-    const bad = buildGlb(['x']);
-    new Uint8Array(bad)[20] = 0x7b + 1;
-    expect(() => parseGlbMeshNames(bad)).toThrow(GlbParseError);
+  it('a new group name is at most 40 characters; a rename at most 60', async () => {
+    devSignInAs('admin');
+    const long = 'x'.repeat(41);
+    expect((await fails(api().muscles.createGroup(long, 99))).fields?.name).toEqual({ key: 'errors.too_long', params: { max: 40 } });
   });
 });

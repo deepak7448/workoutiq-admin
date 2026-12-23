@@ -16,6 +16,7 @@ import { SelectField } from '@/shared/ui/Field';
 import { SearchField } from '@/shared/ui/SearchField';
 import { EmptyState, LoadState } from '@/shared/ui/States';
 import { NoCreateNote, useCan } from '@/features/auth/components/Can';
+import { meshesOf } from '@/shared/anatomy/body';
 import { groupMuscles } from '../lib/group';
 import { GroupDialog } from './GroupDialog';
 import { GroupsCard } from './GroupsCard';
@@ -108,7 +109,7 @@ function MuscleTable({ data, created }: { data: Data; created: MuscleGroup | nul
                             ? <AppLink className="lnk" href={`/exercises?muscle=${encodeURIComponent(m.id)}`} aria-label={tn('muscles.exercises_link', s.exercises, { name: m.display_name })}>{s.exercises}</AppLink>
                             : 0}
                         </td>
-                        <td className="mono cap">{s?.meshes.join(', ')}</td>
+                        <td className="mono cap">{meshesOf(m.id).join(', ')}</td>
                       </tr>
                     );
                   })}

@@ -74,7 +74,11 @@
     "preview_engine_body": "The 3D preview couldn't start on this computer. Reload the page. You can still edit from the list.",
     "invalid_choice": "That isn't one of the allowed values.",
     "not_found": "This item doesn't exist. It may have been deleted.",
-    "back_to_list": "Back to the list"
+    "back_to_list": "Back to the list",
+    "never": "Never",
+    "system": "System",
+    "no_person": "System or a closed account",
+    "unnamed_staff": "Staff member (no name set)"
   },
   "discard": {
     "title": "Discard changes?",
@@ -164,7 +168,7 @@
     "recent_changes_empty": "No changes yet.",
     "audit_line": "{name} ({role}) {action} {target}",
     "audit_when": "{date}, {time}",
-    "audit_target_report": "{type} report from {name}",
+    "audit_target_report": "{type} report",
     "audit_target_version": "3D model v{version}",
     "audit_actions": {
       "user.suspend": "suspended",
@@ -201,11 +205,20 @@
       "muscle_group.edit": "renamed group",
       "muscle_group.delete": "deleted group",
       "program.unpublish": "moved to draft",
-      "program.delete": "deleted"
+      "program.delete": "deleted",
+      "user.view": "viewed",
+      "report.note": "added a note to",
+      "staff.create": "added staff account",
+      "password.change": "changed the password of",
+      "password.reset": "reset the password of",
+      "email.change": "changed the email of",
+      "account.delete": "closed",
+      "account.purge": "erased the data of"
     },
     "loading": "Loading the dashboard",
     "error_offline": "You're offline. The dashboard needs a connection. Connect, then click Retry.",
-    "error_server": "The dashboard couldn't load. Something went wrong on our side. Click Retry."
+    "error_server": "The dashboard couldn't load. Something went wrong on our side. Click Retry.",
+    "audit_target_user": "an app user"
   },
   "users": {
     "title": "Users",
@@ -285,7 +298,7 @@
     "new_title": "New exercise",
     "edit_title": "Edit {name}",
     "draft_note": "New exercises start as drafts. Users don't see a draft until you publish it.",
-    "draft_required_note": "Fields marked * are needed to publish. {name} and {category} are needed even to save a draft.",
+    "draft_required_note": "Fields marked * are needed to publish. {name}, {category}, {difficulty} and {type} are needed even to save a draft.",
     "fields": {
       "name": "Name",
       "slug": "Slug",
@@ -519,7 +532,7 @@
     "placeholder_tag": "Fitted shapes",
     "placeholder_note": "The muscle shapes come from BodyParts3D, fitted onto our body. Four (lats and three belly muscles) are our own.",
     "credit": "Muscle shapes: BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. Changed by workoutIQ: fitted to our 3D body and simplified. 3D body: Blender Studio Human Base Meshes (CC0).",
-    "view_only_note": "The 3D body is view only. It ships with the apps, so it can't be uploaded or changed here.",
+    "view_only_note": "The 3D body is view only. It ships with the apps, so it can't be uploaded or changed here. The mesh names come from its manifest.",
     "upload": "Upload GLB",
     "upload_title": "Upload a 3D model",
     "upload_choose": "Choose file",
@@ -716,8 +729,8 @@
     "empty_title": "No exercises match these filters.",
     "empty_action": "Clear filters",
     "upload_scenarios_note": "Use test file returns the result picked in the sidebar.",
-    "demo_note": "Demo build: files aren't stored or shown. A chosen file's type and size are checked in this browser, and its pixel size or length when the browser can read it. Use test file returns the result picked in Review tools.",
     "ready_not_shown_demo": "Files aren't shown in the demo build.",
+    "ready_no_preview": "The file is saved. Previews aren't available here yet.",
     "versions_title": "Versions",
     "versions_none": "No files uploaded yet.",
     "version_line": "v{version}: {name}, {size}",
@@ -726,7 +739,13 @@
     "version_earlier": "Earlier",
     "not_found": "This exercise doesn't exist, so it has no media. It may have been deleted.",
     "back_to_list": "Back to Exercise media",
-    "upload_cancelled": "Upload cancelled. Nothing was added."
+    "upload_cancelled": "Upload cancelled. Nothing was added.",
+    "error_image_type_short": "This image type isn't supported. Use a JPG, PNG or WebP, then upload it again.",
+    "error_video_type_short": "This video type isn't supported. Use an MP4 or WebM, then upload it again.",
+    "error_image_too_big_short": "This image is too big. Make it smaller, then upload it again.",
+    "error_video_too_big_short": "This video is too big. Make it smaller, then upload it again.",
+    "error_image_too_small_short": "This image is too small. Use a larger one, then upload it again.",
+    "error_video_too_long_short": "This video is too long. Trim it, then upload it again."
   },
   "programs": {
     "title": "Workout plans",
@@ -846,7 +865,6 @@
     "new_title": "New food",
     "fields": {
       "display_name": "Name",
-      "hindi_name": "Hindi name",
       "category": "Category",
       "state": "State",
       "state_helper": "For example: raw, boiled, cooked.",
@@ -977,7 +995,8 @@
     "save_error_offline": "You're offline. Nothing was changed. Connect, then click {action} again.",
     "save_error_server": "Couldn't save. Something went wrong on our side. Nothing was changed. Click {action} again.",
     "not_found": "This report isn't in the list any more.",
-    "back_to_list": "Back to User reports"
+    "back_to_list": "Back to User reports",
+    "reporter_unknown": "Closed account"
   },
   "subscriptions": {
     "title": "Subscriptions",
@@ -986,7 +1005,7 @@
     "col_price": "Price",
     "price_monthly": "₹{amount} a month",
     "price_yearly": "₹{amount} a year",
-    "price_note": "Example prices. Real prices are set in Google Play and the App Store.",
+    "price_note": "Prices are set in Google Play and the App Store, so they aren't shown here. These are the store product ids.",
     "unlocks_title": "What Premium unlocks",
     "unlocks_coach": "AI coach",
     "unlocks_programs": "{n} Premium programs",
@@ -1005,13 +1024,20 @@
     "status_active": "Active",
     "status_cancelled": "Cancelled",
     "access_until": "Premium until {date}",
-    "mock_note": "Mock: purchases and refunds happen in Google Play and the App Store, not here. Nothing in this prototype charges or refunds anyone.",
     "refund_action_absent_note": "There is no refund button. Refunds go through the store that took the payment.",
     "empty_title": "No subscribers yet.",
     "empty_action": "View plans",
     "loading": "Loading subscriptions",
     "error_offline": "You're offline. Subscriptions need a connection. Connect, then click Retry.",
-    "error_server": "Subscriptions couldn't load. Something went wrong on our side. Click Retry."
+    "error_server": "Subscriptions couldn't load. Something went wrong on our side. Click Retry.",
+    "col_product": "Product",
+    "product_id_not_set": "Not set",
+    "sandbox_tag": "Store test purchase",
+    "status_in_grace": "Grace period",
+    "status_on_hold": "On hold",
+    "status_expired": "Expired",
+    "status_refunded": "Refunded",
+    "status_revoked": "Revoked"
   },
   "config": {
     "title": "App config",
@@ -1186,7 +1212,11 @@
     "grievance_cant_clear": "Once set, the contact can be changed but not removed.",
     "save_grievance": "Save privacy contact",
     "confirm_grievance_body": "The app's privacy screen will show this contact. This change is written to the audit log.",
-    "save_error_invalid": "The server refused this change. Nothing was changed. Reload the page, then try again."
+    "save_error_invalid": "The server refused this change. Nothing was changed. Reload the page, then try again.",
+    "grievance_not_set_short": "Not set",
+    "grievance_name_chars": "Use a plain name on one line, with no links, angle brackets or hidden characters.",
+    "grievance_email_invalid": "Enter an email like name@example.com.",
+    "grievance_version_format": "Use up to 20 letters, digits, dots, hyphens or underscores, like v1.2."
   },
   "errors": {
     "field_required": "Enter a value.",
@@ -1199,7 +1229,16 @@
     "video_too_long": "This video is too long. The limit is {max_seconds} seconds. Trim it, then upload it again.",
     "duplicate_meshes": "This model uses some mesh names more than once. Rename them in the file, then upload it again.",
     "mesh_not_in_manifest": "{mesh} isn't in this model version. Choose a mesh from the list.",
-    "mesh_already_used": "{mesh} is already mapped to another muscle. Choose another mesh."
+    "mesh_already_used": "{mesh} is already mapped to another muscle. Choose another mesh.",
+    "rate_limited": "Too many tries. Wait a minute, then try again.",
+    "session_idle": "You were signed out after {minutes} minutes without activity. Sign in again.",
+    "session_expired": "You were signed out because staff sign-ins last {hours} hours. Sign in again.",
+    "file_unreadable": "This file couldn't be read. Check it opens on your computer, then upload it again.",
+    "file_has_hidden_content": "This file has hidden content, so it was refused. Export it again from the original, then upload it again.",
+    "upload_failed": "The upload didn't finish. Nothing was changed. Click Upload again.",
+    "upload_forbidden": "Storage refused the file. Nothing was changed. Click Upload again.",
+    "upload_not_found": "This upload has expired. Nothing was changed. Click Upload again.",
+    "video_uploads_off": "Video uploads are off on this server for now. Upload a picture instead, or ask the server's admin to turn videos on."
   },
   "conflict": {
     "featured": "It's featured. Remove it from Featured content first.",
@@ -1309,9 +1348,6 @@
     "menu_close": "Close menu",
     "demo_tag": "Demo",
     "demo_note": "Demo build. Records are sample data kept in this browser. Nothing is sent anywhere.",
-    "review_tools_open": "Open review tools",
-    "review_tools_close": "Close review tools",
-    "review_reset_note": "Changes you make here are saved in this browser only. Reset data puts the sample data back.",
     "brand_name": "workoutIQ",
     "brand_suffix": "Admin"
   },
@@ -1320,7 +1356,10 @@
     "prev": "Previous page",
     "next": "Next page",
     "range": "{start}–{end} of {total}",
-    "page_of": "Page {page} of {pages}"
+    "page_of": "Page {page} of {pages}",
+    "load_more": "Load more",
+    "loading_more": "Loading more",
+    "loaded": "{n} of {total} loaded"
   },
   "placeholder": {
     "body": "This screen is planned. Its features are built in the next phase of the admin."

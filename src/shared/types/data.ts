@@ -44,7 +44,8 @@ export interface Muscle {
   group: Id;
   location: string;
   primary_function: string;
-  secondary_function: string;
+  /** null when saved empty (or never set). */
+  secondary_function: string | null;
   related: Id[];
   layer: MuscleLayer;
   views: BodyView[];
@@ -71,7 +72,6 @@ export interface Program {
   schedule: ScheduleDay[];
   routines: Routine[];
 }
-export interface ProgramsFile { version: string; programs: Program[]; [k: string]: unknown }
 
 export interface WorkoutCategory { id: Id; name: string; description: string; level: string; days_per_week: number; equipment_note: string }
 
@@ -80,7 +80,6 @@ export type DietTag = 'veg' | 'vegan' | 'egg' | 'non_veg';
 export interface Food {
   id: Id;
   display_name: string;
-  hindi_name: string;
   diet_tags: DietTag[];
   category: string;
   state: string;
@@ -91,11 +90,12 @@ export interface Food {
   note?: string | null;
   flag?: string | null;
 }
-export interface FoodsFile { foods: Food[]; [k: string]: unknown }
 
-export interface PlanPrice { id: Id; label: string; amount_inr: number; period: 'month' | 'year'; example: boolean }
-export interface SubscriptionPlan { id: Id; name: string; price?: null; prices?: PlanPrice[]; price_note?: string }
-export interface SubscriptionFile { plans: SubscriptionPlan[]; [k: string]: unknown }
+/** A plan in subscription.json (the phone's copy: names and example prices). */
+/** A store product of a plan (API.md §15): the stores own the prices, so the server sends none. */
+export interface StoreProduct { key: string; period: 'month' | 'year'; play_product_id: string | null; app_store_product_id: string | null }
+/** The server's paid plan (API.md §20 SubscriptionPlan). */
+export interface SubscriptionPlan { id: 'premium'; products: StoreProduct[] }
 
 // ---- anatomy manifest --------------------------------------------------------------------------------------
 export type Side = 'left' | 'right';
@@ -140,7 +140,7 @@ export interface AnatomyManifestFile {
   [k: string]: unknown;
 }
 
-// ---- admin sample data (admin_demo.json) -----------------------------------------------------------------------
+// ---- admin records ---------------------------------------------------------------------------------------------
 export type StaffRole = 'admin' | 'content_editor' | 'support';
 export type UserRole = 'user' | StaffRole;
 export type Plan = 'free' | 'premium';
@@ -153,11 +153,10 @@ export interface AdminUser {
   plan: Plan;
   status: UserStatus;
   joined: string;
-  last_active: string;
+  /** null for someone never active. */
+  last_active: string | null;
   workouts_logged: number;
-  country: string;
   role: UserRole;
-  demo_user?: boolean;
 }
 
 export type ReportType = 'content_error' | 'bug' | 'coach_answer';
@@ -167,54 +166,38 @@ export interface Report {
   type: ReportType;
   status: ReportStatus;
   created: string;
-  reporter_id: Id;
-  target: { type: string; id: Id; [k: string]: unknown };
+  /** null once the reporter closed the account. */
+  reporter_id: Id | null;
+  /** null for a bug; `{type: 'coach_message', id}` for a coach answer. */
+  target: { type: string; id: Id } | null;
   description: string;
   note: string | null;
   assigned_to: Id | null;
-  platform?: string;
-  app_version?: string;
+  platform?: string | null;
+  app_version?: string | null;
 }
 
+export type StoreStatus = 'active' | 'in_grace' | 'on_hold' | 'cancelled' | 'expired' | 'refunded' | 'revoked';
+/** A store subscription as the server reports it (no prices: the stores own them). sandbox = a store test purchase. */
 export interface Subscriber {
   user_id: Id;
-  price_id: 'monthly' | 'yearly';
-  amount_inr: number;
-  example_price: boolean;
+  display_name: string;
   store: 'google_play' | 'app_store';
-  started_on: string;
-  status: 'active' | 'cancelled';
+  product_key: string;
+  status: StoreStatus;
+  sandbox: boolean;
+  started_at: string;
   renews_on: string | null;
   access_until: string | null;
 }
 
 export interface AuditTarget { type: string; id: Id; version?: number; name?: string }
-export interface AuditEntry { id: Id; who: Id; role: StaffRole; action: string; target: AuditTarget; when: string }
+/** who is null for system actions and app users. */
+export interface AuditEntry { id: Id; who: Id | null; role: StaffRole; action: string; target: AuditTarget; when: string }
 
 export type FeaturedSlotId = 'home_program' | 'explore_exercise' | 'nutrition_food';
 export interface FeaturedItem { id: Id; slot: FeaturedSlotId; item_id: Id; start: string; end: string }
 
-export interface AppConfig {
-  coach_enabled: boolean;
-  form_check_enabled: boolean;
-  maintenance_message: string;
-  maintenance_message_max_chars: number;
-  maintenance_message_forbidden_pattern: string;
-  min_app_version: string;
-  min_app_version_pattern: string;
-  client_names: ClientNames;
-  client_name_max_chars: number;
-  client_name_pattern: string;
-  limits: Limits;
-  image_sizes: ImageSizes;
-  plans: Plans;
-  uploads: Uploads;
-  coach: CoachLimits;
-  sandbox_purchase_accounts: string[];
-  sandbox_purchase_accounts_max: number;
-  limits_ranges: LimitRanges;
-  note?: string;
-}
 
 /** What the "New sign-in" email calls each client. */
 export interface ClientNames { mobile: string; admin: string }
@@ -237,6 +220,13 @@ export type Uploads = {
 /** What the AI coach may cost (DECISIONS D-2). Days and months are UTC; prices are rupees per million tokens.
     fixed_replies_per_day: safety replies stored per person per day (above it they still show, unsaved). */
 export type CoachLimits = { daily_messages: number; fixed_replies_per_day: number; max_output_tokens: number; monthly_budget_inr: number; price_per_mtok_in_inr: number; price_per_mtok_out_inr: number };
+/** How long the server keeps each kind of data (DPDP; API.md §20, D-9). */
+export type Retention = {
+  audit_log_months: number; store_events_months: number; export_file_hours: number; export_row_days: number;
+  staging_upload_hours: number; refresh_token_days: number; email_code_days: number;
+};
+/** The privacy (grievance) officer the apps show (DPDP; API.md §20, D-11). Can't be cleared once set. */
+export interface GrievanceContact { officer_name: string; email: string; privacy_notice_version: string; breach_contact_email: string }
 /** The allowed range of every number setting, by group (API.md §20 AdminConfig.limits_ranges). */
 export interface LimitRanges {
   workout: Record<keyof WorkoutLimits, Range>;
@@ -245,11 +235,11 @@ export interface LimitRanges {
   plans: { free_routines: Range };
   uploads: Record<keyof Uploads, Range>;
   coach: Record<keyof CoachLimits, Range>;
+  retention: Record<keyof Retention, Range>;
 }
 
 export interface UploadLimit { types: string[]; extensions: string[]; max_mb: number; min_px?: number; max_seconds?: number }
-/** glb is gone from the data since D-22 (the 3D body ships with the apps); the unreachable GLB upload code checks for it. */
-export interface UploadLimits { image: UploadLimit; video: UploadLimit; glb?: UploadLimit; [k: string]: unknown }
+export interface UploadLimits { image: UploadLimit; video: UploadLimit }
 
 export type Area =
   | 'dashboard' | 'users' | 'exercises' | 'muscles' | 'mapping' | 'anatomy' | 'media'
@@ -260,26 +250,3 @@ export type Action = 'view' | 'create' | 'edit' | 'delete' | 'publish';
 export type RoleMatrix = Record<StaffRole, Record<Area, Action[]>>;
 
 export interface SeriesPoint { date: string; value: number }
-export interface AdminDemoFile {
-  as_of: string;
-  users: AdminUser[];
-  admin_staff: { accounts: { user_id: Id; role: StaffRole }[]; [k: string]: unknown };
-  roles: { actions: Action[]; areas: { id: Area; applicable_actions: Action[] }[]; matrix: RoleMatrix; [k: string]: unknown };
-  analytics: {
-    as_of: string;
-    week: { start: string; end: string };
-    kpis: { id: string; value: number }[];
-    series: { id: 'daily_active_users' | 'workouts_per_day'; points: SeriesPoint[] }[];
-    [k: string]: unknown;
-  };
-  reports: { items: Report[]; [k: string]: unknown };
-  subscribers: { rows: Subscriber[]; [k: string]: unknown };
-  audit_log: { entries: AuditEntry[]; [k: string]: unknown };
-  featured: { slots: { id: FeaturedSlotId; source: 'programs' | 'exercises' | 'foods' }[]; items: FeaturedItem[]; [k: string]: unknown };
-  app_config: AppConfig;
-  upload_limits: UploadLimits;
-  [k: string]: unknown;
-}
-
-export interface SimulationMode { id: ConnectionMode; label: string; delay_ms: number; result: 'success' | 'offline' | 'server'; help: string }
-export type ConnectionMode = 'normal' | 'slow' | 'offline' | 'server_error';

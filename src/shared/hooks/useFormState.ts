@@ -3,6 +3,7 @@
    errors shown inline. When the loaded record changes (a re-read after a save) and the form is clean, the form takes
    the new values; a dirty form keeps the user's edits. Editing a field clears that field's error. */
 import { useCallback, useMemo, useState } from 'react';
+import { isUnder } from '@/shared/lib/fieldPaths';
 
 interface Snap<T> { key: string; data: T; orig: string }
 
@@ -17,7 +18,7 @@ export function useFormState<T extends object>(source: T, sourceKey: string) {
     setSt((s) => ({ ...s, data: { ...s.data, [k]: v } }));
     setErrors((e) => {
       const name = String(k);
-      const hit = Object.keys(e).filter((p) => p === name || p.startsWith(`${name}.`));
+      const hit = Object.keys(e).filter((p) => isUnder(p, name));
       if (!hit.length) return e;
       const next = { ...e };
       for (const p of hit) delete next[p];

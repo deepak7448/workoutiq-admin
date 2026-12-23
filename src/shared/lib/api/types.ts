@@ -1,21 +1,19 @@
-/* THE admin API contract. Screens depend on this interface only (via useApi()), never on the mock.
-   Today it is implemented by the in-browser demo store (./mock); later an HTTP client for the FastAPI admin
-   endpoints implements the same interface (see FEATURES.md "Replacing the mock"). Rules for both:
+/* THE admin API contract. Screens depend on this interface only (via getApi()), implemented by the FastAPI client
+   (./http, API.md §19). Rules:
    - every call is async and may reject with ApiError (./errors): offline / server / forbidden / not_found /
      conflict / validation / unauthenticated / cancelled;
    - every mutation is authorised server-side against roles.matrix (the UI hiding a button is not security);
    - results are plain JSON copies; mutating them changes nothing;
    - messages are copy keys (Msg), never display strings. */
 import type { FieldErrors, ExerciseInput, FoodInput, MappingInput, MuscleInput, ProgramInput, ExerciseUsage, FileFacts } from '@/shared/lib/domain/content';
-import type { ManifestCheck, VersionDiff } from '@/shared/lib/domain/anatomy';
 import type {
   AdminExercise, AdminProgram, AdminUser, AuditEntry, Equipment, ExerciseMedia, FeaturedItem, Food, MediaKind,
-  ModelState, ModelVersion, Muscle, MuscleGroup, Report, Session, Subscriber,
+  Muscle, MuscleGroup, Report, Session, Subscriber,
 } from '@/shared/types/admin';
 import type {
-  ClientNames, CoachLimits, FeaturedSlotId, Id, ImageSizes, LimitRanges, Limits, ManifestStructure, Plans, Uploads, ReportStatus, SeriesPoint, SubscriptionPlan, UploadLimits, UserStatus, WorkoutCategory,
+  ClientNames, CoachLimits, FeaturedSlotId, GrievanceContact, Id, ImageSizes, LimitRanges, Limits, Plan, Plans, Retention, Uploads,
+  ReportStatus, SeriesPoint, SubscriptionPlan, UploadLimits, UserRole, UserStatus, WorkoutCategory,
 } from '@/shared/types/data';
-import type { Msg } from './errors';
 
 export type { FieldErrors };
 
@@ -33,6 +31,9 @@ export interface ConfigValues {
   coach: CoachLimits;
   /** User ids (lowercase with hyphens) whose store test purchases give Premium on the live server. */
   sandbox_purchase_accounts: string[];
+  retention: Retention;
+  /** null until set; can't be cleared once set. */
+  grievance_contact: GrievanceContact | null;
 }
 /** GET /v1/admin/config and the PATCH answer (API.md §20): the values in force and the rules the form checks. */
 export interface AdminConfig {
@@ -47,6 +48,10 @@ export interface AdminConfig {
 }
 
 export interface RequestOptions { signal?: AbortSignal }
+/** One page of a list (API.md §19): follow next_cursor for more; total counts every matching row. */
+export interface Page<T> { items: T[]; next_cursor: string | null; total: number }
+export interface PageOptions extends RequestOptions { cursor?: string | null; limit?: number }
+export interface UserFilters { q?: string; plan?: Plan | ''; status?: UserStatus | ''; role?: UserRole | '' }
 export interface UploadOptions extends RequestOptions {
   onProgress?: (pct: number) => void;
   /** The transfer passed the slow threshold (show "Still working"). */
@@ -55,25 +60,26 @@ export interface UploadOptions extends RequestOptions {
   onChecking?: () => void;
 }
 
-/** A file to upload. `file` is the real File when the user picked one; `facts` are its name/type/size (and pixel
-    size or length when known). `meshNames` is only set for the dev toolbar's simulated test files. */
-export interface UploadInput { file?: File | Blob; facts: FileFacts; meshNames?: string[]; simulated?: boolean }
+/** A file to upload: the picked file and its name/type/size (and pixel size or length when known). */
+export interface UploadInput { file: File | Blob; facts: FileFacts }
 
 // ---- read models ------------------------------------------------------------------------------------------------
 export interface Kpi { id: 'users' | 'active_this_week' | 'premium' | 'workouts_this_week'; value: number; week: boolean }
 export interface DashboardData {
-  sample: true;
+  /** true when the numbers are sample data (the page then says so); the server sends false. */
+  sample: boolean;
   kpis: Kpi[];
   week: { start: string; end: string };
   series: { id: 'daily_active_users' | 'workouts_per_day'; points: SeriesPoint[] }[];
   recent: AuditRow[];
 }
-/** An audit entry with the display names the server knows (raw ids stay; the UI formats the line). `target_name` is
-    null for targets the UI labels itself (config settings, the 3D body model). Reports carry their type + reporter. */
+/** An audit entry with the display names the server knows (raw ids stay; the UI formats the line). Audit rows never
+    name an app user: `target_name` is null for users, reports and config settings; `who_name` is null for system
+    actions and staff who set no name. Reports carry their type only. */
 export interface AuditRow extends AuditEntry {
-  who_name: string;
+  who_name: string | null;
   target_name: string | null;
-  report?: { type: Report['type']; reporter_name: string };
+  report?: { type: Report['type'] } | null;
 }
 export type AdminMuscleGroup = MuscleGroup & { custom: boolean };
 
@@ -86,46 +92,32 @@ export interface Lookups {
   dietTags: Food['diet_tags'];
   featuredSlots: { id: FeaturedSlotId; source: 'programs' | 'exercises' | 'foods' }[];
   uploadLimits: UploadLimits;
-  /** Staff display names for audit lines and report assignees. */
-  people: Record<Id, { name: string; role: AdminUser['role'] }>;
+  /** Staff display names for audit lines and report assignees (null: set no name; never shown as an email). */
+  people: Record<Id, { name: string | null; role: AdminUser['role'] }>;
   today: string;
 }
 export interface MediaRow { exercise_id: Id; name: string; exercise_status: AdminExercise['status']; media: ExerciseMedia }
-export interface ManifestView {
-  version: number;
-  status: ModelVersion['status'];
-  /** Rows generated from the file's objects (structure info from the canonical manifest when known). */
-  rows: { mesh_name: string; structure_id: Id | null; side: ManifestStructure['side'] | null; mapped_to: Id | null; layer?: ManifestStructure['layer'] | null }[];
-}
-export interface GlbUploadResult {
-  ok: boolean;
-  file: FileFacts;
-  liveVersion: number;
-  /** Set when a draft was created. */
-  version?: number;
-  checks: { type: CheckState; size: CheckState; unique: CheckState; compare: CheckState };
-  wrongType?: boolean;
-  tooBig?: boolean;
-  duplicates?: string[];
-  manifest?: ManifestCheck;
-  diff?: VersionDiff;
-  message?: Msg;
-}
-/** A user report with the names the server knows. `about` is the reported item (null for bugs and coach answers, whose
-    sample records have no target). */
+/** A user report with the names the server knows. `about` is the reported item (null for bugs and coach answers).
+    `reporter_name` is null once the reporter closed the account. */
 export interface ReportView extends Report {
   about: { type: string; id: Id; name: string } | null;
-  reporter_name: string;
+  reporter_name: string | null;
   assignee_name: string | null;
 }
-export type CheckState = 'ok' | 'bad' | 'na' | 'info';
-export interface MuscleSummary { exercises: number; meshes: string[] }
-export interface SubscriptionsData { sample: true; plans: SubscriptionPlan[]; premiumPrograms: { id: Id; name: string }[]; subscribers: (Subscriber & { display_name: string })[] }
+/** How many exercises map a muscle. Its mesh names come from the bundled 3D body (shared/anatomy/body.ts, D-22). */
+export interface MuscleSummary { exercises: number }
+export interface SubscriptionsData {
+  sample: boolean;
+  plans: SubscriptionPlan[];
+  premiumPrograms: { id: Id; name: string }[];
+  /** Newest first; page with subscriptions.get({ cursor }). */
+  subscribers: Page<Subscriber>;
+}
 
 // ---- the API -------------------------------------------------------------------------------------------------------
 export interface AdminApi {
   auth: {
-    /** Demo: a staff email + the demo password (prototype mock). Rejects validation (wrong / not staff / suspended). */
+    /** A staff email + password, through NextAuth. Rejects validation (wrong / not staff / suspended). */
     signIn(email: string, password: string, o?: RequestOptions): Promise<Session>;
     signOut(): Promise<void>;
     /** Re-checks the stored session with the server (GET /auth/me): the account, its status and its role. Rejects
@@ -138,9 +130,9 @@ export interface AdminApi {
   };
   lookups(o?: RequestOptions): Promise<Lookups>;
   dashboard: { get(o?: RequestOptions): Promise<DashboardData> };
-  audit: { list(o?: RequestOptions): Promise<AuditRow[]> };
+  audit: { list(o?: PageOptions): Promise<Page<AuditRow>> };
   users: {
-    list(o?: RequestOptions): Promise<AdminUser[]>;
+    list(o?: PageOptions & UserFilters): Promise<Page<AdminUser>>;
     get(id: Id, o?: RequestOptions): Promise<AdminUser>;
     /** Suspend / restore. Not your own account. */
     setStatus(id: Id, status: UserStatus, o?: RequestOptions): Promise<AdminUser>;
@@ -150,15 +142,16 @@ export interface AdminApi {
   exercises: {
     list(o?: RequestOptions): Promise<AdminExercise[]>;
     get(id: Id, o?: RequestOptions): Promise<AdminExercise>;
-    usage(id: Id, o?: RequestOptions): Promise<ExerciseUsage & { featured: FeaturedItem | null }>;
-    /** New exercises start as drafts (name + category needed). */
+    usage(id: Id, o?: RequestOptions): Promise<ExerciseUsage>;
+    /** New exercises start as drafts (name, category, difficulty and type needed). */
     create(input: ExerciseInput, o?: RequestOptions): Promise<AdminExercise>;
     update(id: Id, input: ExerciseInput, o?: RequestOptions): Promise<AdminExercise>;
     /** Full validation + at least one primary muscle. */
     publish(id: Id, o?: RequestOptions): Promise<AdminExercise>;
     /** Blocked while a published program uses it or a live/scheduled featured slot points at it. */
     unpublish(id: Id, o?: RequestOptions): Promise<AdminExercise>;
-    /** Blocked while any program, custom routine or live/scheduled featured slot uses it. */
+    /** Blocked while any program, custom routine or live/scheduled featured slot uses it; else archived (its name and
+        slug are never given out again). */
     delete(id: Id, o?: RequestOptions): Promise<void>;
   };
   muscles: {
@@ -173,7 +166,7 @@ export interface AdminApi {
     /** Custom groups only, and only while no muscle is in them. Muscles themselves are never deleted: their ids are
         the shared contract with the 3D mesh names and the app. */
     deleteGroup(id: Id, o?: RequestOptions): Promise<void>;
-    /** Per muscle: how many exercises map it, and its mesh names in the live male model (read only here). */
+    /** Per muscle: how many exercises map it. */
     summary(o?: RequestOptions): Promise<Record<Id, MuscleSummary>>;
   };
   mapping: {
@@ -182,25 +175,11 @@ export interface AdminApi {
     /** The exercises that map a muscle (either role), for Exercises ?muscle=. not_found for an unknown muscle. */
     exercisesFor(muscleId: Id, o?: RequestOptions): Promise<{ muscle: { id: Id; display_name: string }; exercise_ids: Id[] }>;
   };
-  anatomy: {
-    model(o?: RequestOptions): Promise<ModelState>;
-    manifest(version: number, o?: RequestOptions): Promise<ManifestView>;
-    diff(version: number, mapping?: Record<Id, string[]>, o?: RequestOptions): Promise<VersionDiff>;
-    /** Type + size first; then transfer (progress); then the file's own manifest: duplicates block, otherwise a draft. */
-    uploadGlb(input: UploadInput, o?: UploadOptions): Promise<GlbUploadResult>;
-    /** Every name must come from that version's manifest and be used once. Draft, or live while no draft exists. */
-    saveMeshMapping(version: number, mapping: Record<Id, string[]>, o?: RequestOptions): Promise<ModelVersion>;
-    /** Accept a lost mesh for a muscle in a draft ("No mesh in this model" / "Publish without {mesh}"). */
-    acceptLoss(version: number, muscleId: Id, o?: RequestOptions): Promise<ModelVersion>;
-    /** Blocked while a muscle that loses a mesh has no decision. */
-    publish(version: number, o?: RequestOptions): Promise<ModelState>;
-    rollback(o?: RequestOptions): Promise<ModelState>;
-    deleteDraft(version: number, o?: RequestOptions): Promise<ModelState>;
-  };
   media: {
     list(o?: RequestOptions): Promise<MediaRow[]>;
     get(exerciseId: Id, o?: RequestOptions): Promise<MediaRow>;
-    /** Validation (type, size, pixels, length) before transfer; a failed check marks the slot failed. */
+    /** Validation (type, size, pixels, length) before transfer; the server checks again. An image is one request; a
+        video goes start -> PUT to storage -> complete -> poll (API.md §19). A refused file marks an empty slot failed. */
     upload(exerciseId: Id, kind: MediaKind, input: UploadInput, o?: UploadOptions): Promise<MediaRow>;
     /** The slot goes back to Media pending (earlier files stay in its history). */
     remove(exerciseId: Id, kind: MediaKind, o?: RequestOptions): Promise<MediaRow>;
@@ -214,7 +193,7 @@ export interface AdminApi {
     publish(id: Id, o?: RequestOptions): Promise<AdminProgram>;
     /** Published -> draft. Blocked while a live or scheduled featured slot points at it. */
     unpublish(id: Id, o?: RequestOptions): Promise<AdminProgram>;
-    /** Blocked while a live or scheduled featured slot points at it. */
+    /** Blocked while a live or scheduled featured slot points at it; else archived. */
     delete(id: Id, o?: RequestOptions): Promise<void>;
   };
   foods: {
@@ -222,7 +201,7 @@ export interface AdminApi {
     get(id: Id, o?: RequestOptions): Promise<Food>;
     create(input: FoodInput, o?: RequestOptions): Promise<Food>;
     update(id: Id, input: FoodInput, o?: RequestOptions): Promise<Food>;
-    /** Blocked while featured (live or scheduled). */
+    /** Blocked while featured (live or scheduled) or a logged serving uses a portion; else archived. */
     delete(id: Id, o?: RequestOptions): Promise<void>;
   };
   featured: {
@@ -235,13 +214,13 @@ export interface AdminApi {
     restore(item: FeaturedItem, o?: RequestOptions): Promise<FeaturedItem>;
   };
   reports: {
-    list(o?: RequestOptions): Promise<ReportView[]>;
+    list(o?: PageOptions & { status?: ReportStatus | '' }): Promise<Page<ReportView>>;
     get(id: Id, o?: RequestOptions): Promise<ReportView>;
     /** Resolving needs a note. Start review assigns it to you when unassigned. */
     setStatus(id: Id, status: ReportStatus, note: string, o?: RequestOptions): Promise<ReportView>;
     saveNote(id: Id, note: string, o?: RequestOptions): Promise<ReportView>;
   };
-  subscriptions: { get(o?: RequestOptions): Promise<SubscriptionsData> };
+  subscriptions: { get(o?: PageOptions): Promise<SubscriptionsData> };
   config: {
     get(o?: RequestOptions): Promise<AdminConfig>;
     /** One setting per call, with the key's whole value; each change is written to the audit log. */

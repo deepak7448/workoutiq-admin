@@ -3,13 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { t } from '@/shared/copy';
 import { ConfigScreen } from '@/features/config/components/ConfigScreen';
-import { setMode } from '@/shared/lib/api/connection';
-import { devSignInAs } from '@/shared/lib/api/mock/server';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { checkSetting, confirmCopy, durationText, fieldErrorTexts, textValues } from '@/features/config/lib/config';
 import { lowersWorkoutLimit, validateClientNames, validateMaintenance, validateNumberSetting } from '@/shared/lib/domain/config';
 import { getApi } from '@/shared/lib/api';
 import { MATRIX } from '@/shared/lib/rbac';
+import { devSignInAs } from './fake-api/server';
+import { setMode } from './fake-api/connection';
 import { db, expectToast, renderScreen, toasts } from './helpers/people';
 import { nav } from './helpers/next';
 
@@ -504,7 +504,7 @@ describe('app config: sign-in email names and limits', () => {
     renderScreen(<ConfigScreen />);
     await screen.findByText(t('config.plans_title'));
     await user.click(screen.getByRole('button', { name: t('config.save_plans') }));
-    const { peopleApi } = await import('@/shared/lib/api/mock/api-people');
+    const { peopleApi } = await import('./fake-api/api-people');
     const set = peopleApi.config.set;
     peopleApi.config.set = ((key: never, value: object, o?: never) => set(key, { ...value, limits_enabled: undefined } as never, o)) as never;
     try {
@@ -522,7 +522,7 @@ describe('app config: sign-in email names and limits', () => {
     const group = await screen.findByRole('group', { name: t('config.free_ranges_legend') });
     await user.click(screen.getByRole('button', { name: t('config.save_plans') }));
     // the stored value gains a range the demo server doesn't know, as if the form were out of date
-    const api = await import('@/shared/lib/api/mock/api-people');
+    const api = await import('./fake-api/api-people');
     const set = api.peopleApi.config.set;
     api.peopleApi.config.set = ((key: never, value: { free_progress_ranges: string[] }, o?: never) => set(key, { ...value, free_progress_ranges: [...value.free_progress_ranges, 'decade'] } as never, o)) as never;
     try {
@@ -588,12 +588,11 @@ describe('app config: sign-in email names and limits', () => {
     const { uploadLimits: lim } = await getApi().lookups();
     expect(lim.image).toMatchObject({ max_mb: stricter.image_max_mb, min_px: stricter.image_min_px });
     expect(lim.video).toMatchObject({ max_mb: stricter.video_max_mb, max_seconds: stricter.video_max_s });
-    expect(lim.glb).toBeUndefined(); // D-22: the server takes no 3D models
-    const tooBig = { facts: { name: 'cover.jpg', type: 'image/jpeg', size_mb: stricter.image_max_mb + 0.5, px: stricter.image_min_px } };
+    expect(Object.keys(lim)).toEqual(['image', 'video']); // D-22: the server takes no 3D models
+    const tooBig = { file: new Blob(), facts: { name: 'cover.jpg', type: 'image/jpeg', size_mb: stricter.image_max_mb + 0.5, px: stricter.image_min_px } };
     await expect(getApi().media.upload('flat_bench_press', 'image', tooBig)).rejects.toMatchObject({
       kind: 'validation', fields: { image: { key: 'media.error_image_too_big', params: { max_mb: stricter.image_max_mb } } },
     });
-    await expect(getApi().anatomy.uploadGlb({ facts: { name: 'male.glb', type: 'model/gltf-binary', size_mb: 1 } })).rejects.toMatchObject({ kind: 'forbidden' });
   });
   it('coach limits: help, notes and ranges described; out of range is refused with focus; a good value is saved and audited', async () => {
     const user = userEvent.setup();

@@ -1,0 +1,168 @@
+{
+  "admin": {
+    "dashboard": [
+      "view"
+    ],
+    "audit": [
+      "view"
+    ],
+    "users": [
+      "view",
+      "edit",
+      "delete"
+    ],
+    "exercises": [
+      "view",
+      "create",
+      "edit",
+      "delete",
+      "publish"
+    ],
+    "muscles": [
+      "view",
+      "create",
+      "edit",
+      "delete"
+    ],
+    "mapping": [
+      "view",
+      "edit"
+    ],
+    "anatomy": [
+      "view"
+    ],
+    "media": [
+      "view",
+      "create",
+      "delete"
+    ],
+    "programs": [
+      "view",
+      "create",
+      "edit",
+      "delete",
+      "publish"
+    ],
+    "nutrition": [
+      "view",
+      "create",
+      "edit",
+      "delete"
+    ],
+    "featured": [
+      "view",
+      "create",
+      "edit",
+      "delete"
+    ],
+    "reports": [
+      "view",
+      "edit"
+    ],
+    "subscriptions": [
+      "view"
+    ],
+    "config": [
+      "view",
+      "edit"
+    ]
+  },
+  "content_editor": {
+    "dashboard": [
+      "view"
+    ],
+    "audit": [],
+    "users": [],
+    "exercises": [
+      "view",
+      "create",
+      "edit",
+      "delete",
+      "publish"
+    ],
+    "muscles": [
+      "view",
+      "create",
+      "edit",
+      "delete"
+    ],
+    "mapping": [
+      "view",
+      "edit"
+    ],
+    "anatomy": [
+      "view"
+    ],
+    "media": [
+      "view",
+      "create",
+      "delete"
+    ],
+    "programs": [
+      "view",
+      "create",
+      "edit",
+      "delete",
+      "publish"
+    ],
+    "nutrition": [
+      "view",
+      "create",
+      "edit",
+      "delete"
+    ],
+    "featured": [
+      "view",
+      "create",
+      "edit",
+      "delete"
+    ],
+    "reports": [],
+    "subscriptions": [],
+    "config": []
+  },
+  "support": {
+    "dashboard": [
+      "view"
+    ],
+    "audit": [
+      "view"
+    ],
+    "users": [
+      "view",
+      "edit"
+    ],
+    "exercises": [
+      "view"
+    ],
+    "muscles": [
+      "view"
+    ],
+    "mapping": [
+      "view"
+    ],
+    "anatomy": [
+      "view"
+    ],
+    "media": [
+      "view"
+    ],
+    "programs": [
+      "view"
+    ],
+    "nutrition": [
+      "view"
+    ],
+    "featured": [
+      "view"
+    ],
+    "reports": [
+      "view",
+      "edit"
+    ],
+    "subscriptions": [
+      "view"
+    ],
+    "config": []
+  }
+}

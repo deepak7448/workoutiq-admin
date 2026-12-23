@@ -1,44 +1,17 @@
-/* Anatomy screens keep their choices in the URL (?v=2&muscle=trapezius), so a draft can be linked to
-   ("Review draft") and the three tabs share the version. URL params are untrusted: each one is checked and anything
-   unexpected falls back to the default (the live version, no muscle). */
-export type AnatomyTab = 'versions' | 'manifest' | 'mesh';
+/* The anatomy screens' URLs: the body (muscle -> meshes, with the 3D preview) and the manifest. ?muscle= selects a
+   row on the body screen; it is untrusted and checked against the muscle list by the screen. */
+export type AnatomyTab = 'body' | 'manifest';
 
-export const TAB_PATHS: Record<AnatomyTab, string> = {
-  versions: '/anatomy',
-  manifest: '/anatomy/manifest',
-  mesh: '/anatomy/mesh-mapping',
-};
-
-export interface AnatomyParams {
-  /** A picked version number; null = the live one. Unknown numbers are dropped later (against the model). */
-  version: number | null;
-  /** A muscle id to select on Mesh-ID mapping (checked against the muscle list by the screen). */
-  muscle: string | null;
-  /** Open the upload panel (the Manifest empty state's "Upload GLB"). */
-  upload: boolean;
-}
-
-interface ParamsLike { get(name: string): string | null }
+export const TAB_PATHS: Record<AnatomyTab, string> = { body: '/anatomy', manifest: '/anatomy/manifest' };
 
 const ID_RX = /^[a-z][a-z0-9_]{0,63}$/;
 
-export function parseAnatomyParams(sp: ParamsLike | null | undefined): AnatomyParams {
-  const v = sp?.get('v') ?? '';
-  const n = /^\d{1,4}$/.test(v) ? Number(v) : NaN;
+interface ParamsLike { get(name: string): string | null }
+
+/** A well-formed muscle id from ?muscle=, else null. */
+export function muscleParam(sp: ParamsLike | null | undefined): string | null {
   const mu = sp?.get('muscle') ?? '';
-  return {
-    version: Number.isInteger(n) && n > 0 ? n : null,
-    muscle: ID_RX.test(mu) ? mu : null,
-    upload: sp?.get('upload') === '1',
-  };
+  return ID_RX.test(mu) ? mu : null;
 }
 
-/** Same-origin admin path for a tab with the given choices (defaults are left out of the URL). */
-export function anatomyHref(tab: AnatomyTab, p: { version?: number | null; muscle?: string | null; upload?: boolean } = {}): string {
-  const q = new URLSearchParams();
-  if (tab !== 'versions' && p.version != null) q.set('v', String(p.version));
-  if (tab === 'mesh' && p.muscle) q.set('muscle', p.muscle);
-  if (tab === 'versions' && p.upload) q.set('upload', '1');
-  const s = q.toString();
-  return s ? `${TAB_PATHS[tab]}?${s}` : TAB_PATHS[tab];
-}
+export const bodyHref = (muscle?: string | null) => (muscle ? `${TAB_PATHS.body}?muscle=${encodeURIComponent(muscle)}` : TAB_PATHS.body);

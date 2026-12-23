@@ -6,16 +6,16 @@ import { MuscleEditor } from '@/features/muscles/components/MuscleEditor';
 import { MusclesScreen } from '@/features/muscles/components/MusclesScreen';
 import { groupMuscles } from '@/features/muscles/lib/group';
 import { t, tn } from '@/shared/copy';
-import { EXERCISE_MUSCLES } from '@/shared/data';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { Providers } from '@/shared/layout/Providers';
 import { getApi } from '@/shared/lib/api';
-import { setMode } from '@/shared/lib/api/connection';
-import { devSignInAs } from '@/shared/lib/api/mock/server';
 import type { StaffRole } from '@/shared/types/data';
+import { setMode } from './fake-api/connection';
+import { devSignInAs } from './fake-api/server';
+import { EXERCISE_MUSCLES, MUSCLES } from './fake-api/data';
 import { nav } from './helpers/next';
 
-const N = 49;
+const N = MUSCLES.length;
 const show = (path: string, ui: ReactNode, role: StaffRole = 'admin') => {
   devSignInAs(role);
   nav.path = path;
@@ -80,7 +80,7 @@ describe('muscle editor', () => {
     const user = userEvent.setup();
     show('/muscles/deltoid_lateral', <MuscleEditor id="deltoid_lateral" />);
     await loaded(t('muscles.edit_title', { name: 'Deltoid (lateral)' }));
-    expect(screen.getByRole('link', { name: t('muscles.fields.mesh_id_link') })).toHaveAttribute('href', '/anatomy/mesh-mapping?muscle=deltoid_lateral');
+    expect(screen.getByRole('link', { name: t('muscles.fields.mesh_id_link') })).toHaveAttribute('href', '/anatomy?muscle=deltoid_lateral');
     expect(within(main()).getByText('deltoid_lateral__l')).toBeInTheDocument();
     expect(within(main()).queryByRole('checkbox', { name: 'Deltoid (lateral)' })).toBeNull();
     await user.clear(screen.getByLabelText(/^Location/));

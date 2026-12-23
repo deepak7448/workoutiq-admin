@@ -19,7 +19,6 @@ import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { KeyValueTable } from '@/shared/ui/KeyValueTable';
 import { LoadState, NoteBox } from '@/shared/ui/States';
-import { SampleTag, Tag } from '@/shared/ui/Tag';
 import { useSession } from '@/features/auth/lib/session';
 import { CardTitle } from '@/shared/ui/Card';
 import { DeleteUserDialog } from './DeleteUserDialog';
@@ -50,9 +49,8 @@ function UserFacts({ u, me }: { u: AdminUser; me: Session }) {
         { id: 'status', label: t('users.col_status'), value: <UserStatusTag status={u.status} /> },
         { id: 'role', label: t('users.col_role'), value: roleLabel(u.role) },
         { id: 'joined', label: t('users.col_joined'), value: fmtDate(u.joined) },
-        { id: 'last_active', label: t('users.col_last_active'), value: fmtDate(u.last_active) },
+        { id: 'last_active', label: t('users.col_last_active'), value: u.last_active ? fmtDate(u.last_active) : t('common.never') },
         { id: 'workouts', label: t('users.col_workouts'), value: String(u.workouts_logged) },
-        { id: 'country', label: t('users.detail_country'), value: u.country },
       ]} />
       <div className="after-table"><NoteBox icon="lock">{t('users.detail_privacy_note')}</NoteBox></div>
       {note && (
@@ -94,7 +92,6 @@ export function UserDetailScreen({ id }: { id: string }) {
       <PageHeader
         title={u?.display_name ?? t('users.detail_title')}
         crumbs={crumbs}
-        tags={<>{u?.demo_user && <Tag>{t('users.demo_user_tag')}</Tag>}<SampleTag /></>}
         actions={actions}
       />
       <LoadState q={q} area="users" shape="cards" back="/users">{(user) => <UserFacts u={user} me={me} />}</LoadState>

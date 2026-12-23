@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { hasCopy, t, tn, MissingCopyError } from '@/shared/copy';
-import { COPY_ADMIN, COPY_STATES } from '@/shared/data';
+import { COPY_ADMIN, COPY_STATES } from '@/shared/data/copy';
 
 const SRC = join(__dirname, '..', 'src');
 const files = (function walk(dir: string, out: string[] = []): string[] {
@@ -58,6 +58,8 @@ describe('copy', () => {
       }
     })(SRC);
     expect(stray).toEqual([]);
+    // src/data holds copy, the 3D body's manifest and the RBAC matrix only: every record comes from the backend
+    expect(readdirSync(join(SRC, 'data')).sort()).toEqual(['anatomy_manifest.json', 'copy_admin.json', 'copy_explore.json', 'copy_states.json', 'roles_matrix.json']);
     const jsonImports = files.flatMap((f) =>
       [...readFileSync(f, 'utf8').matchAll(/from\s+'([^']+\.json)'/g)].map((m) => m[1]).filter((m) => !m.startsWith('@/data/')),
     );

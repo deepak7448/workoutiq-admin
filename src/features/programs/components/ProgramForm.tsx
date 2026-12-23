@@ -138,7 +138,7 @@ export function ProgramForm({ program, exById, exOptions, categories, levelOptio
                 errors={routineErrors[ri] ?? EMPTY} dispatch={dispatch} onRemoved={focusRoutines} />
             ))}
             <div className="sec-sm">
-              <Button icon="add" onClick={() => { dispatch({ type: 'add_routine' }); focusNext.current = fid(`routines.${d.routines.length}.name`); }}>{t('programs.fields.add_routine')}</Button>
+              <Button icon="add" onClick={() => { dispatch({ type: 'add_routine' }); focusNext.current = fid(`routines[${d.routines.length}].name`); }}>{t('programs.fields.add_routine')}</Button>
             </div>
           </div>
         </div>

@@ -1,17 +1,16 @@
 'use client';
-/* The signed-in app: skip link, side nav (or drawer), top bar, offline banner, content, Review tools.
+/* The signed-in app: skip link, side nav (or drawer), top bar, offline banner, content.
    Route guard (mirrors the server's RBAC; the API re-checks every call):
    - no session -> /sign-in?next=<this path + query> (also when a call ends the session: lib/api/sessionEnd)
-   - on load the stored session is re-checked with the server (auth.verify): a suspended account or a role that
-     doesn't match the staff list ends the session, so the UI never runs on a role from storage
+   - on load the stored session is re-checked with the server (auth.verify): a suspended account or a changed role
+     ends the session, so the UI never runs on a role from storage
    - the role can't VIEW this area -> AccessDenied in place (the URL stays, the nav doesn't list the area)
    On every route change focus moves to the page title (h1), so screen readers hear the new page. */
-import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { t } from '@/shared/copy';
 import { useHydrated } from '@/shared/hooks/useHydrated';
-import { getApi, IS_DEMO } from '@/shared/lib/api';
+import { getApi } from '@/shared/lib/api';
 import { focusPageTitle, takeTitleFocusRequest } from '@/shared/lib/focus';
 import { areaForPath, can } from '@/shared/lib/rbac';
 import { Drawer } from '@/shared/ui/Drawer';
@@ -21,9 +20,6 @@ import { AccessDenied } from '@/features/auth/components/AccessDenied';
 import { OfflineBanner } from './OfflineBanner';
 import { SideNav } from './SideNav';
 import { TopBar } from './TopBar';
-
-/* Review tools carry the demo server's controls and data: their own chunk, loaded after the shell, demo build only. */
-const DevToolbar = dynamic(() => import('./DevToolbar').then((m) => m.DevToolbar), { ssr: false });
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const hydrated = useHydrated();
@@ -94,7 +90,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <Drawer open={menu} label={t('nav.label')} onClose={() => setMenu(false)}>
         <SideNav role={me.role} onNavigate={() => setMenu(false)} />
       </Drawer>
-      {IS_DEMO && <DevToolbar />}
     </>
   );
 }

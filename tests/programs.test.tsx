@@ -8,10 +8,10 @@ import { t, tn } from '@/shared/copy';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { Providers } from '@/shared/layout/Providers';
 import { getApi } from '@/shared/lib/api';
-import { setMode } from '@/shared/lib/api/connection';
-import { devSignInAs } from '@/shared/lib/api/mock/server';
 import { blankExercise } from '@/shared/lib/domain/content';
 import type { StaffRole } from '@/shared/types/data';
+import { setMode } from './fake-api/connection';
+import { devSignInAs } from './fake-api/server';
 import { nav } from './helpers/next';
 
 const N_PROGRAMS = 13;
@@ -146,7 +146,7 @@ describe('program editor', () => {
   });
   it('publish is blocked while an exercise is a draft, and after unsaved edits', async () => {
     devSignInAs('admin');
-    const ex = await getApi().exercises.create({ ...blankExercise(), name: 'Draft move', slug: 'draft-move', category: 'chest' });
+    const ex = await getApi().exercises.create({ ...blankExercise(), name: 'Draft move', slug: 'draft-move', category: 'chest', difficulty: 'beginner', exercise_type: 'compound' });
     const p = await draftProgram(ex.id);
     const user = userEvent.setup();
     show(`/programs/${p.id}`, <ProgramEditorScreen id={p.id} />);
@@ -180,7 +180,7 @@ describe('program draft rules', () => {
     s = editorReducer(s, { type: 'row', ri: 0, ei: 0, field: 'rest_s', value: 'abc' });
     s = editorReducer(s, { type: 'set', field: 'weeks', value: '99' });
     const er = validateDraft(s.draft);
-    expect(er['routines.0.exercises.0.rest_s']?.key).toBe('programs.validation.rest_range');
+    expect(er['routines[0].exercises[0].rest_s']?.key).toBe('programs.validation.rest_range');
     expect(er.weeks?.key).toBe('programs.validation.weeks_range');
     expect(routineMinutes(s.draft.routines[0])).toBe(5);
     expect(toInput({ ...s.draft, weeks: '' }).weeks).toBeNull();

@@ -7,10 +7,10 @@ import type { Msg } from '@/shared/lib/api/errors';
 import { msgText } from '@/shared/lib/api/msg';
 import type { AdminConfig, ConfigValues } from '@/shared/lib/api/types';
 import {
-  lowersWorkoutLimit, PROGRESS_RANGES, SANDBOX_PATH, validateClientNames, validateMaintenance, validateMinVersion, validateNumberSetting,
-  validateSandboxAccounts, type NumberSetting,
+  GRIEVANCE_PATH, lowersWorkoutLimit, PROGRESS_RANGES, SANDBOX_PATH, validateClientNames, validateGrievanceContact, validateMaintenance,
+  validateMinVersion, validateNumberSetting, validateSandboxAccounts, type NumberSetting,
 } from '@/shared/lib/domain/config';
-import type { Range } from '@/shared/types/data';
+import type { GrievanceContact, Range } from '@/shared/types/data';
 import { configLabel } from '@/shared/lib/people';
 
 export type Flag = 'coach_enabled' | 'form_check_enabled';
@@ -18,7 +18,7 @@ export const FLAGS: readonly Flag[] = ['coach_enabled', 'form_check_enabled'];
 export const FLAG_HELP = { coach_enabled: 'config.coach_enabled_helper', form_check_enabled: 'config.form_check_enabled_helper' } as const;
 
 /** A setting saved from form fields (not a switch). */
-export type TextSetting = 'maintenance_message' | 'min_app_version' | 'client_names' | 'sandbox_purchase_accounts' | NumberSetting;
+export type TextSetting = 'maintenance_message' | 'min_app_version' | 'client_names' | 'sandbox_purchase_accounts' | 'grievance_contact' | NumberSetting;
 
 /** One setting with its whole new value (what PATCH /v1/admin/config/{key} takes). */
 export type Change = { [K in keyof ConfigValues]: { key: K; value: ConfigValues[K] } }[keyof ConfigValues];
@@ -79,6 +79,26 @@ export const COACH_LIMIT_FIELDS = [
 ];
 export const COACH_PRICE_FIELDS = [numberField('coach.price_per_mtok_in_inr', 'config.units.rupees'), numberField('coach.price_per_mtok_out_inr', 'config.units.rupees')];
 const COACH_FIELDS = [...COACH_LIMIT_FIELDS, ...COACH_PRICE_FIELDS];
+/** How long the nightly purge keeps what it removes (DPDP; D-9). The audit log's floor is the database's 2 years. */
+const retentionField = (key: string, unit: CopyKey): NumberField => ({ path: `retention.${key}`, label: `config.retention_labels.${key}` as CopyKey, unit });
+export const RETENTION_FIELDS = [
+  retentionField('audit_log_months', 'config.units.months'),
+  retentionField('store_events_months', 'config.units.months'),
+  retentionField('export_file_hours', 'config.units.hours'),
+  retentionField('export_row_days', 'config.units.days'),
+  retentionField('staging_upload_hours', 'config.units.hours'),
+  retentionField('refresh_token_days', 'config.units.days'),
+  retentionField('email_code_days', 'config.units.days'),
+];
+
+/** The privacy (grievance) contact's fields (DPDP; D-11), with the input's type. Labels: config.grievance_labels.<key>. */
+export const GRIEVANCE_FIELDS: { key: keyof GrievanceContact; type: 'text' | 'email' }[] = [
+  { key: 'officer_name', type: 'text' },
+  { key: 'email', type: 'email' },
+  { key: 'privacy_notice_version', type: 'text' },
+  { key: 'breach_contact_email', type: 'email' },
+];
+const grievancePath = (k: keyof GrievanceContact) => `${GRIEVANCE_PATH}.${k}`;
 
 const NUMBER_FIELDS: Record<NumberSetting, NumberField[]> = {
   limits: LIMIT_GROUPS.flatMap((g) => g.fields),
@@ -86,6 +106,7 @@ const NUMBER_FIELDS: Record<NumberSetting, NumberField[]> = {
   plans: [ROUTINES_FIELD],
   uploads: UPLOAD_FIELDS,
   coach: COACH_FIELDS,
+  retention: RETENTION_FIELDS,
 };
 
 /** The field paths each setting owns (to clear its draft after a save, and to match 422 paths to fields). */
@@ -99,6 +120,8 @@ export const SETTING_PATHS: Record<TextSetting, string[]> = {
   uploads: UPLOAD_FIELDS.map((f) => f.path),
   coach: COACH_FIELDS.map((f) => f.path),
   sandbox_purchase_accounts: [SANDBOX_PATH],
+  retention: RETENTION_FIELDS.map((f) => f.path),
+  grievance_contact: GRIEVANCE_FIELDS.map((f) => grievancePath(f.key)),
 };
 
 const valueAt = (values: ConfigValues, path: string) =>
@@ -127,6 +150,7 @@ export function textValues({ values: v }: AdminConfig): Record<string, string> {
     [RANGES_PATH]: joinRanges(v.plans.free_progress_ranges),
     [SANDBOX_PATH]: v.sandbox_purchase_accounts.join('\n'),
   };
+  for (const f of GRIEVANCE_FIELDS) values[grievancePath(f.key)] = v.grievance_contact?.[f.key] ?? '';
   for (const fields of Object.values(NUMBER_FIELDS)) for (const f of fields) values[f.path] = String(valueAt(v, f.path));
   return values;
 }
@@ -174,6 +198,11 @@ const FIELD_KEYS: Record<string, Partial<Record<string, CopyKey>>> = {
   plans: WHOLE_NUMBER,
   uploads: WHOLE_NUMBER,
   coach: WHOLE_NUMBER,
+  retention: WHOLE_NUMBER,
+  [grievancePath('officer_name')]: { 'errors.field_invalid': 'config.grievance_name_chars' },
+  [grievancePath('email')]: { 'errors.field_invalid': 'config.grievance_email_invalid' },
+  [grievancePath('breach_contact_email')]: { 'errors.field_invalid': 'config.grievance_email_invalid' },
+  [grievancePath('privacy_notice_version')]: { 'errors.field_invalid': 'config.grievance_version_format' },
   [RANGES_PATH]: { 'errors.field_invalid': 'config.free_ranges_none' },
   [`${RANGES_PATH}[]`]: { 'errors.field_invalid': 'config.free_ranges_unknown' },
   [SANDBOX_PATH]: { 'errors.field_invalid': 'config.sandbox_repeated' },
@@ -191,7 +220,7 @@ function errorText(path: string, m: Msg, s: TextSetting, c: AdminConfig): string
   if (path === SANDBOX_PATH && m.key === 'errors.field_invalid' && m.params?.max !== undefined) {
     return msgText({ ...m, key: 'config.sandbox_too_many' });
   }
-  const key = (FIELD_KEYS[path] ?? FIELD_KEYS[s])[m.key];
+  const key = (FIELD_KEYS[path] ?? FIELD_KEYS[s])?.[m.key];
   return msgText(key ? { ...m, key } : m);
 }
 
@@ -229,6 +258,10 @@ export function checkSetting(s: TextSetting, value: (path: string) => string, c:
       const ids = splitIds(value(SANDBOX_PATH));
       return { change: { key: s, value: ids }, errors: validateSandboxAccounts(ids, c.sandbox_purchase_accounts_max) };
     }
+    case 'grievance_contact': {
+      const contact = Object.fromEntries(GRIEVANCE_FIELDS.map((f) => [f.key, value(grievancePath(f.key)).trim()])) as unknown as GrievanceContact;
+      return { change: { key: s, value: contact }, errors: validateGrievanceContact(contact, c.maintenance_message_forbidden_pattern) };
+    }
     default: {
       const next = numberSettingFrom(s, value, c);
       return { change: { key: s, value: next } as Change, errors: validateNumberSetting(s, next, c.limits_ranges) };
@@ -253,6 +286,8 @@ export function confirmCopy(c: Change, saved: AdminConfig): ConfirmCopy {
     case 'uploads': return saveCopy(t('config.confirm_uploads_body'));
     case 'coach': return saveCopy(t('config.confirm_coach_body'));
     case 'sandbox_purchase_accounts': return saveCopy(t('config.confirm_sandbox_body'));
+    case 'retention': return saveCopy(t('config.confirm_retention_body'));
+    case 'grievance_contact': return saveCopy(t('config.confirm_grievance_body'));
   }
   const on = c.value;
   return {

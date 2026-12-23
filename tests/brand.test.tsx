@@ -8,9 +8,9 @@ import { t } from '@/shared/copy';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { Brand } from '@/shared/layout/Brand';
 import { Providers } from '@/shared/layout/Providers';
-import { devSignInAs } from '@/shared/lib/api/mock/server';
 import { BRAND_BG } from '@/shared/ui/brand.generated';
 import { LogoMark } from '@/shared/ui/LogoMark';
+import { devSignInAs } from './fake-api/server';
 import { nav } from './helpers/next';
 
 const ROOT = join(__dirname, '..');

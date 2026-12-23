@@ -2,7 +2,7 @@
   "name": "workoutiq-admin",
   "version": "0.1.0",
   "private": true,
-  "description": "workoutIQ admin web app (spec §21). Demo data only: no backend, no real auth.",
+  "description": "workoutIQ admin web app (spec §21), on the workoutIQ FastAPI backend.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -17,6 +17,7 @@
   "dependencies": {
     "lucide-react": "^1.89.0",
     "next": "16.5.0",
+    "next-auth": "4.24.15",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "0.170.0"

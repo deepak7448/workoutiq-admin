@@ -8,7 +8,7 @@ Staff app for spec §21 (+ §2 "Web administration"). Design source of truth: `.
 ## Commands (run all before reporting; paste real output)
 ```
 npm install
-npm run sync -- --check   # data/*.json, tokens.css, the anatomy3d port and the brand icons match ../fitzone-design
+npm run sync -- --check   # copy + manifest JSON, roles matrix, tokens.css, the anatomy3d port and the brand icons match ../fitzone-design
 npm run lint              # eslint (zero errors; warnings explained)
 npm run typecheck         # tsc --noEmit, strict
 npm test                  # vitest
@@ -38,9 +38,9 @@ In the UI the mark is `shared/ui/LogoMark` (single colour `currentColor`, aria-h
 **Next.js**
 - Server Components by default; `"use client"` only on interactive leaves (forms, stateful tables, toasts, 3D).
 - Heavy client code is split: three.js / `AnatomyPreview` and other heavy widgets via `next/dynamic` with
-  `ssr: false`; the mock API and its data load on first call (`getApi()` is a lazy proxy); Review tools are lazy.
-  Never import `@/shared/data` (the barrel) or `@/shared/data/content` from shell or shared UI code: use
-  `@/shared/data/copy` / `@/shared/data/admin`.
+  `ssr: false`; the API client loads on first call (`getApi()` is a lazy proxy).
+- No bundled records: every record comes from the backend. `src/data/` holds only UI copy, the 3D body manifest and
+  the RBAC matrix (`npm run sync`). No mock mode in the app; tests use the fake backend in `tests/fake-api/`.
 - `next/font/local` only (Space Grotesk is bundled); no external requests of any kind (CSP is self-only).
 - Every route exports `metadata` (title from copy).
 - Keep shared first-load JS lean. Run `npm run size` after a build and report before/after when you
@@ -67,18 +67,22 @@ In the UI the mark is `shared/ui/LogoMark` (single colour `currentColor`, aria-h
 
 **Security and privacy**
 - Treat localStorage/sessionStorage, URL params, form input and uploaded files as untrusted: validate shape and
-  ranges at the boundary and fall back safely (see `sessionStore.ts`, `store.ts looksValid`, `parseGlbMeshNames`,
+  ranges at the boundary and fall back safely (see `sessionStore.ts`, `server/env.ts`,
   `safeNext`). Redirects only to same-origin admin paths (`safeNext`).
 - No `dangerouslySetInnerHTML` (lint error), no `eval`, no `console` (lint error: logs can carry personal data).
 - CSP + security headers live in `next.config.ts`; never weaken them for convenience. `script-src` keeps
   `'unsafe-inline'` because Next inlines the RSC payload (strict `'self'` + SRI was tried: the app doesn't hydrate;
   nonces need all pages dynamic). The reasoning is in `next.config.ts`; revisit at deployment.
-- No secrets in code; `.env.example` only. The demo password is labelled demo data from `demo.json`, not a secret.
-- RBAC mirrors the backend matrix (`admin_demo.json roles.matrix`): hide what a role can't do, and rely on the API
+- No secrets in code; `.env.example` only (placeholders); real values in the git-ignored `.env.local`. Server-only
+  values never use the `NEXT_PUBLIC_` prefix.
+- Backend (FEATURES.md): backend tokens stay server-side in NextAuth's encrypted cookie; the browser calls the
+  same-origin `/api/v1` forwarder. Every backend path is in `src/shared/lib/api/endpoints.ts` and nowhere else.
+- RBAC mirrors the backend matrix (`admin_demo.json roles.matrix`, synced as `src/data/roles_matrix.json`): hide what a role can't do, and rely on the API
   to enforce it.
 
 **Product rules** (root CLAUDE.md non-negotiables)
 - No dummy buttons, no fake progress, no invented media; placeholders and sample data are labelled.
 - Tokens: `src/app/tokens.css` is a byte-identical copy of `tokens-v1.css`; no hex colour anywhere else (tested).
-- Mesh-ID mapping offers manifest names only, never free text. Uploads show progress, validation errors and versions.
+- Mesh names come only from the bundled manifest (read only, D-22), never free text. Uploads show progress,
+  validation errors and versions.
 - Never commit or push unless the user asks in that message.

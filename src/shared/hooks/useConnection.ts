@@ -1,12 +1,9 @@
 'use client';
 import { useSyncExternalStore } from 'react';
-import { getMode, modeConfig, serverMode, subscribeConnection } from '@/shared/lib/api/connection';
-import type { ConnectionMode } from '@/shared/types/data';
+import { isOnline, subscribeConnection } from '@/shared/lib/api/connection';
 
-/** The simulated connection mode (Review tools). Offline turns primary buttons secondary and shows the banner. */
-export function useConnectionMode(): ConnectionMode {
-  return useSyncExternalStore(subscribeConnection, getMode, serverMode);
-}
+/** True while the browser has no network. Offline turns primary buttons secondary and shows the banner. */
 export function useOffline(): boolean {
-  return modeConfig(useConnectionMode()).result === 'offline';
+  // the server render assumes online
+  return useSyncExternalStore(subscribeConnection, () => !isOnline(), () => false);
 }

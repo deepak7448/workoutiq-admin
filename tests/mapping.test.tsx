@@ -5,12 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { MappingScreen } from '@/features/mapping/components/MappingScreen';
 import { addError, muscleOptions, saveErrors } from '@/features/mapping/lib/rules';
 import { t } from '@/shared/copy';
-import { MUSCLES } from '@/shared/data/content';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { Providers } from '@/shared/layout/Providers';
 import { getApi } from '@/shared/lib/api';
-import { devSignInAs } from '@/shared/lib/api/mock/server';
 import type { StaffRole } from '@/shared/types/data';
+import { devSignInAs } from './fake-api/server';
+import { MUSCLES } from './fake-api/data';
 import { nav } from './helpers/next';
 
 /* The 3D preview is a lazy WebGL chunk; here a stub shows what it was asked to highlight. */
@@ -58,14 +58,14 @@ describe('mapping screen', () => {
     const user = userEvent.setup();
     show('/mapping/flat_bench_press', <MappingScreen exerciseId="flat_bench_press" />);
     const list = await screen.findByRole('list', { name: t('mapping.primary_label') });
-    expect(within(list).getByText('Pectoralis major (sternal head)')).toBeInTheDocument();
+    expect(within(list).getByText('Pectoralis major (sternocostal part)')).toBeInTheDocument();
     expect(screen.getByRole('main').querySelectorAll('input:not([type="search"]), textarea')).toHaveLength(0);
     expect(screen.getByTestId('pv')).toHaveAttribute('data-selected', 'pectoralis_major_sternal');
     // a muscle can't be primary and secondary
     const addSec = screen.getByLabelText(t('mapping.add_muscle'), { selector: '#map-add-secondary' });
     expect(within(addSec).queryByRole('option', { name: 'Pectoralis major (clavicular head)' })).toBeNull();
     // remove the only primary, then Save -> rule + focus on the primary pick list
-    await user.click(screen.getByRole('button', { name: t('mapping.remove_muscle', { name: 'Pectoralis major (sternal head)' }) }));
+    await user.click(screen.getByRole('button', { name: t('mapping.remove_muscle', { name: 'Pectoralis major (sternocostal part)' }) }));
     await user.click(screen.getByRole('button', { name: t('common.save') }));
     expect(await screen.findByText(t('mapping.rule_primary_required'), { selector: '.field-err span' })).toBeInTheDocument();
     const addPri = screen.getByLabelText(t('mapping.add_muscle'), { selector: '#map-add-primary' });

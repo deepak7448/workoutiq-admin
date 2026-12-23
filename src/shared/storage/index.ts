@@ -1,7 +1,7 @@
 /* Browser storage behind one small API, safe during server rendering (no window) and when storage is blocked
    (private mode, quota): reads fall back to null, writes are dropped. Every key is namespaced `wiq-admin.`.
    The product was renamed FITZONE -> workoutIQ (2026-12-07); keys written under the old `fz-admin.` namespace are
-   moved once per storage area on first access (migrateLegacyKeys), so saved demo data and the session survive. */
+   moved once per storage area on first access (migrateLegacyKeys), so the saved session and settings survive. */
 const NS = 'wiq-admin.';
 const LEGACY_NS = 'fz-admin.';
 const migrated = new Set<Storage>();
@@ -36,7 +36,7 @@ export function migrateLegacyKeys(s: Storage): void {
       s.removeItem(k);
     }
   } catch {
-    /* quota or blocked: keep the old keys; the app falls back to the seed */
+    /* quota or blocked: keep the old keys; the app reads nothing from them */
   }
 }
 
@@ -72,9 +72,6 @@ export function removeKey(key: string, kind: 'local' | 'session' = 'local'): voi
 }
 
 export const STORAGE_KEYS = {
-  db: 'db.v1',
   session: 'session.v1',
-  connection: 'connection.v1',
-  scenarios: 'scenarios.v1',
   navCollapsed: 'nav-collapsed.v1',
 } as const;

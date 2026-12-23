@@ -5,7 +5,7 @@ import { t } from '@/shared/copy';
 import { ReportDetailScreen } from '@/features/reports/components/ReportDetailScreen';
 import { ReportsScreen } from '@/features/reports/components/ReportsScreen';
 import { NEXT } from '@/features/reports/lib/reports';
-import { devSignInAs } from '@/shared/lib/api/mock/server';
+import { devSignInAs } from './fake-api/server';
 import { db, expectToast, renderScreen } from './helpers/people';
 
 describe('reports list', () => {

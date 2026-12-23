@@ -1,82 +1,53 @@
 'use client';
-/* Anatomy > Versions (prototype screen 6, spec §21 "upload GLB, manage model versions"; one body since 2026-12-15).
-   Header: Upload GLB (accent unless a draft is waiting to publish). Body: the tab / version bar, the
-   view-only note for roles that can't upload, the versions card and the upload panel. */
-import { useCallback, useEffect, useRef, useState } from 'react';
+/* Anatomy > 3D body (spec §21 "map anatomical mesh identifiers"; D-22): each muscle's mesh names in the 3D body
+   the apps ship, with the 3D preview. Read only for every role: the body can't be uploaded or changed here, so
+   there is nothing to type. The muscle list comes from the server; the mesh names from the bundled body. */
+import { useCallback, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { t } from '@/shared/copy';
-import { useCan } from '@/features/auth/components/Can';
+import type { MuscleSelectedDetail } from '@/shared/anatomy/anatomy3d.js';
+import { BODY_MESHES, BODY_MODEL } from '@/shared/anatomy/body';
 import { PageHeader } from '@/shared/layout/PageHeader';
-import { draftVersions } from '@/shared/lib/domain/anatomy';
-import { useGuardedNavigate } from '@/shared/store/navGuard';
-import { Button } from '@/shared/ui/Button';
+import { useQuery } from '@/shared/lib/api/query';
+import type { Muscle } from '@/shared/types/admin';
+import type { Id } from '@/shared/types/data';
 import { LoadState, NoteBox } from '@/shared/ui/States';
-import { anatomyHref } from '../lib/params';
-import { useAnatomyBase, useAnatomyParams, useMuscleIndex, type AnatomyBase } from '../lib/useAnatomy';
-import { useGlbUpload } from '../lib/useGlbUpload';
+import { muscleParam } from '../lib/params';
 import { AnatomyControls } from './AnatomyControls';
-import { GlbUploadPanel } from './GlbUploadPanel';
-import { publishDialogFor, VersionDialogs, type VersionDialog } from './VersionDialogs';
-import { VersionsCard } from './VersionsCard';
+import { MeshPreviewCard } from './MeshPreviewCard';
+import { MeshTable } from './MeshTable';
 
 export function AnatomyScreen() {
-  const { upload: openFromUrl } = useAnatomyParams();
-  const q = useAnatomyBase();
-  const canCreate = useCan('anatomy', 'create');
-  const canPublish = useCan('anatomy', 'publish');
-  const [open, setOpen] = useState(openFromUrl);
-  const head = useRef<HTMLHeadingElement>(null);
-  const focusPanel = useRef(openFromUrl);
-  const hasDraft = q.data ? draftVersions(q.data.model).length > 0 : false;
-
-  // the panel heading takes focus once it is on screen (header button, or ?upload=1 from Manifest)
-  useEffect(() => {
-    if (!open || !focusPanel.current || !head.current) return;
-    focusPanel.current = false;
-    head.current.scrollIntoView?.({ block: 'start' });
-    head.current.focus();
-  });
-
-  const openPanel = () => { focusPanel.current = true; setOpen(true); if (head.current) { head.current.scrollIntoView?.({ block: 'start' }); head.current.focus(); focusPanel.current = false; } };
-
+  const q = useQuery('muscles', (api, signal) => api.muscles.list({ signal }));
   return (
     <div className="screen">
-      <PageHeader
-        title={t('anatomy.title')}
-        actions={canCreate && (
-          <Button variant={hasDraft && canPublish ? 'secondary' : 'primary'} icon="upload" onClick={openPanel}>
-            {t('anatomy.upload')}
-          </Button>
-        )}
-      />
-      <LoadState q={q} area="anatomy" shape="cards">
-        {(d) => <VersionsBody d={d} canCreate={canCreate} open={open} headRef={head} />}
-      </LoadState>
+      <PageHeader title={t('anatomy.title')} />
+      <AnatomyControls tab="body" />
+      <div className="ana-gap"><NoteBox icon="visibility">{t('anatomy.view_only_note')}</NoteBox></div>
+      <LoadState q={q} area="anatomy" shape="cards">{(muscles) => <BodyMeshes muscles={muscles} />}</LoadState>
     </div>
   );
 }
 
-function VersionsBody({ d, canCreate, open, headRef }: { d: AnatomyBase; canCreate: boolean; open: boolean; headRef: React.Ref<HTMLHeadingElement> }) {
-  const md = d.model;
-  // D-22: no GLB limit in the data means no GLB uploads, so the panel stays closed
-  const glbLimit = d.lookups.uploadLimits.glb;
-  const { name } = useMuscleIndex(d.muscles);
-  const go = useGuardedNavigate();
-  const upload = useGlbUpload();
-  const [dlg, setDlg] = useState<VersionDialog>(null);
-  const onReview = useCallback((version: number) => go(anatomyHref('mesh', { version })), [go]);
-  const onPublish = useCallback((version: number) => setDlg(publishDialogFor(md, version, name)), [md, name]);
-  const onDelete = useCallback((version: number) => setDlg({ kind: 'delete', version }), []);
-  const onRollback = useCallback(() => { const v = md.history[md.history.length - 1]; if (v != null) setDlg({ kind: 'rollback', version: v }); }, [md.history]);
-
+function BodyMeshes({ muscles }: { muscles: Muscle[] }) {
+  const asked = muscleParam(useSearchParams());
+  const [sel, setSel] = useState<Id | null>(() => (asked && muscles.some((m) => m.id === asked) ? asked : null));
+  const byId = useMemo(() => new Map(muscles.map((m) => [m.id, m])), [muscles]);
+  const names = useMemo(() => Object.fromEntries(muscles.map((m) => [m.id, m.display_name])), [muscles]);
+  const meshes = useMemo(() => (sel ? BODY_MESHES.get(sel) ?? [] : null), [sel]);
+  const onPick = useCallback((d: MuscleSelectedDetail) => {
+    if (!byId.has(d.id)) return;
+    setSel(d.id);
+    document.querySelector(`[data-mesh-row="${d.id}"]`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [byId]);
+  const label = t('anatomy.mesh_mapping_title');
+  const version = t('anatomy.manifest_of', { version: BODY_MODEL.version });
   return (
-    <>
-      <AnatomyControls tab="versions" md={md} picked={null} />
-      {!canCreate && <div className="ana-gap"><NoteBox icon="visibility">{t('anatomy.view_only_note')}</NoteBox></div>}
-      <VersionsCard md={md} people={d.lookups.people} onPublish={onPublish} onReview={onReview} onDelete={onDelete} onRollback={onRollback} />
-      {canCreate && glbLimit && (open || upload.up) && (
-        <GlbUploadPanel ref={headRef} md={md} limit={glbLimit} name={name} upload={upload} onReview={onReview} />
-      )}
-      <VersionDialogs dlg={dlg} setDlg={setDlg} md={md} onReview={onReview} onVersionGone={upload.dropFor} />
-    </>
+    <div className="cols-3">
+      <MeshTable muscles={muscles} mapping={BODY_MESHES} sel={sel} label={label} onPreview={setSel} />
+      <div className="stack ana-side">
+        <MeshPreviewCard versionLabel={version} meshes={meshes} views={sel ? byId.get(sel)?.views : undefined} names={names} onPick={onPick} />
+      </div>
+    </div>
   );
 }

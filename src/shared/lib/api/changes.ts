@@ -1,5 +1,5 @@
 /* "Data changed" signal for the query cache: after a successful write the API calls notifyChange(), and screens that
-   show data re-read it. The mock store calls it on commit / reset; an HTTP client calls it after each mutation. */
+   show data re-read it. The HTTP client calls it after each mutation. */
 type Listener = () => void;
 const listeners = new Set<Listener>();
 

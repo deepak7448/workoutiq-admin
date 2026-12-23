@@ -1,9 +1,15 @@
 import type { NextConfig } from 'next';
+import { readEnv } from './src/server/env';
 
-/* workoutIQ admin. Demo build: every record lives in the browser (src/shared/lib/api/mock), so there is no backend
-   and no network call besides the app's own files. The CSP keeps it that way: no third-party origins at all
-   (fonts and icons are bundled, three.js comes from npm). */
+/* workoutIQ admin. Staff sign in with NextAuth (src/server/auth.ts) and the browser calls /api/v1/… on this same
+   origin; the route handler there (src/app/api/v1/[...path]/route.ts) adds the staff member's backend token and
+   forwards the call to WORKOUTIQ_API_URL. The browser never talks to the API itself, so no CORS and no third-party
+   cookies. Only video uploads go straight from the browser to storage (a presigned PUT), so that origin is in
+   connect-src.
+   No third-party origins otherwise (fonts and icons are bundled, three.js comes from npm). */
 const dev = process.env.NODE_ENV === 'development';
+// fails the build / dev start with a clear message when a variable is missing or malformed
+const ENV = readEnv();
 const CSP = [
   "default-src 'self'",
   // React's dev tooling needs eval; production never does.
@@ -12,13 +18,13 @@ const CSP = [
   // 'unsafe-inline' the app never hydrates (tested: experimental.sri + script-src 'self' -> the sign-in form never
   // renders). The two documented ways out don't fit this build: nonces need every page dynamically rendered (a
   // proxy per request; our pages are static), and SRI only hashes the external chunks, not the inline payload.
-  // Risk is low here: no dangerouslySetInnerHTML (lint error), no third-party scripts, connect-src 'self'.
+  // Risk is low here: no dangerouslySetInnerHTML (lint error), no third-party scripts, connect-src 'self' (+ storage).
   // Revisit with the FastAPI deployment (nonce via proxy once pages are served dynamically anyway).
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  "connect-src 'self'",
+  `connect-src 'self'${ENV.storageOrigin ? ` ${ENV.storageOrigin}` : ''}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

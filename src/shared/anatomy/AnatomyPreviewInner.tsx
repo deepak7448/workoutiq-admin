@@ -5,7 +5,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { t, ts } from '@/shared/copy';
 import { EXPLORE_STRINGS, VIEWER_LABELS } from '@/shared/data/copy';
-import { MUSCLES } from '@/shared/data/content';
 import { Icon } from '@/shared/ui/Icon';
 import anatomy, { type AnatomyViewer, type BodyView, type MeshInfo, type MuscleSelectedDetail } from './anatomy3d.js';
 
@@ -22,7 +21,7 @@ export interface AnatomyPreviewProps {
   meshes?: string[];
   /** Line under the stage (aria-live), e.g. "Showing: Lateral deltoid". */
   caption?: string;
-  /** id -> display name (defaults to muscles.json). */
+  /** id -> display name, from the server's muscle list (without one the 3D module shows the id in words). */
   names?: Record<string, string>;
   onPick?: (d: MuscleSelectedDetail) => void;
   /** The meshes in the loaded model (for manifest checks), once ready. */
@@ -42,7 +41,6 @@ function releaseContext(canvas: HTMLCanvasElement | null) {
   const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
   gl?.getExtension('WEBGL_lose_context')?.loseContext();
 }
-const DEFAULT_NAMES = Object.fromEntries(MUSCLES.map((m) => [m.id, m.display_name]));
 
 export default function AnatomyPreviewInner({ highlight, meshes, caption, names, onPick, onMeshes, onUnknownMeshes, showFrom }: AnatomyPreviewProps) {
   const stage = useRef<HTMLDivElement>(null);
@@ -77,7 +75,7 @@ export default function AnatomyPreviewInner({ highlight, meshes, caption, names,
     el.addEventListener('fitzone:muscle-selected', onSel);
     viewer.current = anatomy.createAnatomyViewer(el, {
       view: initial.current.view, autoHighlight: false,
-      names: initial.current.names ?? DEFAULT_NAMES, labelPosition: 'top-left', labels: VIEWER_LABELS,
+      names: initial.current.names, labelPosition: 'top-left', labels: VIEWER_LABELS,
     });
     return () => {
       el.removeEventListener('fitzone:ready', onReady);

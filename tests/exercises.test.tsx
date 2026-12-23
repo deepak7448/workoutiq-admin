@@ -7,14 +7,14 @@ import { ExercisesScreen } from '@/features/exercises/components/ExercisesScreen
 import { filterExercises, mediaSummary, NO_FILTERS, typeOptions } from '@/features/exercises/lib/options';
 import { sortedErrors } from '@/features/exercises/lib/form';
 import { t, tn } from '@/shared/copy';
-import { EXERCISES } from '@/shared/data';
 import { EXERCISE_TYPES, exerciseToInput, validateExercise } from '@/shared/lib/domain/content';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { Providers } from '@/shared/layout/Providers';
 import { getApi } from '@/shared/lib/api';
-import { setMode } from '@/shared/lib/api/connection';
-import { devSignInAs } from '@/shared/lib/api/mock/server';
 import type { StaffRole } from '@/shared/types/data';
+import { setMode } from './fake-api/connection';
+import { devSignInAs } from './fake-api/server';
+import { EXERCISES } from './fake-api/data';
 import { nav } from './helpers/next';
 
 const N = EXERCISES.length;
@@ -96,11 +96,14 @@ describe('new exercise', () => {
     expect(await screen.findByText(t('exercises.validation.name_required'), { selector: '.field-err span' })).toBeInTheDocument();
     expect(screen.getByLabelText(/^Name/)).toHaveFocus();
     expect(screen.getByRole('heading', { name: t('common.error_summary_title') })).toBeInTheDocument();
-    expect(await within(toasts()).findByText(tn('toast.invalid', 3))).toBeInTheDocument();
+    expect(await within(toasts()).findByText(tn('toast.invalid', 5))).toBeInTheDocument();
     // slug follows the name; a taken name comes back from the API
     await u.type(screen.getByLabelText(/^Name/), 'Flat bench press');
     expect(screen.getByLabelText(/^Slug/)).toHaveValue('flat-bench-press');
     await u.selectOptions(screen.getByLabelText(/^Category/), 'chest');
+    // like the server, a draft also needs its difficulty and type
+    await u.selectOptions(screen.getByLabelText(/^Difficulty/), 'beginner');
+    await u.selectOptions(screen.getByLabelText(/^Type/), 'compound');
     await u.click(screen.getByRole('button', { name: t('common.save_draft') }));
     expect(await screen.findByText(t('exercises.validation.name_taken', { name: 'Flat bench press' }), { selector: '.field-err span' })).toBeInTheDocument();
     await u.clear(screen.getByLabelText(/^Name/));
@@ -124,7 +127,7 @@ describe('edit exercise', () => {
   it('publish runs the full check on what is saved; unsaved edits block it', async () => {
     const u = user();
     devSignInAs('admin');
-    await getApi().exercises.create({ ...(await import('@/shared/lib/domain/content')).blankExercise(), name: 'Band press', slug: 'band-press', category: 'chest' });
+    await getApi().exercises.create({ ...(await import('@/shared/lib/domain/content')).blankExercise(), name: 'Band press', slug: 'band-press', category: 'chest', difficulty: 'beginner', exercise_type: 'compound' });
     show('/exercises/band_press', <ExerciseEditor id="band_press" />);
     await title(t('exercises.edit_title', { name: 'Band press' }));
     await u.click(screen.getByRole('button', { name: t('common.publish') }));
@@ -148,7 +151,7 @@ describe('edit exercise', () => {
     const line = await screen.findByText(t('exercises.validation.publish_needs_mapping'));
     expect(within(line.closest('#pub-err') as HTMLElement).getByRole('link', { name: t('nav.mapping') })).toHaveAttribute('href', '/mapping/fly_copy');
     await act(async () => { await api.mapping.save('fly_copy', { primary: ['pectoralis_major_sternal'], secondary: [] }); });
-    await waitFor(() => expect(within(main()).getByText('Pectoralis major (sternal head)', { exact: false })).toBeInTheDocument());
+    await waitFor(() => expect(within(main()).getByText('Pectoralis major (sternocostal part)', { exact: false })).toBeInTheDocument());
     await u.click(screen.getByRole('button', { name: t('common.publish') }));
     const dlg = await screen.findByRole('dialog');
     expect(dlg).toHaveTextContent(t('exercises.publish_title', { name: 'Fly copy' }));
@@ -202,7 +205,7 @@ describe('edit exercise', () => {
   it('unused exercise: danger confirm deletes and returns to the list', async () => {
     const u = user();
     devSignInAs('admin');
-    await getApi().exercises.create({ ...(await import('@/shared/lib/domain/content')).blankExercise(), name: 'Gone soon', slug: 'gone-soon', category: 'chest' });
+    await getApi().exercises.create({ ...(await import('@/shared/lib/domain/content')).blankExercise(), name: 'Gone soon', slug: 'gone-soon', category: 'chest', difficulty: 'beginner', exercise_type: 'compound' });
     show('/exercises/gone_soon', <ExerciseEditor id="gone_soon" />);
     await title(t('exercises.edit_title', { name: 'Gone soon' }));
     await u.click(screen.getByRole('button', { name: t('common.delete') }));

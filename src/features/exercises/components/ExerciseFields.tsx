@@ -9,8 +9,8 @@ import { AppLink } from '@/shared/store/navGuard';
 import { CheckboxGroup, RadioGroup } from '@/shared/ui/Choice';
 import { ReadOnlyField, SelectField, TextAreaField, TextField } from '@/shared/ui/Field';
 import { ListField, ReadOnlyList } from '@/shared/ui/ListField';
+import { fieldId, itemErrors } from '@/shared/lib/fieldPaths';
 import { categoryOptions, difficultyOptions, equipmentOptions, mediaSummary, typeOptions } from '../lib/options';
-import { fieldId, itemErrors } from '../lib/form';
 import type { ExerciseDetail } from '../lib/load';
 
 interface Props {

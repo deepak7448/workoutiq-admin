@@ -1,9 +1,10 @@
 /* The program editor's form state and rules (pure, no React). Inputs are kept as typed text and turned into a
    ProgramInput only on submit, so a half-typed number never becomes NaN in the store. Validation is the shared
    validateProgram (the API runs the same rules, row ranges included) on the payload the form would send. */
-import { estMinutes, validateProgram, WEEKDAYS, type FieldErrors, type ProgramInput } from '@/shared/lib/domain/content';
+import { estMinutes, validateProgram, WEEKDAYS, type FieldErrors, type ProgramInput, type ScheduleInput } from '@/shared/lib/domain/content';
 import type { AdminExercise, AdminProgram } from '@/shared/types/admin';
 import type { Access, Difficulty, Id, ScheduleDay } from '@/shared/types/data';
+import { fieldId as fid } from '@/shared/lib/fieldPaths';
 
 /** What the editor needs to know about an exercise (names, draft state, defaults when added). */
 export interface ExerciseLite { id: Id; name: string; draft: boolean; sets: number; reps: string; rest: number }
@@ -17,7 +18,8 @@ export const toExerciseLite = (e: AdminExercise): ExerciseLite => ({
 });
 
 export interface RowDraft { key: number; exercise_id: Id; sets: string; reps: string; rest_s: string; notes: string | null }
-export interface RoutineDraft { id: Id; name: string; focus: string; exercises: RowDraft[] }
+/** `id` is the server's for a saved routine; a routine added here has a local id (`r2`) that is never sent (isNew). */
+export interface RoutineDraft { id: Id; isNew: boolean; name: string; focus: string; exercises: RowDraft[] }
 export interface ProgramDraft {
   name: string; category_id: Id; level: Difficulty | ''; weeks: string; days_per_week: string; access: Access;
   description: string; schedule: ScheduleDay[]; routines: RoutineDraft[];
@@ -48,13 +50,13 @@ export function initEditor(p: AdminProgram | null): EditorState {
       draft: {
         name: '', category_id: '', level: '', weeks: '', days_per_week: '3', access: 'free', description: '',
         schedule: WEEKDAYS.map((day) => ({ day, routine_id: null })),
-        routines: [{ id: 'r1', name: '', focus: '', exercises: [] }],
+        routines: [{ id: 'r1', isNew: true, name: '', focus: '', exercises: [] }],
       },
     };
   }
   let seq = 0;
   const routines = p.routines.map((r) => ({
-    id: r.id, name: r.name, focus: r.focus,
+    id: r.id, isNew: false, name: r.name, focus: r.focus,
     exercises: r.exercises.map((e) => ({ key: ++seq, exercise_id: e.exercise_id, sets: String(e.sets), reps: e.reps, rest_s: String(e.rest_s), notes: e.notes })),
   }));
   // a stored schedule always has the seven days in order; rebuild it so bad data can't drop a day
@@ -85,7 +87,7 @@ export function editorReducer(s: EditorState, a: EditorAction): EditorState {
       const taken = new Set(d.routines.map((r) => r.id));
       let n = d.routines.length + 1;
       while (taken.has(`r${n}`)) n++;
-      return next({ ...d, routines: [...d.routines, { id: `r${n}`, name: '', focus: '', exercises: [] }] });
+      return next({ ...d, routines: [...d.routines, { id: `r${n}`, isNew: true, name: '', focus: '', exercises: [] }] });
     }
     case 'remove_routine': {
       const gone = d.routines[a.ri];
@@ -111,15 +113,22 @@ const num = (v: string) => (v.trim() === '' ? Number.NaN : Number(v));
 export const routineMinutes = (r: RoutineDraft) =>
   estMinutes({ exercises: r.exercises.map((e) => ({ exercise_id: e.exercise_id, sets: num(e.sets) || 0, reps: e.reps, rest_s: num(e.rest_s) || 0, notes: e.notes })) });
 
+/** A day of the schedule as sent: a saved routine by id, a new one by its place in the list (its local id stays here). */
+function scheduleDay(routines: RoutineDraft[], x: ScheduleDay): ScheduleInput {
+  if (!x.routine_id) return { day: x.day, routine_id: null };
+  const index = routines.findIndex((r) => r.id === x.routine_id);
+  return routines[index]?.isNew ? { day: x.day, routine_index: index } : { day: x.day, routine_id: x.routine_id };
+}
+
 /** The API payload. Only called after validateDraft passed, so every number is in range. */
 export function toInput(d: ProgramDraft): ProgramInput {
   return {
     name: d.name, category_id: d.category_id, level: d.level, description: d.description.trim(), access: d.access,
     weeks: d.weeks.trim() === '' ? null : num(d.weeks),
     days_per_week: d.days_per_week.trim() === '' ? '' : num(d.days_per_week),
-    schedule: d.schedule.map((x) => ({ ...x })),
+    schedule: d.schedule.map((x) => scheduleDay(d.routines, x)),
     routines: d.routines.map((r) => ({
-      id: r.id, name: r.name, focus: r.focus.trim(), estimated_minutes: routineMinutes(r),
+      id: r.isNew ? null : r.id, name: r.name, focus: r.focus.trim(), estimated_minutes: routineMinutes(r),
       exercises: r.exercises.map((e) => ({ exercise_id: e.exercise_id, sets: num(e.sets), reps: e.reps.trim(), rest_s: num(e.rest_s), notes: e.notes })),
     })),
   };
@@ -129,11 +138,10 @@ export function validateDraft(d: ProgramDraft): FieldErrors {
   return validateProgram(toInput(d));
 }
 
-/** DOM id of a field path ('routines.0.name' -> 'f-routines-0-name'). Error-summary links and aria use it. */
-export const fid = (path: string) => `f-${path.replace(/\./g, '-')}`;
+export { fid };
 export const addSelectId = (ri: number) => `prog-add-${ri}`;
 /** Where an error-summary link sends focus: the field, or the control that fixes the problem. */
 export function errorTarget(path: string): string {
-  const m = /^routines\.(\d+)\.exercises$/.exec(path);
+  const m = /^routines\[(\d+)\]\.exercises$/.exec(path);
   return m ? addSelectId(Number(m[1])) : fid(path);
 }

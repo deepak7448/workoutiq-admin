@@ -2,14 +2,14 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { t } from '@/shared/copy';
-import { ADMIN_DEMO } from '@/shared/data/admin';
 import { AuditLogScreen } from '@/features/dashboard/components/AuditLogScreen';
 import { DashboardScreen } from '@/features/dashboard/components/DashboardScreen';
 import { auditLine, targetLabel } from '@/features/dashboard/lib/audit';
-import { getApi } from '@/shared/lib/api';
-import { setMode } from '@/shared/lib/api/connection';
-import { devSignInAs } from '@/shared/lib/api/mock/server';
+import { __setApiForTests, getApi } from '@/shared/lib/api';
 import type { AuditRow } from '@/shared/lib/api/types';
+import { setMode } from './fake-api/connection';
+import { createFakeApi, devSignInAs } from './fake-api/server';
+import { ADMIN_DEMO } from './fake-api/data';
 import { db, renderScreen } from './helpers/people';
 
 describe('dashboard', () => {
@@ -40,6 +40,15 @@ describe('dashboard', () => {
     expect(fig.getAttribute('aria-label')).toContain(t('common.sample_tag_sr'));
     await user.click(screen.getAllByRole('button', { name: t('dashboard.chart_table_toggle') })[0]);
     expect(screen.getByRole('table', { name: t('dashboard.chart_dau_title') })).toBeInTheDocument();
+  });
+  it('real numbers (the server sends sample: false): no Sample data tag, and the charts don\'t call them sample data', async () => {
+    devSignInAs('admin');
+    const fake = createFakeApi();
+    __setApiForTests({ ...fake, dashboard: { get: async (o) => ({ ...(await fake.dashboard.get(o)), sample: false }) } });
+    renderScreen(<DashboardScreen />);
+    const fig = await screen.findByRole('img', { name: new RegExp(t('dashboard.chart_dau_title')) }, { timeout: 3000 });
+    expect(fig.getAttribute('aria-label')).not.toContain(t('common.sample_tag_sr'));
+    expect(document.querySelector('.tag-sample')).toBeNull();
   });
   it('offline: the area error with Retry', async () => {
     devSignInAs('admin');
@@ -87,7 +96,7 @@ describe('audit log', () => {
     await screen.findByRole('table', { name: t('audit_log.title') });
     const { getApi } = await import('@/shared/lib/api');
     await act(async () => { await getApi().users.setStatus('u_002', 'suspended'); });
-    await waitFor(() => expect(screen.getAllByRole('row')[1]).toHaveTextContent(`${t('dashboard.audit_actions.user.suspend' as never)} Diya R.`));
+    await waitFor(() => expect(screen.getAllByRole('row')[1]).toHaveTextContent(`${t('dashboard.audit_actions.user.suspend' as never)} ${t('dashboard.audit_target_user')}`));
   });
 });
 

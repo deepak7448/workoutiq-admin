@@ -13,10 +13,12 @@ interface Props {
   /** The selected muscle's meshes (null = nothing selected). Memoised by the caller. */
   meshes: string[] | null;
   views?: BodyView[];
+  /** Muscle id -> display name (memoised by the caller). */
+  names: Record<string, string>;
   onPick: (d: MuscleSelectedDetail) => void;
 }
 
-export function MeshPreviewCard({ versionLabel, meshes, views, onPick }: Props) {
+export function MeshPreviewCard({ versionLabel, meshes, views, names, onPick }: Props) {
   const [unknown, setUnknown] = useState<{ for: string[] | null; names: string[] }>({ for: null, names: [] });
   const onUnknownMeshes = useCallback((names: string[]) => setUnknown({ for: meshes, names }), [meshes]);
   const caption = useMemo(() => {
@@ -35,7 +37,7 @@ export function MeshPreviewCard({ versionLabel, meshes, views, onPick }: Props) 
   return (
     <section className="card" aria-labelledby="mesh-pv-h">
       <CardTitle id="mesh-pv-h">{t('anatomy.mesh_preview')}</CardTitle>
-      <AnatomyPreview meshes={meshes ?? undefined} caption={caption} showFrom={views} onPick={onPick} onUnknownMeshes={onUnknownMeshes} />
+      <AnatomyPreview meshes={meshes ?? undefined} caption={caption} names={names} showFrom={views} onPick={onPick} onUnknownMeshes={onUnknownMeshes} />
       <div className="legend">
         <span><i className="sw-pri" />{t('anatomy.mesh_preview')}</span>
         <span><i className="sw-base" />{t('common.none')}</span>

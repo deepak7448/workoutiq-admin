@@ -1,10 +1,10 @@
 /* App config rules (pure). Own module so the App config screen doesn't pull in every content rule
-   (content.ts re-exports these for existing callers). The form and the mock API use the same checks, and they answer
+   (content.ts re-exports these for existing callers). The form uses the same checks as the server, and they answer
    like the server (API.md §3): field paths ('client_names.admin', 'limits.workout.max_kg') and the server's field
    keys (errors.too_long {max}, errors.too_small {min}, errors.too_large {max}, errors.field_required,
    errors.field_invalid). The config screen turns those into its own wording (features/config/lib/config.ts). */
 import type { Msg } from '@/shared/lib/api/errors';
-import type { ClientNames, CoachLimits, ImageSizes, LimitRanges, Limits, Plans, ProgressRange, Range, UploadLimits, Uploads } from '@/shared/types/data';
+import type { ClientNames, CoachLimits, GrievanceContact, ImageSizes, LimitRanges, Limits, Plans, ProgressRange, Range, Retention, UploadLimits, Uploads } from '@/shared/types/data';
 
 /** The progress ranges a plan can offer (API.md §20 Plans: week|month|year; a fixed enum, not a config value). */
 export const PROGRESS_RANGES: readonly ProgressRange[] = ['week', 'month', 'year'];
@@ -114,12 +114,16 @@ function validateCoach(coach: CoachLimits, ranges: LimitRanges): Record<string, 
   return validateNumbers('coach', coach, ranges.coach);
 }
 
+function validateRetention(retention: Retention, ranges: LimitRanges): Record<string, Msg> {
+  return validateNumbers('retention', retention, ranges.retention);
+}
+
 // The settings made of numbers checked against limits_ranges (plans also holds its on/off switch and range list).
-const NUMBER_SETTING_RULES = { limits: validateLimits, image_sizes: validateImageSizes, plans: validatePlans, uploads: validateUploads, coach: validateCoach };
+const NUMBER_SETTING_RULES = { limits: validateLimits, image_sizes: validateImageSizes, plans: validatePlans, uploads: validateUploads, coach: validateCoach, retention: validateRetention };
 export type NumberSetting = keyof typeof NUMBER_SETTING_RULES;
 export const isNumberSetting = (k: string): k is NumberSetting => k in NUMBER_SETTING_RULES;
 
-/** The whole value of a number setting checked like the server does. `value` is untrusted (the mock gets it from a
+/** The whole value of a number setting checked like the server does. `value` is untrusted (it can come from a
     caller), so anything that isn't an object is invalid as a whole. */
 export function validateNumberSetting(key: NumberSetting, value: unknown, ranges: LimitRanges): Record<string, Msg> {
   if (!isObject(value)) return { [key]: INVALID };
@@ -133,7 +137,7 @@ const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** The test purchase accounts like the server: each item must be a user id (invalid on the item,
     `sandbox_purchase_accounts[2]`); only then are more than `max` (invalid {max}) or repeats (invalid) refused on the
-    list. `ids` is untrusted (the mock gets it from a caller). */
+    list. `ids` is untrusted (it can come from any caller). */
 export function validateSandboxAccounts(ids: unknown, max: number): Record<string, Msg> {
   if (!Array.isArray(ids)) return { [SANDBOX_PATH]: INVALID };
   const errors: Record<string, Msg> = {};
@@ -156,8 +160,44 @@ export function lowersWorkoutLimit(before: Limits, after: Limits): boolean {
     image's shorter side and the video length (like the server, which checks uploads against the setting). */
 export function uploadLimitsFrom(base: UploadLimits, uploads: Uploads): UploadLimits {
   return {
-    ...base,
     image: { ...base.image, max_mb: uploads.image_max_mb, min_px: uploads.image_min_px },
     video: { ...base.video, max_mb: uploads.video_max_mb, max_seconds: uploads.video_max_s },
   };
+}
+
+export const GRIEVANCE_PATH = 'grievance_contact';
+const NAME_MAX = 80;
+const EMAIL_MAX = 254;
+// Like the server (schemas/meta.py): zero-width characters and direction marks could hide or split a word.
+const INVISIBLE = /[\u200b-\u200f]/;
+const NOTICE_VERSION = /^[A-Za-z0-9._-]{1,20}$/;
+// A light check only: the server normalises and checks the address itself.
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validateEmail(v: string): Msg | null {
+  if (!v.trim()) return REQUIRED;
+  if (v.length > EMAIL_MAX) return { key: 'errors.too_long', params: { max: EMAIL_MAX } };
+  return EMAIL.test(v.trim()) ? null : INVALID;
+}
+
+/** The privacy (grievance) contact like the server (DPDP; D-11): a one-line plain name (no markup, no link, nothing
+    hidden; `forbidden` is the maintenance pattern), two emails and an ASCII notice version. It can't be cleared once
+    set, so every field is required. `value` is untrusted (it can come from any caller). */
+export function validateGrievanceContact(value: unknown, forbidden: string): Record<string, Msg> {
+  if (!isObject(value)) return { [GRIEVANCE_PATH]: value == null ? REQUIRED : INVALID };
+  const c = value as Partial<Record<keyof GrievanceContact, unknown>>;
+  const text = (k: keyof GrievanceContact) => (typeof c[k] === 'string' ? (c[k] as string) : '');
+  const errors: Record<string, Msg> = {};
+  const name = text('officer_name');
+  if (!name.trim()) errors[`${GRIEVANCE_PATH}.officer_name`] = REQUIRED;
+  else if (name.length > NAME_MAX) errors[`${GRIEVANCE_PATH}.officer_name`] = { key: 'errors.too_long', params: { max: NAME_MAX } };
+  else if (/[\n<>]|:\/\//.test(name) || INVISIBLE.test(name) || new RegExp(forbidden, 'u').test(name)) errors[`${GRIEVANCE_PATH}.officer_name`] = INVALID;
+  for (const k of ['email', 'breach_contact_email'] as const) {
+    const e = validateEmail(text(k));
+    if (e) errors[`${GRIEVANCE_PATH}.${k}`] = e;
+  }
+  const version = text('privacy_notice_version');
+  if (!version) errors[`${GRIEVANCE_PATH}.privacy_notice_version`] = REQUIRED;
+  else if (!NOTICE_VERSION.test(version)) errors[`${GRIEVANCE_PATH}.privacy_notice_version`] = INVALID;
+  return errors;
 }

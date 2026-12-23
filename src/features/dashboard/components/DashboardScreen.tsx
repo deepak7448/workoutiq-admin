@@ -1,6 +1,6 @@
 'use client';
 /* 1 Dashboard: KPI tiles, two charts (lazy), and the six most recent changes with a link to All changes (only with audit.view).
-   Every number is sample data (admin_demo.json): one page-level Sample data tag. */
+   The server says when the numbers are sample data (DashboardData.sample): then one page-level Sample data tag. */
 import dynamic from 'next/dynamic';
 import { useMemo } from 'react';
 import { t } from '@/shared/copy';
@@ -37,7 +37,7 @@ function DashboardBody({ d }: { d: DashboardData }) {
       <div className="tiles">
         {d.kpis.map((k) => <StatTile key={k.id} value={k.value} label={t(KPI_LABEL[k.id])} note={k.week ? week : undefined} />)}
       </div>
-      <DashboardCharts series={d.series} />
+      <DashboardCharts series={d.series} sample={d.sample} />
       {canAudit && <div className="sec">
         <Card
           title={t('dashboard.recent_changes_title')}
@@ -54,7 +54,7 @@ export function DashboardScreen() {
   const q = useQuery('dashboard', (api, signal) => api.dashboard.get({ signal }));
   return (
     <div className="screen">
-      <PageHeader title={t('dashboard.title')} tags={<SampleTag />} />
+      <PageHeader title={t('dashboard.title')} tags={q.data?.sample && <SampleTag />} />
       <LoadState q={q} area="dashboard" shape="tiles">{(d) => <DashboardBody d={d} />}</LoadState>
     </div>
   );
