@@ -193,7 +193,8 @@ export interface Subscriber {
 
 export interface AuditTarget { type: string; id: Id; version?: number; name?: string }
 /** who is null for system actions and app users. */
-export interface AuditEntry { id: Id; who: Id | null; role: StaffRole; action: string; target: AuditTarget; when: string }
+/** role 'system': a server task or a script (seed, create_staff), whose `who` is null. */
+export interface AuditEntry { id: Id; who: Id | null; role: StaffRole | 'system'; action: string; target: AuditTarget; when: string }
 
 export type FeaturedSlotId = 'home_program' | 'explore_exercise' | 'nutrition_food';
 export interface FeaturedItem { id: Id; slot: FeaturedSlotId; item_id: Id; start: string; end: string }

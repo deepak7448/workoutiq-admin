@@ -10,8 +10,10 @@ const ROLE_KEYS = {
   support: 'top_bar.role_support',
 } as const;
 
-/** "User", "Admin", "Content editor", "Support". */
-export const roleLabel = (r: UserRole): string => t(ROLE_KEYS[r]);
+/** "User", "Admin", "Content editor", "Support"; "System" for a server task or script. A role the admin doesn't
+    know yet shows its id instead of breaking the page. */
+export const roleLabel = (r: UserRole | 'system'): string =>
+  r === 'system' ? t('common.system') : r in ROLE_KEYS ? t(ROLE_KEYS[r]) : r;
 
 const CONFIG_KEYS = {
   coach_enabled: 'config.coach_enabled',

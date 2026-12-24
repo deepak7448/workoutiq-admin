@@ -31,6 +31,8 @@ export const whoLabel = (e: AuditRow): string => (e.who ? e.who_name ?? t('commo
 
 /** "Meera K. (Admin) suspended an app user" */
 export function auditLine(e: AuditRow): string {
+  // A server task or script has no role to show beside "System".
+  if (e.role === 'system') return t('dashboard.audit_line_system', { name: whoLabel(e), action: actionLabel(e.action), target: targetLabel(e) });
   return t('dashboard.audit_line', { name: whoLabel(e), role: roleLabel(e.role), action: actionLabel(e.action), target: targetLabel(e) });
 }
 
