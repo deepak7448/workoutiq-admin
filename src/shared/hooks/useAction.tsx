@@ -1,8 +1,9 @@
 'use client';
 /* One hook for every server action a staff member starts (Save, Publish, Suspend, Upload …), same pattern as the
    prototype's simAct():
-   - while it runs the button is aria-busy + aria-disabled and a "Saving…" line shows (StatusSlot); after 10 s a
-     "Still working" line; a click while slow restarts it;
+   - while it runs the button is aria-busy + aria-disabled and the busy text ("Saving") is announced to screen
+     readers only (no visible busy line, user 2026-12-24); after 10 s a visible "Still working" line (statusSlot);
+     a click while slow restarts it;
    - offline / server failures show ONE error toast (no Retry button) that says what to do; the button keeps focus
      and points aria-describedby at the toast's message until it is dismissed;
    - validation / conflict / not-found errors come back to the caller to show inline (field errors, blocked dialog);
@@ -15,7 +16,6 @@ import { ApiError } from '@/shared/lib/api/errors';
 import { SLOW_LINE_AFTER_MS } from '@/shared/lib/api/connection';
 import { useToast } from '@/shared/store/toast';
 import { useAnnounce } from '@/shared/store/announce';
-import { Icon } from '@/shared/ui/Icon';
 
 export type ActionKind = 'save' | 'action' | 'upload' | 'signin';
 export interface RunOptions {
@@ -23,7 +23,7 @@ export interface RunOptions {
   kind?: ActionKind;
   /** The button's visible text, used in "Click {action} again". */
   label?: string;
-  /** Busy line, e.g. t('exercises.save_loading'). Default common.saving. */
+  /** Busy text announced to screen readers, e.g. t('exercises.save_loading'). Default common.saving. */
   busy?: string;
   /** Overrides the offline / server error toast text (e.g. anatomy.publish_error_offline). */
   errorText?: Partial<Record<'offline' | 'server', string>>;
@@ -46,7 +46,6 @@ export function useAction(id: string) {
   const say = useAnnounce();
   const [phase, setPhase] = useState<Phase>('idle');
   const [slow, setSlow] = useState(false);
-  const [busyText, setBusyText] = useState('');
   const ctrl = useRef<AbortController | null>(null);
   const slowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastKey = `act:${id}`;
@@ -62,7 +61,6 @@ export function useAction(id: string) {
     toast.dismiss(toastKey);
     toast.dismiss('invalid');
     const busy = o.busy ?? t('common.saving');
-    setBusyText(busy);
     setPhase('busy');
     setSlow(false);
     say(busy);
@@ -107,11 +105,10 @@ export function useAction(id: string) {
     'aria-describedby': phase === 'error' ? msgId : undefined,
   }), [busy, slow, phase, msgId]);
 
-  /** The busy / slow line under the button (empty when idle). */
-  const statusSlot: ReactNode = busy ? (
+  /** The "Still working" line under the button, only once the action is slow. */
+  const statusSlot: ReactNode = busy && slow ? (
     <div className="st-slot" data-slot={id}>
-      <p className="st-busy"><Icon name="hourglass_top" /><span>{busyText}…</span></p>
-      {slow && <p className="st-slow">{t('common.slow_line_action')}</p>}
+      <p className="st-slow">{t('common.slow_line_action')}</p>
     </div>
   ) : null;
 

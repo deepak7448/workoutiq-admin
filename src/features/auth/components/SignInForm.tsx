@@ -59,7 +59,7 @@ export function SignInForm() {
       setErrors({});
       setEnded(null);
       clearQueryCache();
-      say(''); // the "Signing in" busy line is over; the dashboard's title takes focus next
+      say(''); // the "Signing in" announcement is over; the dashboard's title takes focus next
       requestTitleFocus();
       return;
     }

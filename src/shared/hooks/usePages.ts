@@ -1,7 +1,7 @@
 'use client';
 /* Every paged list ({items, next_cursor, total}: users, audit, reports, subscribers) shows its first page from the
    screen's query and appends the next pages here. A new first page (a re-read after a save, other filters) starts
-   over. Loading more is an action (useAction): busy line, one error toast on offline / server, cancelled on leave. */
+   over. Loading more is an action (useAction): busy button, one error toast on offline / server, cancelled on leave. */
 import { useCallback, useState } from 'react';
 import { t } from '@/shared/copy';
 import type { Page } from '@/shared/lib/api/types';

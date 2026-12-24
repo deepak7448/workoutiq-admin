@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { t } from '@/shared/copy';
 import { Providers } from '@/shared/layout/Providers';
+import { useAction } from '@/shared/hooks/useAction';
 import { useToast } from '@/shared/store/toast';
 import { Button } from '@/shared/ui/Button';
 import { DataTable, type Column } from '@/shared/ui/DataTable';
@@ -58,6 +59,20 @@ function DialogHarness() {
     </>
   );
 }
+
+describe('action busy state', () => {
+  function SaveDemo() {
+    const act = useAction('demo');
+    return <><Button {...act.buttonProps} onClick={() => void act.run(() => new Promise(() => undefined), { busy: 'Saving' })}>Save</Button>{act.statusSlot}</>;
+  }
+  it('busy: button is aria-busy, busy text is only announced (no visible line, user 2026-12-24)', async () => {
+    wrap(<SaveDemo />);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('aria-busy', 'true');
+    expect(document.querySelector('[data-slot="demo"]')).toBeNull();
+    expect(await screen.findByText('Saving')).toHaveClass('sr-only');
+  });
+});
 
 describe('dialog', () => {
   it('labelled + described, focus moves in, Tab is trapped, Escape closes, focus returns to the opener', async () => {
