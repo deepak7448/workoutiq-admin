@@ -42,7 +42,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       className={classes(shown, size, className)}
       onClick={(e) => { if (disabled) { e.preventDefault(); return; } onClick?.(e); }}
     >
-      {icon && <Icon name={icon} />}
+      {/* Busy: the spinner takes the icon's place (static under reduced motion); the busy text is announced by useAction. */}
+      {rest['aria-busy'] ? <i className="spin btn-spin" aria-hidden="true" /> : icon && <Icon name={icon} />}
       {children}
     </button>
   );

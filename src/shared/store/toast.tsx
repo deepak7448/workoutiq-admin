@@ -1,7 +1,8 @@
 'use client';
 /* Typed toasts (look B admin, fitzone-admin-v1.html; copy_admin toast.note + toast.note_v2):
    - one stack, bottom right, newest on top, at most 3 (the oldest that doesn't hold focus goes, non-errors first);
-   - success / info hide after 8 s, warning after 10 s, errors stay until dismissed or replaced;
+   - success / info hide after 8 s, warning and error after 10 s (errors auto-hide too: user 2026-12-24); the timer
+     pauses while the pointer is over a toast or it holds focus, so it can still be read and closed;
    - error is role="alert" (assertive), the others role="status" (polite); the text is written a beat after the toast
      is attached, so screen readers announce it; a hidden type word ("Error: …") leads the message;
    - every toast has a close button (toast.dismiss); there is NO Retry button: each error says what to do and focus
@@ -25,8 +26,10 @@ export interface ToastOptions {
 }
 interface ToastItem extends ToastOptions { id: number; type: ToastType; text: string }
 
-export const TOAST_MS: Record<ToastType, number> = { success: 8000, info: 8000, warning: 10000, error: 0 };
+export const TOAST_MS: Record<ToastType, number> = { success: 8000, info: 8000, warning: 10000, error: 10000 };
 export const TOAST_MAX = 3;
+/** The slide-out before a toast is removed (matches .toast[data-leaving] in ui.css). */
+const TOAST_LEAVE_MS = 200;
 
 interface ToastApi {
   show: (text: string, type?: ToastType, o?: ToastOptions) => number;
@@ -115,6 +118,14 @@ function ToastView({ item, onClose, retRef }: { item: ToastItem; onClose: (id: n
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const held = useRef(false);
   const el = useRef<HTMLDivElement>(null);
+  const [leaving, setLeaving] = useState(false);
+  /** Closes after the slide-out (user 2026-12-24: "use animation"); at once under reduced motion. */
+  const leave = useCallback(() => {
+    const still = typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) { onClose(item.id); return; }
+    setLeaving(true);
+    setTimeout(() => onClose(item.id), TOAST_LEAVE_MS);
+  }, [item.id, onClose]);
 
   // written after attach so the live region exists before its text changes
   useEffect(() => { const h = setTimeout(() => setText(item.text), 30); return () => clearTimeout(h); }, [item.text]);
@@ -123,8 +134,8 @@ function ToastView({ item, onClose, retRef }: { item: ToastItem; onClose: (id: n
     if (!TOAST_MS[item.type] || held.current) return;
     if (timer.current) clearTimeout(timer.current);
     started.current = Date.now();
-    timer.current = setTimeout(() => onClose(item.id), left.current);
-  }, [item.id, item.type, onClose]);
+    timer.current = setTimeout(leave, left.current);
+  }, [item.type, leave]);
   const hold = () => {
     if (!TOAST_MS[item.type] || held.current) return;
     held.current = true;
@@ -144,6 +155,7 @@ function ToastView({ item, onClose, retRef }: { item: ToastItem; onClose: (id: n
       ref={el}
       id={`toast-${item.id}`}
       className="toast"
+      data-leaving={leaving || undefined}
       data-type={item.type}
       role={item.type === 'error' ? 'alert' : 'status'}
       aria-atomic="true"
@@ -151,7 +163,7 @@ function ToastView({ item, onClose, retRef }: { item: ToastItem; onClose: (id: n
       onMouseLeave={release}
       onFocus={(e) => { if (e.relatedTarget instanceof HTMLElement && !e.currentTarget.parentElement?.contains(e.relatedTarget)) retRef.current = e.relatedTarget; hold(); }}
       onBlur={() => setTimeout(release, 0)}
-      onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(item.id); } }}
+      onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); leave(); } }}
     >
       <span className="toast-ico"><ToastIcon name={item.type} /></span>
       <p className="toast-msg" id={item.msgId}>
@@ -162,7 +174,7 @@ function ToastView({ item, onClose, retRef }: { item: ToastItem; onClose: (id: n
           {item.action.label}
         </button>
       )}
-      <button type="button" className="toast-x" aria-label={t('toast.dismiss')} onClick={() => onClose(item.id)}>
+      <button type="button" className="toast-x" aria-label={t('toast.dismiss')} onClick={leave}>
         <ToastIcon name="close" />
       </button>
     </div>

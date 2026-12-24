@@ -76,7 +76,7 @@ describe('Brand', () => {
   });
   it('shows on the sign-in card', () => {
     const { container } = render(<Providers><SignInForm /></Providers>);
-    expect(container.querySelector('.card.signin .brand svg.lmk[aria-hidden="true"]')).not.toBeNull();
+    expect(container.querySelector('.card.signin .signin-tile svg.lmk[aria-hidden="true"]')).not.toBeNull();
   });
 });
 

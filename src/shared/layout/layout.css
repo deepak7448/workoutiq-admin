@@ -50,9 +50,42 @@
 .screen:has(.save-bar) { padding-bottom: 0; }
 .offbar { display: flex; align-items: center; gap: var(--s2); min-height: 36px; margin: calc(-1 * var(--s6)) calc(-1 * var(--s8)) var(--s5); padding: var(--s1) var(--s8); background: var(--card-2); color: var(--text); font-weight: 600; box-shadow: inset 0 -1px 0 var(--line-strong); }
 
-.signed-out { min-height: 100vh; display: grid; place-items: center; padding: var(--s6); }
-.signin { width: min(440px, 100%); }
-.signin .title { margin-bottom: var(--s3); }
+/* Sign in (user picture 2026-12-24). The background's soft blue waves are static elliptical bands (radial gradients
+   that are clear inside and out) made from --accent: no image, no new colour, nothing to animate. */
+.signed-out {
+  min-height: 100vh; display: grid; place-items: center; padding: var(--s6);
+  background:
+    radial-gradient(ellipse 75% 55% at -5% 100%, transparent 58%, color-mix(in srgb, var(--accent) 20%, transparent) 66%, transparent 76%),
+    radial-gradient(ellipse 90% 60% at -15% 110%, transparent 62%, color-mix(in srgb, var(--accent) 12%, transparent) 70%, transparent 80%),
+    radial-gradient(ellipse 70% 60% at 108% 8%, transparent 56%, color-mix(in srgb, var(--accent) 18%, transparent) 64%, transparent 74%),
+    radial-gradient(ellipse 85% 70% at 115% 0%, transparent 60%, color-mix(in srgb, var(--accent) 10%, transparent) 68%, transparent 78%),
+    var(--bg);
+}
+.card.signin { width: min(520px, 100%); gap: var(--s5); padding: var(--s8); border-radius: var(--r-card); }
+.signin-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; padding-bottom: var(--s5); border-bottom: 1px solid var(--line); }
+.signin-brand { display: flex; align-items: center; gap: var(--s3); }
+/* As the phone's Log in (login_view.dart): a --card tile with a hairline, the mark in --text with its dot in
+   --accent-text, and "IQ" of the wordmark in --accent-text */
+.signin-tile { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r-input); background: var(--card); border: 1px solid var(--line); }
+.signin-tile .lmk { width: 38px; height: 38px; color: var(--text); }
+.signin-tile .lmk-dot { fill: var(--accent-text); }
+.signin-name .iq { color: var(--accent-text); }
+/* Sized so the two lines stand as tall as the 56px tile (28·1.15 + 4 + 14·1.45), as in the user's picture */
+.signin-name { display: block; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-h1); line-height: var(--lh-h1); letter-spacing: -.015em; color: var(--text); }
+/* "Admin console" is shown in capitals like the logo's tagline; the copy stays sentence case for screen readers */
+.signin-name + small { display: block; margin-top: 4px; font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: var(--text-2); }
+.signin .lead { margin-top: calc(-1 * var(--s3)); font-size: var(--fs-body); }
+.signin .in { min-height: 52px; font-size: 17px; }
+/* Field labels read at body-ish size here, as in the user's picture (the app-wide .lbl is the 12px caption) */
+.signin label { font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: 600; }
+.signin .pw .in { padding-right: 52px; }
+.signin .pw .icon-btn { top: 2px; width: 44px; height: 44px; }
+.signin #si-submit { width: 100%; min-height: 44px; }
+/* Fields not filled yet: a faded blue, so it still reads as the sign-in button but clearly off (user 2026-12-24:
+   "improve color"); clicks do nothing */
+.signin #si-submit[data-off] { background: color-mix(in srgb, var(--accent) 32%, var(--card)); color: color-mix(in srgb, var(--on-accent) 55%, transparent); box-shadow: none; cursor: not-allowed; }
+.signin-foot { display: flex; align-items: center; gap: var(--s3); color: var(--text-2); font-size: var(--fs-sm); }
+.signin-foot::before, .signin-foot::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
 
 @media (max-width: 1279px) {
   .nav-toggle { display: none; }

@@ -73,6 +73,20 @@ export function NoteBox({ icon = 'info', children }: { icon?: IconName; children
   return <div className="note-box"><Icon name={icon} /><span>{children}</span></div>;
 }
 
+/** A refusal explained in place (sign-in): danger-tinted box, icon + bold title + text. tabIndex -1 so the form can
+    move focus to it; on focus a screen reader reads the title (name) and the text (description). */
+export function AlertBox({ id, icon, title, children }: { id: string; icon: IconName; title: string; children: ReactNode }) {
+  return (
+    <div className="alert-box" id={id} tabIndex={-1} role="group" aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`}>
+      <Icon name={icon} size="lg" />
+      <div>
+        <b id={`${id}-t`}>{title}</b>
+        <p id={`${id}-d`}>{children}</p>
+      </div>
+    </div>
+  );
+}
+
 /** A labelled placeholder plate: never an invented image or video. */
 export function PlaceholderPlate({ icon = 'image', title, children }: { icon?: IconName; title: string; children?: ReactNode }) {
   return <div className="plate"><Icon name={icon} size="lg" /><b>{title}</b>{children}</div>;

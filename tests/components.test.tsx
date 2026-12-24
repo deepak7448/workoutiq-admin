@@ -72,6 +72,20 @@ describe('action busy state', () => {
     expect(document.querySelector('[data-slot="demo"]')).toBeNull();
     expect(await screen.findByText('Saving')).toHaveClass('sr-only');
   });
+  it('busy: a spinner shows inside the button, in place of its icon, hidden from screen readers', async () => {
+    function IconDemo() {
+      const act = useAction('demo2');
+      return <Button icon="login" {...act.buttonProps} onClick={() => void act.run(() => new Promise(() => undefined), { busy: 'Signing in' })}>Go</Button>;
+    }
+    wrap(<IconDemo />);
+    const btn = screen.getByRole('button', { name: 'Go' });
+    expect(btn.querySelector('.spin')).toBeNull();
+    await userEvent.click(btn);
+    const spin = btn.querySelector('.spin');
+    expect(spin).not.toBeNull();
+    expect(spin).toHaveAttribute('aria-hidden', 'true');
+    expect(btn.querySelector('svg')).toBeNull();
+  });
 });
 
 describe('dialog', () => {
@@ -133,13 +147,15 @@ describe('toasts', () => {
     expect(toasts[0]).toHaveAttribute('data-type', 'error');
     expect(document.querySelectorAll('.toast[data-type="error"]')).toHaveLength(1);
   });
-  it('success hides after 8 s; error stays', async () => {
+  it('success hides after 8 s; an error after 10 s (user 2026-12-24: errors auto-hide too)', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     wrap(<ToastHarness />);
     act(() => { screen.getByRole('button', { name: 'ok' }).click(); screen.getByRole('button', { name: 'err' }).click(); });
     await act(async () => { await vi.advanceTimersByTimeAsync(8100); });
     expect(document.querySelectorAll('.toast')).toHaveLength(1);
     expect(document.querySelector('.toast')).toHaveAttribute('data-type', 'error');
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    expect(document.querySelectorAll('.toast')).toHaveLength(0);
   });
   it('Undo runs its action and closes the toast', async () => {
     const user = userEvent.setup();

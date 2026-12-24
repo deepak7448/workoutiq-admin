@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { t } from '@/shared/copy';
 import { AuditLogScreen } from '@/features/dashboard/components/AuditLogScreen';
 import { DashboardScreen } from '@/features/dashboard/components/DashboardScreen';
-import { auditLine, targetLabel } from '@/features/dashboard/lib/audit';
+import { actionLabel, auditLine, targetLabel } from '@/features/dashboard/lib/audit';
+import { roleLabel } from '@/shared/lib/people';
 import { __setApiForTests, getApi } from '@/shared/lib/api';
 import type { AuditRow } from '@/shared/lib/api/types';
 import { setMode } from './fake-api/connection';
@@ -114,5 +115,12 @@ describe('audit lines', () => {
   });
   it('an unknown action shows its id instead of failing', () => {
     expect(auditLine({ ...base, action: 'x.unknown' })).toContain('x.unknown');
+  });
+  // The page crashed on a change made by a script (create_staff, seed --set): the server sends role 'system' (2026-12-24).
+  it('a change by a server task or script reads "System …" with no role, and the role column says System', () => {
+    const system: AuditRow = { ...base, who: null, who_name: null, role: 'system', action: 'staff.create', target: { type: 'user', id: 'u_1' } };
+    expect(auditLine(system)).toBe(t('dashboard.audit_line_system', { name: t('common.system'), action: actionLabel('staff.create'), target: t('dashboard.audit_target_user') }));
+    expect(roleLabel('system')).toBe(t('common.system'));
+    expect(roleLabel('owner' as never)).toBe('owner');
   });
 });

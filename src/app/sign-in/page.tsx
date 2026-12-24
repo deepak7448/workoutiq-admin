@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { t } from '@/shared/copy';
 import { SignInForm } from '@/features/auth/components/SignInForm';
 
-export const metadata: Metadata = { title: t('sign_in.submit') };
+export const metadata: Metadata = { title: t('sign_in.title') };
 
 export default function SignInPage() {
   return (

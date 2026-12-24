@@ -56,15 +56,18 @@ describe('route guard', () => {
 });
 
 describe('sign in', () => {
-  it('field errors under fields + error toast; then wrong password line; then success', async () => {
+  it('the button is off until both fields are filled (user 2026-12-24); then wrong password line; then success', async () => {
     const user = userEvent.setup();
     render(<Providers><SignInForm /></Providers>);
-    await user.click(screen.getByRole('button', { name: t('sign_in.submit') }));
-    expect(await screen.findByText(t('sign_in.error_email_required'))).toBeInTheDocument();
-    expect(screen.getByLabelText(t('sign_in.email_label'))).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByLabelText(t('sign_in.email_label'))).toHaveFocus();
+    const submit = () => screen.getByRole('button', { name: t('sign_in.submit') });
+    expect(submit()).toHaveAttribute('data-off');
+    await user.click(submit());
+    expect(screen.queryByText(t('sign_in.error_email_required'))).toBeNull();
+    expect(document.querySelector('.toast')).toBeNull();
     await user.type(screen.getByLabelText(t('sign_in.email_label')), 'meera.k@example.com');
+    expect(submit()).toHaveAttribute('data-off');
     await user.type(screen.getByLabelText(t('sign_in.password_label')), 'nope');
+    expect(submit()).not.toHaveAttribute('data-off');
     await user.click(screen.getByRole('button', { name: t('sign_in.submit') }));
     expect(await screen.findByText(t('sign_in.error_wrong'))).toBeInTheDocument();
     await user.clear(screen.getByLabelText(t('sign_in.password_label')));
@@ -82,6 +85,36 @@ describe('sign in', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(t('toast.signin_error_offline')));
     expect(screen.getByRole('button', { name: t('sign_in.submit') }).getAttribute('aria-describedby')).toContain('acterr-signin');
     expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
+  });
+  it('header Staff only tag and footer line; no refusal box until a refusal', () => {
+    render(<Providers><SignInForm /></Providers>);
+    expect(screen.getByText(t('sign_in.staff_tag'))).toBeInTheDocument();
+    expect(screen.getByText(t('sign_in.footer'))).toBeInTheDocument();
+    expect(screen.getByText(t('sign_in.console_name'))).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: t('sign_in.not_staff_title') })).toBeNull();
+    expect(screen.queryByRole('group', { name: t('sign_in.error_title') })).toBeNull();
+  });
+  it('a non-staff account: the Access restricted box takes focus and describes the email field', async () => {
+    const user = userEvent.setup();
+    render(<Providers><SignInForm /></Providers>);
+    await user.type(screen.getByLabelText(t('sign_in.email_label')), 'diya.r@example.com');
+    await user.type(screen.getByLabelText(t('sign_in.password_label')), DEMO_AUTH.demo_password);
+    await user.click(screen.getByRole('button', { name: t('sign_in.submit') }));
+    const box = await screen.findByRole('group', { name: t('sign_in.not_staff_title') });
+    expect(box).toHaveAccessibleDescription(t('sign_in.not_staff'));
+    await waitFor(() => expect(box).toHaveFocus());
+    expect(screen.getByLabelText(t('sign_in.email_label')).getAttribute('aria-describedby')).toContain('si-err');
+    expect(nav.replace).not.toHaveBeenCalled();
+  });
+  it('a wrong password uses the same box with its own title', async () => {
+    const user = userEvent.setup();
+    render(<Providers><SignInForm /></Providers>);
+    await user.type(screen.getByLabelText(t('sign_in.email_label')), 'meera.k@example.com');
+    await user.type(screen.getByLabelText(t('sign_in.password_label')), 'nope');
+    await user.click(screen.getByRole('button', { name: t('sign_in.submit') }));
+    const box = await screen.findByRole('group', { name: t('sign_in.error_title') });
+    expect(box).toHaveAccessibleDescription(t('sign_in.error_wrong'));
+    await waitFor(() => expect(box).toHaveFocus());
   });
 });
 
