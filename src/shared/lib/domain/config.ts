@@ -4,7 +4,7 @@
    keys (errors.too_long {max}, errors.too_small {min}, errors.too_large {max}, errors.field_required,
    errors.field_invalid). The config screen turns those into its own wording (features/config/lib/config.ts). */
 import type { Msg } from '@/shared/lib/api/errors';
-import type { ClientNames, CoachLimits, GrievanceContact, ImageSizes, LimitRanges, Limits, Plans, ProgressRange, Range, Retention, UploadLimits, Uploads } from '@/shared/types/data';
+import type { ClientNames, CoachLimits, GrievanceContact, ImageSizes, LimitRanges, Limits, OwnItems, Plans, ProgressRange, Range, Retention, UploadLimits, Uploads } from '@/shared/types/data';
 
 /** The progress ranges a plan can offer (API.md §20 Plans: week|month|year; a fixed enum, not a config value). */
 export const PROGRESS_RANGES: readonly ProgressRange[] = ['week', 'month', 'year'];
@@ -118,8 +118,12 @@ function validateRetention(retention: Retention, ranges: LimitRanges): Record<st
   return validateNumbers('retention', retention, ranges.retention);
 }
 
+function validateOwnItems(ownItems: OwnItems, ranges: LimitRanges): Record<string, Msg> {
+  return validateNumbers('own_items', ownItems, ranges.own_items);
+}
+
 // The settings made of numbers checked against limits_ranges (plans also holds its on/off switch and range list).
-const NUMBER_SETTING_RULES = { limits: validateLimits, image_sizes: validateImageSizes, plans: validatePlans, uploads: validateUploads, coach: validateCoach, retention: validateRetention };
+const NUMBER_SETTING_RULES = { limits: validateLimits, image_sizes: validateImageSizes, plans: validatePlans, uploads: validateUploads, coach: validateCoach, retention: validateRetention, own_items: validateOwnItems };
 export type NumberSetting = keyof typeof NUMBER_SETTING_RULES;
 export const isNumberSetting = (k: string): k is NumberSetting => k in NUMBER_SETTING_RULES;
 
@@ -154,6 +158,11 @@ export function validateSandboxAccounts(ids: unknown, max: number): Record<strin
     Daily caps don't matter here (they only count new uploads). */
 export function lowersWorkoutLimit(before: Limits, after: Limits): boolean {
   return (Object.keys(before.workout) as (keyof Limits['workout'])[]).some((k) => after.workout[k] < before.workout[k]);
+}
+
+/** True when either own-items limit goes down (people over it keep theirs; only new ones are refused). */
+export function lowersOwnItems(before: OwnItems, after: OwnItems): boolean {
+  return after.max_foods < before.max_foods || after.max_exercises < before.max_exercises;
 }
 
 /** The media checks in force: upload_limits gives the file types; the admin's `uploads` setting gives the sizes, the

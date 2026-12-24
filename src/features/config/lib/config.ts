@@ -7,7 +7,7 @@ import type { Msg } from '@/shared/lib/api/errors';
 import { msgText } from '@/shared/lib/api/msg';
 import type { AdminConfig, ConfigValues } from '@/shared/lib/api/types';
 import {
-  GRIEVANCE_PATH, lowersWorkoutLimit, PROGRESS_RANGES, SANDBOX_PATH, validateClientNames, validateGrievanceContact, validateMaintenance,
+  GRIEVANCE_PATH, lowersOwnItems, lowersWorkoutLimit, PROGRESS_RANGES, SANDBOX_PATH, validateClientNames, validateGrievanceContact, validateMaintenance,
   validateMinVersion, validateNumberSetting, validateSandboxAccounts, type NumberSetting,
 } from '@/shared/lib/domain/config';
 import type { GrievanceContact, Range } from '@/shared/types/data';
@@ -79,16 +79,24 @@ export const COACH_LIMIT_FIELDS = [
 ];
 export const COACH_PRICE_FIELDS = [numberField('coach.price_per_mtok_in_inr', 'config.units.rupees'), numberField('coach.price_per_mtok_out_inr', 'config.units.rupees')];
 const COACH_FIELDS = [...COACH_LIMIT_FIELDS, ...COACH_PRICE_FIELDS];
+/** A number field labelled from its own setting's labels (config.<setting>_labels.<key>), for settings whose field
+    names would clash with the shared limit_labels (own_items.max_exercises vs limits.workout.max_exercises). */
+const settingField = (setting: string, key: string, unit: CopyKey): NumberField =>
+  ({ path: `${setting}.${key}`, label: `config.${setting}_labels.${key}` as CopyKey, unit });
 /** How long the nightly purge keeps what it removes (DPDP; D-9). The audit log's floor is the database's 2 years. */
-const retentionField = (key: string, unit: CopyKey): NumberField => ({ path: `retention.${key}`, label: `config.retention_labels.${key}` as CopyKey, unit });
 export const RETENTION_FIELDS = [
-  retentionField('audit_log_months', 'config.units.months'),
-  retentionField('store_events_months', 'config.units.months'),
-  retentionField('export_file_hours', 'config.units.hours'),
-  retentionField('export_row_days', 'config.units.days'),
-  retentionField('staging_upload_hours', 'config.units.hours'),
-  retentionField('refresh_token_days', 'config.units.days'),
-  retentionField('email_code_days', 'config.units.days'),
+  settingField('retention', 'audit_log_months', 'config.units.months'),
+  settingField('retention', 'store_events_months', 'config.units.months'),
+  settingField('retention', 'export_file_hours', 'config.units.hours'),
+  settingField('retention', 'export_row_days', 'config.units.days'),
+  settingField('retention', 'staging_upload_hours', 'config.units.hours'),
+  settingField('retention', 'refresh_token_days', 'config.units.days'),
+  settingField('retention', 'email_code_days', 'config.units.days'),
+];
+/** How many of their own foods and exercises a person may keep. */
+export const OWN_ITEM_FIELDS = [
+  settingField('own_items', 'max_foods', 'config.units.foods'),
+  settingField('own_items', 'max_exercises', 'config.units.exercises'),
 ];
 
 /** The privacy (grievance) contact's fields (DPDP; D-11), with the input's type. Labels: config.grievance_labels.<key>. */
@@ -107,6 +115,7 @@ const NUMBER_FIELDS: Record<NumberSetting, NumberField[]> = {
   uploads: UPLOAD_FIELDS,
   coach: COACH_FIELDS,
   retention: RETENTION_FIELDS,
+  own_items: OWN_ITEM_FIELDS,
 };
 
 /** The field paths each setting owns (to clear its draft after a save, and to match 422 paths to fields). */
@@ -121,6 +130,7 @@ export const SETTING_PATHS: Record<TextSetting, string[]> = {
   coach: COACH_FIELDS.map((f) => f.path),
   sandbox_purchase_accounts: [SANDBOX_PATH],
   retention: RETENTION_FIELDS.map((f) => f.path),
+  own_items: OWN_ITEM_FIELDS.map((f) => f.path),
   grievance_contact: GRIEVANCE_FIELDS.map((f) => grievancePath(f.key)),
 };
 
@@ -199,6 +209,7 @@ const FIELD_KEYS: Record<string, Partial<Record<string, CopyKey>>> = {
   uploads: WHOLE_NUMBER,
   coach: WHOLE_NUMBER,
   retention: WHOLE_NUMBER,
+  own_items: WHOLE_NUMBER,
   [grievancePath('officer_name')]: { 'errors.field_invalid': 'config.grievance_name_chars' },
   [grievancePath('email')]: { 'errors.field_invalid': 'config.grievance_email_invalid' },
   [grievancePath('breach_contact_email')]: { 'errors.field_invalid': 'config.grievance_email_invalid' },
@@ -271,7 +282,7 @@ export function checkSetting(s: TextSetting, value: (path: string) => string, c:
 
 export interface ConfirmCopy { title: string; body: string; warning?: string; confirm: string; toast: string; icon: 'toggle_on' | 'toggle_off' | 'check' }
 
-/** `saved` is the config before the change (lowering a workout limit adds a warning). */
+/** `saved` is the config before the change (lowering a workout limit or an own-items limit adds a warning). */
 export function confirmCopy(c: Change, saved: AdminConfig): ConfirmCopy {
   const setting = configLabel(c.key);
   const saveCopy = (body: string, warning?: string): ConfirmCopy => ({ title: t('config.confirm_title', { setting }), body, warning, confirm: t('config.confirm'), toast: t('config.toast_saved'), icon: 'check' });
@@ -287,6 +298,8 @@ export function confirmCopy(c: Change, saved: AdminConfig): ConfirmCopy {
     case 'coach': return saveCopy(t('config.confirm_coach_body'));
     case 'sandbox_purchase_accounts': return saveCopy(t('config.confirm_sandbox_body'));
     case 'retention': return saveCopy(t('config.confirm_retention_body'));
+    case 'own_items':
+      return saveCopy(t('config.confirm_own_items_body'), lowersOwnItems(saved.values.own_items, c.value) ? t('config.own_items_lowered_warning') : undefined);
     case 'grievance_contact': return saveCopy(t('config.confirm_grievance_body'));
   }
   const on = c.value;

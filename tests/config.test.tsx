@@ -5,7 +5,7 @@ import { t } from '@/shared/copy';
 import { ConfigScreen } from '@/features/config/components/ConfigScreen';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { checkSetting, confirmCopy, durationText, fieldErrorTexts, textValues } from '@/features/config/lib/config';
-import { lowersWorkoutLimit, validateClientNames, validateMaintenance, validateNumberSetting } from '@/shared/lib/domain/config';
+import { lowersOwnItems, lowersWorkoutLimit, validateClientNames, validateMaintenance, validateNumberSetting } from '@/shared/lib/domain/config';
 import { getApi } from '@/shared/lib/api';
 import { MATRIX } from '@/shared/lib/rbac';
 import { devSignInAs } from './fake-api/server';
@@ -655,5 +655,68 @@ describe('app config: sign-in email names and limits', () => {
     await expect(getApi().config.set('coach', noDaily as never)).rejects.toMatchObject({ fields: { 'coach.daily_messages': { key: 'errors.field_required' } } });
     await expect(getApi().config.set('coach', null as never)).rejects.toMatchObject({ fields: { coach: { key: 'errors.field_invalid' } } });
     await expect(getApi().config.set('unknown' as never, 1 as never)).rejects.toMatchObject({ fields: { key: { key: 'errors.field_invalid' } } });
+  });
+});
+
+describe('app config: own foods and exercises', () => {
+  const label = (k: 'max_foods' | 'max_exercises') => t(`config.own_items_labels.${k}`);
+  it('help and range with unit described; out of range is refused with focus; lowering warns that nothing is deleted; saved and audited', async () => {
+    const user = userEvent.setup();
+    devSignInAs('admin');
+    renderScreen(<ConfigScreen />);
+    const { own_items: own, limits_ranges: r } = db().config;
+    const foods = await screen.findByLabelText(label('max_foods'));
+    expect(foods).toHaveAccessibleDescription(`${t('config.own_items_help')} ${t('config.limit_range', { ...r.own_items.max_foods, unit: t('config.units.foods') })}`);
+    const exercises = screen.getByLabelText(label('max_exercises'));
+    expect(exercises).toHaveAccessibleDescription(expect.stringContaining(t('config.limit_range', { ...r.own_items.max_exercises, unit: t('config.units.exercises') })));
+    await user.clear(exercises);
+    await user.type(exercises, String(r.own_items.max_exercises.max + 1));
+    await user.click(screen.getByRole('button', { name: t('config.save_own_items') }));
+    await waitFor(() => expect(exercises).toHaveFocus());
+    expect(exercises).toHaveAccessibleDescription(expect.stringContaining(t('errors.too_large', { max: r.own_items.max_exercises.max })));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const lower = own.max_foods - 1;
+    await user.clear(foods);
+    await user.type(foods, String(lower));
+    await user.clear(exercises);
+    await user.type(exercises, String(own.max_exercises));
+    await user.click(screen.getByRole('button', { name: t('config.save_own_items') }));
+    const dlg = screen.getByRole('dialog', { name: t('config.confirm_title', { setting: t('config.own_items_title') }) });
+    expect(dlg).toHaveAccessibleDescription(`${t('config.own_items_lowered_warning')} ${t('config.confirm_own_items_body')}`);
+    await user.click(within(dlg).getByRole('button', { name: t('config.confirm') }));
+    await expectToast(t('config.toast_saved'));
+    expect(db().config.own_items).toEqual({ max_foods: lower, max_exercises: own.max_exercises });
+    expect(db().audit.at(-1)).toMatchObject({ action: 'config.set', target: { type: 'configuration', id: 'own_items' } });
+  });
+  it('a raise has no warning; a server 422 lands on its field', async () => {
+    const c = await adminConfig();
+    const raised = { key: 'own_items', value: { ...c.values.own_items, max_foods: c.values.own_items.max_foods + 1 } } as const;
+    expect(confirmCopy(raised, c).warning).toBeUndefined();
+    expect(lowersOwnItems(c.values.own_items, { ...c.values.own_items, max_exercises: c.values.own_items.max_exercises - 1 })).toBe(true);
+    expect(fieldErrorTexts('own_items', { 'own_items.max_foods': { key: 'errors.field_invalid' } }, c)).toEqual({ 'own_items.max_foods': t('config.limit_whole') });
+  });
+  it('the demo API checks it like the server (range, missing field, not an object)', async () => {
+    const c = await adminConfig();
+    const own = c.values.own_items;
+    const { min } = c.limits_ranges.own_items.max_foods;
+    expect(validateNumberSetting('own_items', { ...own, max_foods: min }, c.limits_ranges)).toEqual({});
+    await expect(getApi().config.set('own_items', { ...own, max_foods: min - 1 }))
+      .rejects.toMatchObject({ fields: { 'own_items.max_foods': { key: 'errors.too_small', params: { min } } } });
+    await expect(getApi().config.set('own_items', { max_foods: own.max_foods } as never))
+      .rejects.toMatchObject({ fields: { 'own_items.max_exercises': { key: 'errors.field_required' } } });
+    await expect(getApi().config.set('own_items', [] as never)).rejects.toMatchObject({ fields: { own_items: { key: 'errors.field_invalid' } } });
+  });
+  it('read only: labelled values, no Save', async () => {
+    devSignInAs('admin');
+    const actions = MATRIX.admin.config;
+    MATRIX.admin.config = ['view'];
+    try {
+      renderScreen(<ConfigScreen />);
+      const value = await screen.findByText(label('max_foods'), { selector: 'dt' });
+      expect(value.nextElementSibling).toHaveTextContent(`${db().config.own_items.max_foods} ${t('config.units.foods')}`);
+      expect(screen.queryByRole('button', { name: t('config.save_own_items') })).toBeNull();
+    } finally {
+      MATRIX.admin.config = actions;
+    }
   });
 });

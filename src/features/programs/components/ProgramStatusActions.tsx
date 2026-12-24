@@ -3,7 +3,8 @@
    - Publish: a saved draft whose exercises are all published; then a confirm.
    - Move to draft: published -> draft after a confirm; blocked by unsaved edits (a line) or a live / scheduled
      Home program slot in Featured content (a dialog with a way there).
-   - Delete: a danger confirm; the same Featured block. Back to the list after it.
+   - Delete: a danger confirm; the same Featured block. The server archives it (it leaves every list and the app;
+     logged workouts keep pointing at it). Back to the list after it.
    Each button is shown only to a role that has the action (programs publish / delete). The API re-checks all of
    it, RBAC included, and writes the audit log. */
 import { useRouter } from 'next/navigation';
@@ -51,11 +52,13 @@ export function ProgramStatusActions({ program: p, exById, dirty, setPubErr }: P
     setPubErr('');
     setDlg('unpublish');
   };
-  /* A conflict carrying a featured entry opens the blocked dialog; any other conflict is the line above the form. */
-  const onConflict = (which: 'unpublish' | 'delete') => (err: ApiError) => {
+  /* A conflict carrying a featured entry opens the blocked dialog; any other refusal is the line above the form.
+     The server's 404 key is generic, so a program that is already gone says so in this screen's words. */
+  const onRefused = (which: 'unpublish' | 'delete') => (err: ApiError) => {
     if (err.details?.featured && err.msg) { setDlg({ blocked: which, text: msgText(err.msg) }); return; }
     close();
-    if (err.msg) setPubErr(msgText(err.msg));
+    if (err.kind === 'not_found') setPubErr(t('programs.not_found'));
+    else if (err.msg) setPubErr(msgText(err.msg));
   };
 
   return (
@@ -74,12 +77,12 @@ export function ProgramStatusActions({ program: p, exById, dirty, setPubErr }: P
         confirmLabel={t('programs.unpublish')} icon="unpublished" onCancel={close}
         run={(signal) => getApi().programs.unpublish(p.id, { signal })}
         onDone={() => { close(); toast.show(t('programs.toast_unpublished'), 'success', { key: 'prog-status' }); }}
-        onError={onConflict('unpublish')} />
+        onError={onRefused('unpublish')} />
       <ConfirmDialog open={dlg === 'delete'} id="prog-delete" danger title={t('programs.delete_title', { name: p.name })} body={t('programs.delete_body')}
         confirmLabel={t('programs.delete_confirm')} onCancel={close}
         run={(signal) => getApi().programs.delete(p.id, { signal })}
         onDone={() => { close(); router.replace('/programs'); toast.show(t('programs.toast_deleted'), 'success'); }}
-        onError={onConflict('delete')} />
+        onError={onRefused('delete')} />
       {typeof dlg === 'object' && dlg !== null && (
         <Dialog open alert onClose={close} description={dlg.text}
           title={t(dlg.blocked === 'delete' ? 'programs.delete_blocked_title' : 'programs.unpublish_blocked_title', { name: p.name })}

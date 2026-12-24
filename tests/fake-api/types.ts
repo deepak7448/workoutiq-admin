@@ -2,7 +2,7 @@
 import type { AdminExercise, AdminProgram, ExerciseMedia } from '@/shared/types/admin';
 import type {
   Action, AdminUser, Area, AuditEntry, ClientNames, CoachLimits, FeaturedSlotId, GrievanceContact, Id, ImageSizes, LimitRanges, Limits,
-  Plans, Retention, RoleMatrix, SeriesPoint, StaffRole, UploadLimits, Uploads, Equipment, ExerciseMuscle, FeaturedItem,
+  OwnItems, Plans, Retention, RoleMatrix, SeriesPoint, StaffRole, UploadLimits, Uploads, Equipment, ExerciseMuscle, FeaturedItem,
   Food, Muscle, MuscleGroup, Program, Report, Routine, Subscriber,
 } from '@/shared/types/data';
 
@@ -43,6 +43,7 @@ export interface AppConfig {
   sandbox_purchase_accounts: string[];
   sandbox_purchase_accounts_max: number;
   retention: Retention;
+  own_items: OwnItems;
   grievance_contact: GrievanceContact | null;
   limits_ranges: LimitRanges;
   note?: string;

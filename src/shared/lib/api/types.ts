@@ -11,7 +11,7 @@ import type {
   Muscle, MuscleGroup, Report, Session, Subscriber,
 } from '@/shared/types/admin';
 import type {
-  ClientNames, CoachLimits, FeaturedSlotId, GrievanceContact, Id, ImageSizes, LimitRanges, Limits, Plan, Plans, Retention, Uploads,
+  ClientNames, CoachLimits, FeaturedSlotId, GrievanceContact, Id, ImageSizes, LimitRanges, Limits, OwnItems, Plan, Plans, Retention, Uploads,
   ReportStatus, SeriesPoint, SubscriptionPlan, UploadLimits, UserRole, UserStatus, WorkoutCategory,
 } from '@/shared/types/data';
 
@@ -32,6 +32,7 @@ export interface ConfigValues {
   /** User ids (lowercase with hyphens) whose store test purchases give Premium on the live server. */
   sandbox_purchase_accounts: string[];
   retention: Retention;
+  own_items: OwnItems;
   /** null until set; can't be cleared once set. */
   grievance_contact: GrievanceContact | null;
 }

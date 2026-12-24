@@ -72,7 +72,7 @@ function adminConfig(c: AppConfig): AdminConfig {
       coach_enabled: c.coach_enabled, form_check_enabled: c.form_check_enabled, maintenance_message: c.maintenance_message,
       min_app_version: c.min_app_version, client_names: c.client_names, limits: c.limits, image_sizes: c.image_sizes,
       plans: c.plans, uploads: c.uploads, coach: c.coach, sandbox_purchase_accounts: c.sandbox_purchase_accounts,
-      retention: c.retention, grievance_contact: c.grievance_contact,
+      retention: c.retention, own_items: c.own_items, grievance_contact: c.grievance_contact,
     },
     limits_ranges: c.limits_ranges,
     maintenance_message_max_chars: c.maintenance_message_max_chars,
@@ -95,7 +95,7 @@ const userMatches = (f: UserFilters) => {
 const STORE_PRODUCTS: StoreProduct[] = (SUBSCRIPTION.plans.find((p) => p.id === 'premium')?.prices ?? [])
   .map((pr) => ({ key: pr.id, period: pr.period, play_product_id: null, app_store_product_id: null }));
 
-const CONFIG_KEYS: readonly string[] = ['coach_enabled', 'form_check_enabled', 'maintenance_message', 'min_app_version', 'client_names', 'limits', 'image_sizes', 'plans', 'uploads', 'coach', 'sandbox_purchase_accounts', 'retention', 'grievance_contact'];
+const CONFIG_KEYS: readonly string[] = ['coach_enabled', 'form_check_enabled', 'maintenance_message', 'min_app_version', 'client_names', 'limits', 'image_sizes', 'plans', 'uploads', 'coach', 'sandbox_purchase_accounts', 'retention', 'own_items', 'grievance_contact'];
 
 export const peopleApi: Pick<AdminApi, 'auth' | 'lookups' | 'dashboard' | 'audit' | 'users' | 'reports' | 'subscriptions' | 'config'> = {
   auth: {

@@ -77,6 +77,34 @@ describe('programs: Move to draft and Delete on the editor', () => {
     expect(nav.replace).toHaveBeenCalledWith('/programs');
     expect(getDb().programs.some((p) => p.id === 'full_body_3day')).toBe(false);
   });
+  it('Delete says what really happens (archived, logged workouts kept)', async () => {
+    const user = userEvent.setup();
+    show('/programs/full_body_3day', <ProgramEditorScreen id="full_body_3day" />);
+    await loaded(t('programs.edit_title', { name: 'Full body, 3 days' }));
+    await user.click(screen.getByRole('button', { name: t('common.delete') }));
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription(t('programs.delete_body'));
+  });
+  it('Delete of a featured program (409) is blocked with a dialog that leads to Featured content; nothing deleted', async () => {
+    const user = userEvent.setup();
+    show('/programs/upper_lower_4day', <ProgramEditorScreen id="upper_lower_4day" />);
+    await loaded(/upper\/lower/i);
+    await user.click(screen.getByRole('button', { name: t('common.delete') }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: t('programs.delete_confirm') }));
+    const blocked = await screen.findByRole('alertdialog', { name: /Can't delete/ });
+    expect(blocked).toHaveAccessibleDescription(/Remove it from Featured content first/);
+    expect(within(blocked).getByRole('button', { name: t('common.go_to', { area: t('nav.featured') }) })).toBeInTheDocument();
+    expect(getDb().programs.some((p) => p.id === 'upper_lower_4day')).toBe(true);
+  });
+  it('Delete of a program someone else already deleted (404) says so in this screen\'s words', async () => {
+    const user = userEvent.setup();
+    show('/programs/full_body_3day', <ProgramEditorScreen id="full_body_3day" />);
+    await loaded(t('programs.edit_title', { name: 'Full body, 3 days' }));
+    getDb().programs = getDb().programs.filter((p) => p.id !== 'full_body_3day');
+    await user.click(screen.getByRole('button', { name: t('common.delete') }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: t('programs.delete_confirm') }));
+    expect(await toast(t('programs.not_found'))).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
   it('support (view only) sees neither button', async () => {
     show('/programs/full_body_3day', <ProgramEditorScreen id="full_body_3day" />, 'support');
     await loaded('Full body, 3 days');
@@ -107,6 +135,42 @@ describe('muscles: exercise counts link to Exercises; groups card; no muscle del
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: t('muscles.delete_group_confirm') }));
     await toast(t('muscles.toast_group_deleted'));
     expect(getDb().groups.some((g) => g.display_name === 'Grip')).toBe(false);
+  });
+  it('group Delete: the confirm names the group and says its name is not reused', async () => {
+    const user = userEvent.setup();
+    devSignInAs('admin');
+    await getApi().muscles.createGroup('Grip', 99);
+    show('/muscles', <MusclesScreen />);
+    await loaded(t('muscles.title'));
+    await user.click(screen.getByRole('button', { name: t('muscles.delete_group_for', { name: 'Grip' }) }));
+    const dlg = screen.getByRole('alertdialog', { name: t('muscles.delete_group_title', { name: 'Grip' }) });
+    expect(dlg).toHaveAccessibleDescription(t('muscles.delete_group_body', { name: 'Grip' }));
+    expect(within(dlg).getByRole('button', { name: t('muscles.delete_group_confirm') })).toHaveClass('btn-danger');
+  });
+  it('group Delete refused (409: a muscle was moved into it meanwhile): the reason shows, the group stays', async () => {
+    const user = userEvent.setup();
+    devSignInAs('admin');
+    const grip = await getApi().muscles.createGroup('Grip', 99);
+    show('/muscles', <MusclesScreen />);
+    await loaded(t('muscles.title'));
+    getDb().muscles[0].group = grip.id;
+    await user.click(screen.getByRole('button', { name: t('muscles.delete_group_for', { name: 'Grip' }) }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: t('muscles.delete_group_confirm') }));
+    const card = screen.getByRole('region', { name: t('muscles.groups_title') });
+    expect(await within(card).findByRole('alert')).toHaveTextContent(/Move it to another group first/);
+    expect(getDb().groups.some((g) => g.id === grip.id)).toBe(true);
+  });
+  it('group Delete of a group already gone (404) says so', async () => {
+    const user = userEvent.setup();
+    devSignInAs('admin');
+    const grip = await getApi().muscles.createGroup('Grip', 99);
+    show('/muscles', <MusclesScreen />);
+    await loaded(t('muscles.title'));
+    getDb().groups = getDb().groups.filter((g) => g.id !== grip.id);
+    await user.click(screen.getByRole('button', { name: t('muscles.delete_group_for', { name: 'Grip' }) }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: t('muscles.delete_group_confirm') }));
+    const card = screen.getByRole('region', { name: t('muscles.groups_title') });
+    expect(await within(card).findByRole('alert')).toHaveTextContent(t('muscles.group_not_found'));
   });
   it('Rename: the dialog checks the name, saves, toasts', async () => {
     const user = userEvent.setup();

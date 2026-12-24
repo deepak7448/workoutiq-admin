@@ -225,6 +225,9 @@ export type Retention = {
   audit_log_months: number; store_events_months: number; export_file_hours: number; export_row_days: number;
   staging_upload_hours: number; refresh_token_days: number; email_code_days: number;
 };
+/** How many of their own foods and exercises a person may keep (API.md §20). Lowering it deletes nothing: only new
+    ones are refused. */
+export type OwnItems = { max_foods: number; max_exercises: number };
 /** The privacy (grievance) officer the apps show (DPDP; API.md §20, D-11). Can't be cleared once set. */
 export interface GrievanceContact { officer_name: string; email: string; privacy_notice_version: string; breach_contact_email: string }
 /** The allowed range of every number setting, by group (API.md §20 AdminConfig.limits_ranges). */
@@ -236,6 +239,7 @@ export interface LimitRanges {
   uploads: Record<keyof Uploads, Range>;
   coach: Record<keyof CoachLimits, Range>;
   retention: Record<keyof Retention, Range>;
+  own_items: Record<keyof OwnItems, Range>;
 }
 
 export interface UploadLimit { types: string[]; extensions: string[]; max_mb: number; min_px?: number; max_seconds?: number }

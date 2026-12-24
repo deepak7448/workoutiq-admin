@@ -26,6 +26,7 @@ const CONFIG_KEYS = {
   coach: 'config.coach_title',
   sandbox_purchase_accounts: 'config.sandbox_title',
   retention: 'config.retention_title',
+  own_items: 'config.own_items_title',
   grievance_contact: 'config.grievance_title',
 } as const;
 export type ConfigSetting = keyof typeof CONFIG_KEYS;

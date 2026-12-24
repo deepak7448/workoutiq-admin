@@ -1,8 +1,9 @@
 'use client';
 /* 13 App config: the two feature flags (switches), the maintenance message (with a character count), the minimum
    app version, the names used in the "New sign-in" email, the limits, image sizes, free plan, upload limits, coach
-   limits, the test purchase accounts, and the DPDP settings: data retention and the privacy contact. Each change is checked here first,
-   then confirmed, then written (and audited) one setting at a time. Unsaved text asks "Discard changes?" on leave.
+   limits, the test purchase accounts, how many own foods and exercises a person may keep, and the DPDP settings:
+   data retention and the privacy contact. Each change is checked here first, then confirmed, then written (and
+   audited) one setting at a time. Unsaved text asks "Discard changes?" on leave.
    Roles without config.edit see the values read-only. */
 import { useEffect, useState, type FormEvent } from 'react';
 import { t } from '@/shared/copy';
@@ -25,7 +26,7 @@ import { CardTitle } from '@/shared/ui/Card';
 import { SANDBOX_PATH } from '@/shared/lib/domain/config';
 import {
   checkSetting, COACH_BUDGET_PATH, GRIEVANCE_FIELDS, RETENTION_FIELDS, COACH_FIXED_REPLIES_PATH, COACH_LIMIT_FIELDS, COACH_PRICE_FIELDS, confirmCopy, DURATION_PATH, durationText, fieldErrorTexts, FLAG_HELP, FLAGS, IMAGE_FIELDS, joinRanges, LIMIT_GROUPS, LIMITS_ENABLED_PATH,
-  NAME_FIELDS, RANGES_PATH, rangeOf, rangeOptions, ROUTINES_FIELD, SETTING_PATHS, splitIds, splitRanges, textValues, UPLOAD_FIELDS,
+  NAME_FIELDS, OWN_ITEM_FIELDS, RANGES_PATH, rangeOf, rangeOptions, ROUTINES_FIELD, SETTING_PATHS, splitIds, splitRanges, textValues, UPLOAD_FIELDS,
   type Change, type NumberField, type TextSetting,
 } from '../lib/config';
 import { SettingCard } from './SettingCard';
@@ -239,6 +240,10 @@ function ConfigForm({ c }: { c: AdminConfig }) {
       <SettingCard id="cfg-retention" title={t('config.retention_title')} help={t('config.retention_help')} saveLabel={t('config.save_retention')} edit={edit} onSubmit={save('retention')}>
         <div className="form-grid">{RETENTION_FIELDS.map((f) => numberField(f, 'cfg-retention-help cfg-retention-storage'))}</div>
         <p className="help" id="cfg-retention-storage">{t('config.retention_storage_note')}</p>
+      </SettingCard>
+
+      <SettingCard id="cfg-own" title={t('config.own_items_title')} help={t('config.own_items_help')} saveLabel={t('config.save_own_items')} edit={edit} onSubmit={save('own_items')}>
+        <div className="form-grid">{OWN_ITEM_FIELDS.map((f) => numberField(f, 'cfg-own-help'))}</div>
       </SettingCard>
 
       <SettingCard id="cfg-grievance" title={t('config.grievance_title')} help={t('config.grievance_help')} saveLabel={t('config.save_grievance')} edit={edit} onSubmit={save('grievance_contact')}>
