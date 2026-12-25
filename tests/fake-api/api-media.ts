@@ -2,20 +2,27 @@
 import { validateMediaFile } from '@/shared/lib/domain/content';
 import { uploadLimitsFrom } from '@/shared/lib/domain/config';
 import { ApiError } from '@/shared/lib/api/errors';
-import type { AdminApi, UploadOptions } from '@/shared/lib/api/types';
+import type { AdminApi, MediaRow, UploadOptions } from '@/shared/lib/api/types';
 import { simulateTransfer } from './connection';
 import { ADMIN_DEMO, nowIst } from './data';
 import { commit, getDb } from './store';
 import { pendingMedia } from './seed';
-import { guard, mediaRow, must, read, write } from './core';
+import { guard, listOf, mediaRow, must, read, write, type ListSpec } from './core';
 import { caller } from './session';
 
 /** The server names the stored file (API.md §19: never the picked name); images are re-encoded to WebP, videos to MP4. */
 const storedName = (exerciseId: string, kind: 'image' | 'video', version: number) => `${exerciseId}_${kind}_v${version}.${kind === 'image' ? 'webp' : 'mp4'}`;
 
+/** The media list as the server has it (API.md §19 "Lists"): status matches either slot. */
+const MEDIA: ListSpec<MediaRow> = {
+  filters: { status: (r, v) => r.media.image.status === v || r.media.video.status === v },
+  search: (r, q) => r.name.toLowerCase().includes(q),
+  sorts: { name: (r) => r.name, image: (r) => r.media.image.status, video: (r) => r.media.video.status },
+};
+
 export const mediaApi: Pick<AdminApi, 'media'> = {
   media: {
-    list: (o) => read('media', o, ({ db }) => db.exercises.map((e) => mediaRow(db, e.id))),
+    list: (o) => read('media', o, ({ db }) => listOf(db.exercises.map((e) => mediaRow(db, e.id)), o, MEDIA)),
     get: (id, o) => read('media', o, ({ db }) => mediaRow(db, id)),
     async upload(exerciseId, kind, input, o: UploadOptions = {}) {
       const db0 = getDb();

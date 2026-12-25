@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { FoodEditorScreen } from '@/features/nutrition/components/FoodEditorScreen';
 import { NutritionScreen } from '@/features/nutrition/components/NutritionScreen';
 import { foodReducer, initFood, kcalWarning, validateFoodDraft } from '@/features/nutrition/lib/foodDraft';
-import { t, tn } from '@/shared/copy';
+import { t } from '@/shared/copy';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { Providers } from '@/shared/layout/Providers';
 import { getApi } from '@/shared/lib/api';
@@ -12,6 +12,7 @@ import type { StaffRole } from '@/shared/types/data';
 import { setMode } from './fake-api/connection';
 import { devSignInAs } from './fake-api/server';
 import { nav } from './helpers/next';
+import { rangeText } from './helpers/pages';
 
 const N_FOODS = 102;
 const show = (path: string, ui: React.ReactNode, role: StaffRole = 'admin') => {
@@ -25,11 +26,11 @@ describe('nutrition list', () => {
   it('rows with the Estimate tag; search by name; diet filter; count announced', async () => {
     const user = userEvent.setup();
     show('/nutrition', <NutritionScreen />);
-    expect(await screen.findByText(tn('common.rows_count', N_FOODS))).toBeInTheDocument();
+    expect(await screen.findByText(rangeText(N_FOODS))).toBeInTheDocument();
     expect(screen.getByText(t('nutrition.estimate_tag'))).toBeInTheDocument();
     await user.type(screen.getByLabelText(t('nutrition.search_label')), 'paneer');
-    expect(await screen.findByRole('link', { name: 'Paneer' })).toHaveAttribute('href', '/nutrition/paneer');
-    expect(await screen.findByText(new RegExp(`^Showing \\d+ of ${N_FOODS}$`))).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText(new RegExp(`^1–\\d+ of \\d+$`))).not.toHaveTextContent(`of ${N_FOODS}`));
+    expect(screen.getByRole('link', { name: 'Paneer' })).toHaveAttribute('href', '/nutrition/paneer');
     await user.clear(screen.getByLabelText(t('nutrition.search_label')));
     await user.selectOptions(screen.getByLabelText(t('nutrition.filter_diet')), 'egg');
     await waitFor(() => expect(screen.queryByRole('link', { name: 'Paneer' })).toBeNull());
@@ -41,7 +42,7 @@ describe('nutrition list', () => {
   });
   it.each<[StaffRole, boolean]>([['admin', true], ['content_editor', true], ['support', false]])('%s: Add food shown = %s', async (role, canAdd) => {
     show('/nutrition', <NutritionScreen />, role);
-    await screen.findByText(tn('common.rows_count', N_FOODS));
+    await screen.findByText(rangeText(N_FOODS));
     expect(screen.queryByRole('button', { name: t('nutrition.add') }) !== null).toBe(canAdd);
     expect(screen.queryByText(t('access.no_create', { items: t('access.area_items.nutrition') })) !== null).toBe(!canAdd);
   });
@@ -113,7 +114,7 @@ describe('food editor', () => {
     await user.click(within(dlg).getByRole('button', { name: t('nutrition.delete_confirm') }));
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith('/nutrition'));
     expect(await screen.findByText(t('nutrition.toast_deleted'))).toBeInTheDocument();
-    expect((await getApi().foods.list()).some((x) => x.id === 'paneer')).toBe(false);
+    expect((await getApi().foods.all()).some((x) => x.id === 'paneer')).toBe(false);
   });
   it('unknown id: not-found message', async () => {
     show('/nutrition/nope', <FoodEditorScreen id="nope" />);

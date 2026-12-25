@@ -22,7 +22,7 @@ export async function loadExercise(api: AdminApi, id: Id | null, signal: AbortSi
   }
   const o = { signal };
   const [lookups, exercise, mapping, muscles, media, usage] = await Promise.all([
-    api.lookups(o), api.exercises.get(id, o), api.mapping.get(id, o), api.muscles.list(o), api.media.get(id, o), api.exercises.usage(id, o),
+    api.lookups(o), api.exercises.get(id, o), api.mapping.get(id, o), api.muscles.all(o), api.media.get(id, o), api.exercises.usage(id, o),
   ]);
   const names = new Map(muscles.map((m) => [m.id, m.display_name]));
   return { lookups, exercise, primaryNames: mapping.primary.map((m) => names.get(m) ?? m), media: media.media, usage };

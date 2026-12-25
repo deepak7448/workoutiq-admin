@@ -12,8 +12,9 @@ import { t } from '@/shared/copy';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { PageHeader } from '@/shared/layout/PageHeader';
 import { Providers } from '@/shared/layout/Providers';
+import { TopBar } from '@/shared/layout/TopBar';
 import { requestTitleFocus } from '@/shared/lib/focus';
-import { BarChart } from '@/shared/ui/BarChart';
+import { AreaChart, axisTicks } from '@/shared/ui/AreaChart';
 import { Card } from '@/shared/ui/Card';
 import { DataTable } from '@/shared/ui/DataTable';
 import { ReadOnlyList } from '@/shared/ui/ListField';
@@ -27,33 +28,90 @@ import { nav } from './helpers/next';
 const ROOT = join(__dirname, '..');
 const wrap = (ui: React.ReactNode) => render(<Providers><div data-app-root>{ui}</div></Providers>);
 
-describe('dashboard chart (blocker: the toggle icon blew up to the card width)', () => {
-  it('only the plot svg scales; the toggle icon keeps its .ico size', async () => {
-    const user = userEvent.setup();
-    wrap(<BarChart id="c" title="Daily active users" axisLabel="Users" points={[{ date: '2026-12-01', value: 3 }, { date: '2026-12-02', value: 5 }]} />);
+describe('dashboard area chart', () => {
+  const points = [{ date: '2026-12-01', value: 3 }, { date: '2026-12-02', value: 1250 }];
+  it('only the plot svg scales; the head icon keeps its .ico size; the latest point has the value / date bubble', () => {
+    wrap(<AreaChart id="c" title="Daily active users" axisLabel="Users" emptyText="No active users" icon="group" tone="accent" points={points} />);
     const plot = screen.getByRole('img', { name: /Daily active users/ });
     expect(plot).toHaveClass('chart-svg');
-    const toggle = screen.getByRole('button', { name: t('dashboard.chart_table_toggle') });
-    expect(toggle).toHaveClass('btn-sm');
-    const ico = toggle.querySelector('svg');
+    expect(plot).toHaveAccessibleName('Daily active users. 1 Dec 2026: 3, 2 Dec 2026: 1,250');
+    const ico = document.querySelector('.card-head .ico-tile svg');
     expect(ico).toHaveClass('ico');
     expect(ico).not.toHaveClass('chart-svg');
     // the stylesheet must not size every svg in a chart card (that matched the icon)
-    const css = readFileSync(join(ROOT, 'src/shared/ui/ui.css'), 'utf8');
+    const css = readFileSync(join(ROOT, 'src/shared/ui/styles/charts.css'), 'utf8');
     expect(css).not.toMatch(/\.chart\s+svg\b/);
-    expect(css).toMatch(/\.chart > \.chart-svg \{[^}]*width: 100%/);
+    expect(css).toMatch(/\.chart \.chart-svg \{[^}]*width: 100%/);
     expect(screen.getByRole('heading', { level: 2, name: 'Daily active users' })).toHaveClass('card-title');
-    await user.click(toggle);
-    expect(screen.getByRole('table', { name: 'Daily active users' })).toBeInTheDocument();
+    expect(plot.querySelector('.bubble')).toHaveTextContent('1,2502 Dec');
+    expect(plot.querySelectorAll('.dot')).toHaveLength(1); // the latest point is drawn by the bubble instead
+  });
+  it('the bubble follows the hovered point and goes back to the latest one', async () => {
+    const user = userEvent.setup();
+    wrap(<AreaChart id="c" title="Workouts" axisLabel="Workouts" emptyText="No workouts logged" icon="fitness_center" tone="violet" points={points} />);
+    const plot = screen.getByRole('img', { name: /Workouts/ });
+    expect(plot.closest('.card')).toHaveClass('chart', 'tone-violet');
+    await user.hover(plot.querySelectorAll('.hit')[0]);
+    expect(plot.querySelector('.bubble')).toHaveTextContent('31 Dec');
+    await user.unhover(plot);
+    expect(plot.querySelector('.bubble')).toHaveTextContent('1,2502 Dec');
+  });
+  it('Chart | Table are tabs (tablist, aria-selected, arrow keys) and Table shows the same numbers in a table', async () => {
+    const user = userEvent.setup();
+    wrap(<AreaChart id="c" title="Daily active users" axisLabel="Users" emptyText="No active users" icon="group" tone="accent" points={points} />);
+    const list = screen.getByRole('tablist', { name: t('dashboard.chart_view_label', { title: 'Daily active users' }) });
+    const [chart, table] = within(list).getAllByRole('tab');
+    expect(chart).toHaveAccessibleName(t('dashboard.chart_tab_chart'));
+    expect(chart).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', chart.id);
+    chart.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(table).toHaveFocus();
+    expect(table).toHaveAttribute('aria-selected', 'true');
+    const tbl = screen.getByRole('table', { name: 'Daily active users' });
+    expect(tbl).toHaveTextContent('1,250');
+    expect(screen.queryByRole('img', { name: /Daily active users/ })).toBeNull();
+  });
+  it('axis ticks: five whole numbers that reach the max; all-zero data reads 0, 5, 10', () => {
+    expect(axisTicks(842)).toEqual([0, 250, 500, 750, 1000]);
+    expect(axisTicks(3920)).toEqual([0, 1000, 2000, 3000, 4000]);
+    expect(axisTicks(7)).toEqual([0, 2, 4, 6, 8]);
+    expect(axisTicks(9)).toEqual([0, 5, 10, 15, 20]);
+    expect(axisTicks(0)).toEqual([0, 5, 10]);
+  });
+  it('an all-zero fortnight still draws a flat line on the baseline, with one line saying so (also read out)', () => {
+    const zeros = Array.from({ length: 14 }, (_, i) => ({ date: `2026-12-${String(i + 10).padStart(2, '0')}`, value: 0 }));
+    wrap(<AreaChart id="z" title="Workouts" axisLabel="Workouts" emptyText="No workouts logged" icon="fitness_center" tone="violet" points={zeros} />);
+    const plot = screen.getByRole('img', { name: /Workouts/ });
+    const ys = new Set([...plot.querySelectorAll('.dot')].map((c) => c.getAttribute('cy')));
+    expect(ys.size).toBe(1);
+    expect(plot.querySelector('.bubble')).toHaveTextContent('023 Dec');
+    expect(plot.querySelector('.chart-empty')).toHaveTextContent('No workouts logged');
+    expect(plot.getAttribute('aria-label')).toContain('No workouts logged');
+  });
+  it('a series with any real value has no empty line', () => {
+    wrap(<AreaChart id="c" title="Workouts" axisLabel="Workouts" emptyText="No workouts logged" icon="fitness_center" tone="violet" points={points} />);
+    expect(document.querySelector('.chart-empty')).toBeNull();
   });
 });
 
 describe('cards', () => {
-  it('Card titles use the one shared card-title (h2, or h3 .sub when nested)', () => {
+  it('Card titles use the one shared card-title (h2, or h3 when nested)', () => {
     wrap(<><Card title="Recent changes" titleId="rc"><p>x</p></Card><Card title="Day A" titleLevel={3}><p>y</p></Card></>);
     expect(screen.getByRole('heading', { level: 2, name: 'Recent changes' })).toHaveClass('card-title');
     expect(screen.getByRole('region', { name: 'Recent changes' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 3, name: 'Day A' })).toHaveClass('card-title', 'sub');
+    expect(screen.getByRole('heading', { level: 3, name: 'Day A' })).toHaveClass('card-title');
+  });
+  it('GCC card head: title + lead in the head, actions and the ↗ open link on the right; a divider under the head', () => {
+    wrap(<Card title="Recent changes" titleId="rc" lead="Latest updates" openHref="/dashboard/audit" actions={<button type="button">Act</button>}><p>x</p></Card>);
+    const head = document.querySelector('.card > .card-head') as HTMLElement;
+    expect(head).toHaveTextContent('Latest updates');
+    const open = within(head).getByRole('link', { name: t('common.open_card', { title: 'Recent changes' }) });
+    expect(open).toHaveAttribute('href', '/dashboard/audit');
+    expect(open).toHaveAttribute('title', t('common.open_card', { title: 'Recent changes' }));
+    expect(open.closest('.card-acts')).toContainElement(within(head).getByRole('button', { name: 'Act' }));
+    const css = readFileSync(join(ROOT, 'src/shared/ui/styles/surfaces.css'), 'utf8');
+    expect(css).toMatch(/\.card > \.card-head[^{]*\{[^}]*border-bottom: 1px solid var\(--line\)/);
   });
   it('no feature renders a card heading with the old ad-hoc h2.h3 / h2.h2 classes', () => {
     const offenders: string[] = [];
@@ -140,18 +198,30 @@ describe('data table options', () => {
 });
 
 describe('page header', () => {
-  it('tags sit on the title line; the parent crumb is the back arrow; detail pages name the record in the browser title', () => {
+  const me = { userId: 'u_1', role: 'admin' as const, name: 'Meera K.', email: 'meera.k@example.com' };
+  const bar = <TopBar me={me} onMenu={() => undefined} menuOpen={false} />;
+  it('tags sit on the title line; the trail is in the top bar with the parent crumb as the back arrow; detail pages name the record in the browser title', () => {
     const before = document.title;
-    const { unmount } = wrap(<PageHeader title="Edit Flat bench press" crumbs={[{ label: 'Exercises', href: '/exercises' }, { label: 'Edit Flat bench press' }]} tags={<span className="tag">Published</span>} />);
+    const { unmount } = wrap(<>{bar}<PageHeader title="Edit Flat bench press" crumbs={[{ label: 'Exercises', href: '/exercises' }, { label: 'Edit Flat bench press' }]} tags={<span className="tag">Published</span>} /></>);
     const h1 = screen.getByRole('heading', { level: 1 });
     expect(h1.parentElement).toHaveClass('ph-title');
     expect(h1.parentElement).toHaveTextContent('Published');
-    const back = screen.getByRole('link', { name: 'Exercises' });
+    const crumbs = screen.getByRole('navigation', { name: t('shell.breadcrumb_label') });
+    expect(crumbs.closest('.atop')).not.toBeNull();
+    const back = within(crumbs).getByRole('link', { name: 'Exercises' });
     expect(back).toHaveClass('crumb-back');
     expect(back.querySelector('svg')).not.toBeNull();
+    expect(within(crumbs).getByText('Edit Flat bench press')).toHaveAttribute('aria-current', 'page');
     expect(document.title).toBe(`Edit Flat bench press · Exercises · ${t('common.app_name')}`);
     unmount();
     expect(document.title).toBe(before);
+  });
+  it('a top-level page: its name in the top bar (no breadcrumb nav), gone when the page goes', () => {
+    const { rerender } = wrap(<>{bar}<PageHeader title="Dashboard" /></>);
+    expect(document.querySelector('.atop-page')).toHaveTextContent('Dashboard');
+    expect(screen.queryByRole('navigation', { name: t('shell.breadcrumb_label') })).toBeNull();
+    rerender(<Providers><div data-app-root>{bar}</div></Providers>);
+    expect(document.querySelector('.atop-page')).toHaveTextContent('');
   });
 });
 
@@ -229,6 +299,6 @@ describe('copy and assets', () => {
     const css = readFileSync(join(ROOT, 'src/shared/ui/styles/catalog.css'), 'utf8');
     expect(css).toMatch(/\.pick-row > \.fld \{ flex: 1; \}/);
     // mesh-name chips in the mapping table are the small size, so Preview + Edit meshes fit beside them at 1440
-    expect(readFileSync(join(ROOT, 'src/shared/ui/ui.css'), 'utf8')).toMatch(/\.pchip\.sm \{[^}]*font-size: var\(--fs-cap\)/);
+    expect(readFileSync(join(ROOT, 'src/shared/ui/styles/forms.css'), 'utf8')).toMatch(/\.pchip\.sm \{[^}]*font-size: var\(--fs-cap\)/);
   });
 });

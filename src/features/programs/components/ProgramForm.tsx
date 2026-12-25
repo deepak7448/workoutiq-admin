@@ -1,13 +1,15 @@
 'use client';
 /* The program editor (new and edit, prototype 8a): details, the weekly schedule, routines with their exercises, the
-   Save bar (the screen's one primary action) and, for a saved program, Publish / Move to draft / Delete
-   (ProgramStatusActions, each confirmed). Validation runs on submit
+   Save bar (the screen's one primary action) and, for a saved program, Publish / Move to draft / Delete in the page
+   header (ProgramStatusActions, each confirmed). Validation runs on submit
    and then live, with an error summary, inline errors and one error toast. Leaving with unsaved edits asks first. */
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { t, tk } from '@/shared/copy';
 import { useAction } from '@/shared/hooks/useAction';
 import { useInvalidToast } from '@/shared/hooks/useInvalidToast';
+import type { Crumb } from '@/shared/layout/Breadcrumbs';
+import { PageHeader } from '@/shared/layout/PageHeader';
 import { getApi } from '@/shared/lib/api';
 import { fieldTexts, msgText } from '@/shared/lib/api/msg';
 import { useGuardedNavigate, useUnsavedChanges } from '@/shared/store/navGuard';
@@ -26,9 +28,9 @@ import { RoutineCard } from './RoutineCard';
 
 const EMPTY: Record<string, string> = {};
 
-interface Props { program: AdminProgram | null; exById: Map<string, ExerciseLite>; exOptions: Option[]; categories: Option[]; levelOptions: Option[] }
+interface Props { header: { title: string; crumbs: Crumb[]; tags: ReactNode }; program: AdminProgram | null; exById: Map<string, ExerciseLite>; exOptions: Option[]; categories: Option[]; levelOptions: Option[] }
 
-export function ProgramForm({ program, exById, exOptions, categories, levelOptions }: Props) {
+export function ProgramForm({ header, program, exById, exOptions, categories, levelOptions }: Props) {
   const isNew = program == null;
   const router = useRouter();
   const leave = useGuardedNavigate();
@@ -96,12 +98,8 @@ export function ProgramForm({ program, exById, exOptions, categories, levelOptio
 
   return (
     <>
+      <PageHeader {...header} actions={program && <ProgramStatusActions program={program} exById={exById} dirty={state.dirty} setPubErr={setPubErr} />} />
       <FormIntro>
-        {program && (
-          <div className="row-x">
-            <ProgramStatusActions program={program} exById={exById} dirty={state.dirty} setPubErr={setPubErr} />
-          </div>
-        )}
         {pubErr && <p className="st-act" data-reason="server" role="alert" id="pub-err"><Icon name="error" /><span>{pubErr}</span></p>}
         <p className="cap">{t('common.required_legend')}</p>
         {summary.length > 0 && <ErrorSummary errors={summary} />}
@@ -120,7 +118,7 @@ export function ProgramForm({ program, exById, exOptions, categories, levelOptio
           <TextAreaField id={fid('description')} label={t('programs.fields.description')} value={d.description} onChange={set('description')} maxLength={600} />
 
           <fieldset className="fs full" id={fid('schedule')} tabIndex={-1} aria-invalid={allErrors.schedule ? true : undefined} aria-describedby={allErrors.schedule ? `${fid('schedule')}-e` : undefined}>
-            <legend>{t('programs.fields.schedule')}</legend>
+            <legend className="fs-title">{t('programs.fields.schedule')}</legend>
             <div className="week-grid">
               {d.schedule.map((s, i) => (
                 <SelectField key={s.day} id={fid(`schedule.${i}.routine_id`)} label={tk(`programs.fields.day_${s.day}`)} placeholder={t('programs.fields.rest_day')}
@@ -142,7 +140,7 @@ export function ProgramForm({ program, exById, exOptions, categories, levelOptio
             </div>
           </div>
         </div>
-        <SaveBar status={save.statusSlot}>
+        <SaveBar status={save.statusSlot} dirty={state.dirty}>
           <Button variant="quiet" onClick={() => leave('/programs')}>{t('common.cancel')}</Button>
           <Button type="submit" variant="primary" icon="save" {...save.buttonProps}>{isNew ? t('common.save_draft') : t('common.save')}</Button>
         </SaveBar>

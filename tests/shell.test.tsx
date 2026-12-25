@@ -12,6 +12,7 @@ import { setMode } from './fake-api/connection';
 import { devSignInAs } from './fake-api/server';
 import { DEMO_AUTH } from './fake-api/data';
 import { nav } from './helpers/next';
+import { db } from './helpers/people';
 
 const shell = (path: string, body = <h1 data-page-title tabIndex={-1}>Screen body</h1>) => {
   nav.path = path;
@@ -46,6 +47,22 @@ describe('route guard', () => {
     expect(screen.getByText('Screen body')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: t('nav.reports') })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: t('shell.skip_link') })).toHaveAttribute('href', '#main');
+  });
+  it('User reports shows the open-report count from the server, read out as "{n} open"; no badge without reports.view', async () => {
+    devSignInAs('support');
+    shell('/dashboard');
+    const open = (await getApi().reports.list({ filters: { status: 'open' }, limit: 1 })).total;
+    expect(open).toBeGreaterThan(0);
+    const link = (await screen.findAllByRole('link', { name: `${t('nav.reports')} ${t('nav.open_reports_sr', { n: open })}` }))[0];
+    expect(link.querySelector('.nv-badge [aria-hidden="true"]')).toHaveTextContent(String(open));
+  });
+  it('no open reports: no badge', async () => {
+    devSignInAs('admin');
+    for (const r of db().reports) r.status = 'resolved';
+    shell('/dashboard');
+    await waitFor(() => expect(screen.getAllByRole('link', { name: t('nav.reports') }).length).toBeGreaterThan(0));
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(document.querySelector('.nv-badge')).toBeNull();
   });
   it('offline shows the banner', () => {
     devSignInAs('admin');
@@ -90,7 +107,7 @@ describe('sign in', () => {
     render(<Providers><SignInForm /></Providers>);
     expect(screen.getByText(t('sign_in.staff_tag'))).toBeInTheDocument();
     expect(screen.getByText(t('sign_in.footer'))).toBeInTheDocument();
-    expect(screen.getByText(t('sign_in.console_name'))).toBeInTheDocument();
+    expect(screen.getByText(t('shell.console_name'))).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: t('sign_in.not_staff_title') })).toBeNull();
     expect(screen.queryByRole('group', { name: t('sign_in.error_title') })).toBeNull();
   });

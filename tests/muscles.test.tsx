@@ -4,8 +4,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { MuscleEditor } from '@/features/muscles/components/MuscleEditor';
 import { MusclesScreen } from '@/features/muscles/components/MusclesScreen';
-import { groupMuscles } from '@/features/muscles/lib/group';
-import { t, tn } from '@/shared/copy';
+import { t } from '@/shared/copy';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { Providers } from '@/shared/layout/Providers';
 import { getApi } from '@/shared/lib/api';
@@ -14,6 +13,7 @@ import { setMode } from './fake-api/connection';
 import { devSignInAs } from './fake-api/server';
 import { EXERCISE_MUSCLES, MUSCLES } from './fake-api/data';
 import { nav } from './helpers/next';
+import { rangeText } from './helpers/pages';
 
 const N = MUSCLES.length;
 const show = (path: string, ui: ReactNode, role: StaffRole = 'admin') => {
@@ -26,12 +26,12 @@ const toasts = () => document.querySelector('.toasts') as HTMLElement;
 const loaded = (h1: string) => waitFor(() => { expect(screen.getByRole('heading', { level: 1, name: h1 })).toBeInTheDocument(); expect(document.querySelector('.st-load')).toBeNull(); });
 
 describe('muscles list', () => {
-  it('grouped table with exercise counts and live mesh IDs; search + empty state', async () => {
+  it('flat table (id order, a Group column) with exercise counts and live mesh IDs; search + empty state', async () => {
     const user = userEvent.setup();
     show('/muscles', <MusclesScreen />);
-    expect(await screen.findByText(tn('common.rows_count', N))).toBeInTheDocument();
+    expect(await screen.findByText(rangeText(N))).toBeInTheDocument();
     const table = screen.getByRole('table', { name: t('muscles.title') });
-    expect(within(table).getAllByRole('rowheader', { name: 'Chest' })).toHaveLength(1);
+    expect(within(table).getAllByRole('columnheader', { name: t('muscles.col_group') })).toHaveLength(1);
     const row = screen.getByRole('link', { name: 'Deltoid (lateral)' }).closest('tr') as HTMLElement;
     expect(row).toHaveTextContent(String(EXERCISE_MUSCLES.filter((m) => m.muscle_id === 'deltoid_lateral').length));
     expect(row).toHaveTextContent('deltoid_lateral__l');
@@ -41,7 +41,7 @@ describe('muscles list', () => {
   it('admin creates a group: validation, then the new (empty) group is selected', async () => {
     const user = userEvent.setup();
     show('/muscles', <MusclesScreen />);
-    await screen.findByText(tn('common.rows_count', N));
+    await screen.findByText(rangeText(N));
     await user.click(screen.getByRole('button', { name: t('muscles.add_group') }));
     const dlg = await screen.findByRole('dialog');
     expect(within(dlg).getByLabelText(t('muscles.group_order'))).toHaveValue(10);
@@ -59,7 +59,7 @@ describe('muscles list', () => {
   });
   it('support: no Create group button, the view-only note', async () => {
     show('/muscles', <MusclesScreen />, 'support');
-    await screen.findByText(tn('common.rows_count', N));
+    await screen.findByText(rangeText(N));
     expect(screen.queryByRole('button', { name: t('muscles.add_group') })).toBeNull();
     expect(main()).toHaveTextContent(t('access.no_create', { items: t('access.area_items.muscles') }));
   });
@@ -67,11 +67,6 @@ describe('muscles list', () => {
     setMode('offline');
     show('/muscles', <MusclesScreen />);
     expect(await screen.findByText(t('muscles.error_offline'))).toBeInTheDocument();
-  });
-  it('groupMuscles keeps group order and skips empty groups', () => {
-    const g = [{ id: 'b', display_name: 'B', order: 2 }, { id: 'a', display_name: 'A', order: 1 }, { id: 'c', display_name: 'C', order: 3 }];
-    const m = (id: string, group: string) => ({ id, group }) as Parameters<typeof groupMuscles>[0][number];
-    expect(groupMuscles([m('x', 'a'), m('y', 'b'), m('z', 'a')], g).map((s) => [s.group.id, s.muscles.map((x) => x.id)])).toEqual([['b', ['y']], ['a', ['x', 'z']]]);
   });
 });
 

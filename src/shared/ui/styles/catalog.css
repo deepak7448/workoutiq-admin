@@ -27,8 +27,9 @@
 
 /* mapping role card (Primary / Secondary): title, help line, chips and the Add row evenly spaced */
 .role-card { display: flex; flex-direction: column; gap: var(--s3); }
-.role-card > .card-title { margin-bottom: 0; }
-.role-card > .help { margin-top: calc(-1 * var(--s2)); }
+/* the flex gap spaces the card: only the help line's divider padding stays */
+.card.role-card > .card-title, .card.role-card > .help { margin: 0; }
+.card.role-card > .help { margin-top: calc(-1 * var(--s2)); }
 /* a pick list + Add button row: the select takes the card's width, the button sits at its end */
 .toolbar.pick-row { flex-wrap: nowrap; margin-bottom: 0; }
 .pick-row > .fld { flex: 1; }

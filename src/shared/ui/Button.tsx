@@ -54,10 +54,12 @@ interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
   /** Required: the button's accessible name. */
   label: string;
   size?: 'md' | 'lg';
+  /** A destructive action: the danger outline, as Button variant="danger". */
+  danger?: boolean;
 }
-export function IconButton({ icon, label, size = 'md', className, type = 'button', ...rest }: IconButtonProps) {
+export function IconButton({ icon, label, size = 'md', danger, className, type = 'button', ...rest }: IconButtonProps) {
   return (
-    <button type={type} aria-label={label} className={['icon-btn', size === 'lg' ? 'lg' : '', className ?? ''].filter(Boolean).join(' ')} {...rest}>
+    <button type={type} aria-label={label} className={['icon-btn', size === 'lg' ? 'lg' : '', danger ? 'danger' : '', className ?? ''].filter(Boolean).join(' ')} {...rest}>
       <Icon name={icon} />
     </button>
   );

@@ -8,12 +8,17 @@
 
 .anav { grid-row: 1 / 3; position: sticky; top: 0; z-index: var(--z-nav); height: 100vh; display: flex; flex-direction: column; gap: 2px; padding: var(--s3) var(--s2); background: color-mix(in srgb, var(--bg-2) 90%, var(--bg)); border-right: 1px solid color-mix(in srgb, var(--line) 80%, transparent); overflow-y: auto; }
 .drawer .anav { position: static; height: 100%; border-right: 0; }
-.brand { display: flex; align-items: center; gap: var(--s2); min-height: 40px; padding: 0 var(--s3); margin-bottom: var(--s3); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-h2); line-height: 1; letter-spacing: -.015em; color: var(--text); white-space: nowrap; }
-/* workoutIQ mark (brand/workoutiq-mark.svg, inline LogoMark), single colour: blue stays for each screen's one primary
-   action. 24 px, as in the prototype (the mark's minimum is 20 px). */
-.brand .lmk { display: block; flex-shrink: 0; width: 24px; height: 24px; color: var(--text); }
+.brand { display: flex; align-items: center; gap: var(--s3); padding: var(--s1) var(--s2); margin-bottom: var(--s4); color: var(--text); white-space: nowrap; }
+/* As the phone's Log in (login_view.dart) and the user's pictures (2026-12-24): a --card tile with a hairline, the
+   mark (brand/workoutiq-mark.svg, inline LogoMark) in --text with its dot in --accent-text, "IQ" in --accent-text */
+.brand-tile { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: var(--r-box); background: var(--card); border: 1px solid var(--line); }
+.brand .lmk { display: block; width: 28px; height: 28px; color: var(--text); }
+.brand .lmk-dot { fill: var(--accent-text); }
 .lmk-spark .lmk-dot { fill: var(--accent); }
-.brand small { font-family: var(--font-ui); font-size: var(--fs-cap); font-weight: 500; letter-spacing: 0; color: var(--text-2); }
+.brand-name { display: block; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-h2); line-height: var(--lh-h2); letter-spacing: -.015em; }
+.brand-name .iq { color: var(--accent-text); }
+/* "Admin console" is shown in capitals like the logo's tagline; the copy stays sentence case for screen readers */
+.brand small { display: block; margin-top: 2px; font-size: var(--fs-cap); line-height: var(--lh-cap); font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--text-2); }
 .stack-nav { display: flex; flex-direction: column; gap: 2px; width: 100%; }
 .nv { position: relative; display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 38px; padding: 0 var(--s3); border-radius: var(--r-seg); color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: 500; text-decoration: none; white-space: nowrap; transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
 .nv .ico { width: 18px; height: 18px; color: var(--text-3); transition: color var(--t-fast) var(--ease); }
@@ -22,18 +27,30 @@
 /* current item (look B): accent-soft pill, hairline ring, accent-tinted filled icon; the label stays --text */
 .nv[aria-current="page"] { background: var(--accent-soft); color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-edge) 25%, var(--line)); }
 .nv[aria-current="page"] .ico { color: var(--accent-text); }
+/* open-reports count: a small tinted pill at the row's end (collapsed rail: on the icon's corner) */
+.nv-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: auto; padding: 0 6px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--warning) 18%, var(--card-2)); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warning) 40%, var(--line)); font-size: 11px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
 .nav-foot { margin-top: auto; padding-top: var(--s3); display: flex; flex-direction: column; gap: var(--s2); }
 
 .atop { display: flex; align-items: center; gap: var(--s4); padding: 0 var(--s6); border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent); background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 5; }
 .atop .sp { flex: 1; }
-.atop .who { display: flex; align-items: center; gap: var(--s2); color: var(--text-2); }
-.atop .who b { color: var(--text); font-weight: 600; }
+/* the current page (GCC top bar): its name, or the trail on a detail page */
+.atop-page { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 600; }
+.atop .crumbs { min-width: 0; }
+.atop .crumbs ol { flex-wrap: nowrap; }
+.atop .crumbs [aria-current="page"] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.atop .crumbs li:last-child { min-width: 0; }
+/* account block (user 2026-12-24 "improve this"): initials avatar, name over role, a divider, then Sign out */
+.acct { display: flex; align-items: center; gap: var(--s3); padding: 4px var(--s4) 4px 4px; border-radius: var(--r-pill); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.acct .avatar { width: 34px; height: 34px; font-size: var(--fs-sm); }
+.acct-txt { display: flex; flex-direction: column; line-height: 1.15; }
+.acct-txt b { color: var(--text); font-size: var(--fs-sm); font-weight: 600; }
+.acct-role { color: var(--text-2); font-size: var(--fs-cap); }
+.atop-div { width: 1px; height: 28px; background: var(--line); }
 .atop .signout { flex-shrink: 0; }
 .app[data-nav-hidden="true"] { grid-template-columns: var(--nav-w-collapsed) minmax(0, 1fr); }
 .app[data-nav-hidden="true"] > .anav { padding: var(--s3) var(--s1); align-items: center; overflow: visible; }
 .app[data-nav-hidden="true"] > .anav .brand { padding: 0; justify-content: center; width: 100%; }
-.app[data-nav-hidden="true"] > .anav .brand span,
-.app[data-nav-hidden="true"] > .anav .brand small { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.app[data-nav-hidden="true"] > .anav .brand-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .app[data-nav-hidden="true"] > .anav .stack-nav { align-items: center; }
 .app[data-nav-hidden="true"] > .anav .nv { justify-content: center; width: 48px; padding: 0; }
 .app[data-nav-hidden="true"] > .anav .nv .nv-lbl { position: absolute; left: calc(100% + var(--s2)); top: 50%; transform: translateY(-50%); z-index: var(--z-sheet); padding: var(--s1) var(--s3); border-radius: var(--r-seg); background: var(--card-2); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong); font-weight: 600; opacity: 0; visibility: hidden; }
@@ -41,6 +58,7 @@
 .app[data-nav-hidden="true"] > .anav .nv:hover .nv-lbl,
 .app[data-nav-hidden="true"] > .anav .nv:focus-visible .nv-lbl { opacity: 1; visibility: visible; }
 .app[data-nav-hidden="true"] > .anav[data-tipoff] .nv .nv-lbl { opacity: 0; visibility: hidden; }
+.app[data-nav-hidden="true"] > .anav .nv-badge { position: absolute; top: 0; right: 0; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; }
 .nav-toggle { display: inline-grid; box-shadow: inset 0 0 0 1px var(--line); background: var(--card); }
 .menu-btn { display: none; }
 
@@ -61,25 +79,18 @@
     radial-gradient(ellipse 85% 70% at 115% 0%, transparent 60%, color-mix(in srgb, var(--accent) 10%, transparent) 68%, transparent 78%),
     var(--bg);
 }
-.card.signin { width: min(520px, 100%); gap: var(--s5); padding: var(--s8); border-radius: var(--r-card); }
+.card.signin { width: min(520px, 100%); gap: var(--s5); padding: var(--s8); border-radius: var(--r-box); }
 .signin-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; padding-bottom: var(--s5); border-bottom: 1px solid var(--line); }
-.signin-brand { display: flex; align-items: center; gap: var(--s3); }
-/* As the phone's Log in (login_view.dart): a --card tile with a hairline, the mark in --text with its dot in
-   --accent-text, and "IQ" of the wordmark in --accent-text */
-.signin-tile { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r-input); background: var(--card); border: 1px solid var(--line); }
-.signin-tile .lmk { width: 38px; height: 38px; color: var(--text); }
-.signin-tile .lmk-dot { fill: var(--accent-text); }
-.signin-name .iq { color: var(--accent-text); }
-/* Sized so the two lines stand as tall as the 56px tile (28·1.15 + 4 + 14·1.45), as in the user's picture */
-.signin-name { display: block; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-h1); line-height: var(--lh-h1); letter-spacing: -.015em; color: var(--text); }
-/* "Admin console" is shown in capitals like the logo's tagline; the copy stays sentence case for screen readers */
-.signin-name + small { display: block; margin-top: 4px; font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: var(--text-2); }
+/* The brand block a size up on the sign-in card: the two lines stand as tall as the 56px tile (28·1.15 + 4 + 14·1.45) */
+.signin .brand { padding: 0; margin: 0; }
+.signin .brand-tile { width: 56px; height: 56px; border-radius: var(--r-box); }
+.signin .brand .lmk { width: 38px; height: 38px; }
+.signin .brand-name { font-size: var(--fs-h1); line-height: var(--lh-h1); }
+.signin .brand small { margin-top: 4px; font-size: var(--fs-sm); line-height: var(--lh-sm); letter-spacing: .18em; }
 .signin .lead { margin-top: calc(-1 * var(--s3)); font-size: var(--fs-body); }
 .signin .in { min-height: 52px; font-size: 17px; }
-/* Field labels read at body-ish size here, as in the user's picture (the app-wide .lbl is the 12px caption) */
-.signin label { font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: 600; }
 .signin .pw .in { padding-right: 52px; }
-.signin .pw .icon-btn { top: 2px; width: 44px; height: 44px; }
+.signin .pw .icon-btn { width: 44px; height: 44px; }
 .signin #si-submit { width: 100%; min-height: 44px; }
 /* Fields not filled yet: a faded blue, so it still reads as the sign-in button but clearly off (user 2026-12-24:
    "improve color"); clicks do nothing */
@@ -93,13 +104,14 @@
   .app > .anav { padding: var(--s3) var(--s1); align-items: center; overflow: visible; }
   .app > .anav .brand { padding: 0; justify-content: center; width: 100%; }
   /* collapsed rail: only the mark shows; the wordmark stays in the accessibility tree (visually hidden) */
-  .app > .anav .brand span, .app > .anav .brand small { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .app > .anav .brand-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
   .app > .anav .stack-nav { align-items: center; }
   .app > .anav .nv { justify-content: center; width: 48px; padding: 0; }
   .app > .anav .nv .nv-lbl { position: absolute; left: calc(100% + var(--s2)); top: 50%; transform: translateY(-50%); z-index: var(--z-sheet); padding: var(--s1) var(--s3); border-radius: var(--r-seg); background: var(--card-2); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong); font-weight: 600; opacity: 0; visibility: hidden; }
   .app > .anav .nv .nv-lbl::before { content: ''; position: absolute; right: 100%; top: 0; bottom: 0; width: var(--s3); }
   .app > .anav .nv:hover .nv-lbl, .app > .anav .nv:focus-visible .nv-lbl { opacity: 1; visibility: visible; }
   .app > .anav[data-tipoff] .nv .nv-lbl { opacity: 0; visibility: hidden; }
+  .app > .anav .nv-badge { position: absolute; top: 0; right: 0; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; }
   .acontent { padding: var(--s5) var(--s5) 0; }
   .offbar { margin: calc(-1 * var(--s5)) calc(-1 * var(--s5)) var(--s5); padding: var(--s1) var(--s5); }
 }
@@ -116,10 +128,28 @@
 .stack-nav > li { display: contents; }
 .sec-sm { margin-top: var(--s3); }
 
-/* 320 px reflow (WCAG 1.4.10): the top bar keeps Menu, the role tag and a Sign out icon; "Signed in as" and the
+/* 320 px reflow (WCAG 1.4.10): the top bar keeps Menu, the initials and a Sign out icon; the name, role and the
    Sign out word stay in the accessibility tree but are visually hidden */
 @media (max-width: 479px) {
   .atop { gap: var(--s2); }
-  .atop .who, .atop .signout-lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .acct { padding: 4px; }
+  .acct-txt, .atop .signout-lbl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
   .atop .signout { width: 44px; min-height: 44px; padding: 0; }
 }
+
+/* Dashboard: compact, so tiles, charts and recent changes fit one laptop/desktop screen without scrolling
+   (user 2026-12-24: "too big ... make them small and dont scroll") */
+.dash { padding-bottom: var(--s4); }
+.dash .sec { margin-top: var(--s4); }
+.dash .card { padding: var(--s4); }
+.dash .tile { gap: var(--s3); padding-bottom: var(--s3); }
+.dash .tile .ico-tile { width: 44px; height: 44px; border-radius: var(--r-box); }
+.dash .tile .ico-tile .ico { width: 22px; height: 22px; }
+.dash .tile .big { font-size: var(--fs-h1); line-height: 1.1; }
+.dash .tile-text { gap: 2px; }
+.dash .card > .card-head { padding-bottom: var(--s3); margin-bottom: var(--s3); }
+.dash .card-head .tabs { margin-bottom: calc(-1 * var(--s3) - 1px); }
+.dash .feed { gap: 6px; }
+.dash .feed li { min-height: 46px; padding: 5px var(--s3); }
+.dash .ph { margin-bottom: var(--s4); }
+.dash .ph-l { gap: 2px; }

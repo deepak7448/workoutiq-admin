@@ -42,7 +42,7 @@ describe('RBAC is enforced by the API, not just the UI', () => {
     const e = await fails(api().exercises.create({ ...blankExercise(), name: 'Test press', slug: 'test-press', category: 'chest' }));
     expect(e.kind).toBe('forbidden');
     expect((await fails(api().config.get())).kind).toBe('forbidden');
-    await expect(api().exercises.list()).resolves.toBeInstanceOf(Array);
+    await expect(api().exercises.list()).resolves.toMatchObject({ total: expect.any(Number) });
   });
   it('content editor cannot open users', async () => {
     devSignInAs('content_editor');
@@ -110,11 +110,14 @@ describe('lists are pages, like the server', () => {
   });
   it('users are filtered by the server (search, plan, role)', async () => {
     devSignInAs('admin');
-    const support = await api().users.list({ role: 'support' });
+    const support = await api().users.list({ filters: { role: 'support' } });
     expect(support.items.every((u) => u.role === 'support')).toBe(true);
-    const premium = await api().users.list({ q: 'EXAMPLE.COM', plan: 'premium', limit: 500 });
+    const premium = await api().users.list({ filters: { plan: 'premium' }, limit: 500 });
     expect(premium.total).toBeGreaterThan(0);
     expect(premium.items.every((u) => u.plan === 'premium')).toBe(true);
+    // with "@" the search is the exact email, any case
+    const byEmail = await api().users.list({ q: premium.items[0].email.toUpperCase() });
+    expect(byEmail.items.map((u) => u.id)).toEqual([premium.items[0].id]);
   });
   it('people come without country or demo flags; audit lines never name an app user', async () => {
     devSignInAs('admin');

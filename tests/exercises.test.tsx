@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { ExerciseEditor } from '@/features/exercises/components/ExerciseEditor';
 import { ExercisesScreen } from '@/features/exercises/components/ExercisesScreen';
-import { filterExercises, mediaSummary, NO_FILTERS, typeOptions } from '@/features/exercises/lib/options';
+import { hasMedia, mediaSummary, typeOptions } from '@/features/exercises/lib/options';
 import { sortedErrors } from '@/features/exercises/lib/form';
 import { t, tn } from '@/shared/copy';
 import { EXERCISE_TYPES, exerciseToInput, validateExercise } from '@/shared/lib/domain/content';
@@ -16,6 +16,7 @@ import { setMode } from './fake-api/connection';
 import { devSignInAs } from './fake-api/server';
 import { EXERCISES } from './fake-api/data';
 import { nav } from './helpers/next';
+import { rangeText } from './helpers/pages';
 
 const N = EXERCISES.length;
 const show = (path: string, ui: ReactNode, role: StaffRole = 'admin') => {
@@ -33,27 +34,38 @@ describe('exercises list', () => {
   it('rows, search filters (debounced), empty state clears filters', async () => {
     const user = userEvent.setup();
     show('/exercises', <ExercisesScreen />);
-    expect(await screen.findByText(tn('common.rows_count', N))).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Flat bench press' })).toHaveAttribute('href', '/exercises/flat_bench_press');
-    expect(screen.queryByRole('columnheader', { name: t('exercises.col_updated') })).toBeNull();
+    expect(await screen.findByText(rangeText(N))).toBeInTheDocument();
+    // 25 rows a page, by name: the first page starts at the top of the alphabet
+    expect(screen.getByRole('link', { name: 'Ab wheel rollout' })).toHaveAttribute('href', '/exercises/ab_wheel_rollout');
+    expect(screen.queryByRole('link', { name: 'Flat bench press' })).toBeNull();
     await user.type(screen.getByLabelText(t('exercises.search_label')), 'Band face pull');
-    expect(await screen.findByText(t('common.showing_filtered', { n: 1, total: N }))).toBeInTheDocument();
+    expect(await screen.findByText(rangeText(1))).toBeInTheDocument();
     await user.type(screen.getByLabelText(t('exercises.search_label')), 'zzz');
     expect(await screen.findByText(t('exercises.empty_title'))).toBeInTheDocument();
     await user.click(screen.getAllByRole('button', { name: t('exercises.empty_action') }).at(-1)!);
-    expect(await screen.findByText(tn('common.rows_count', N))).toBeInTheDocument();
+    expect(await screen.findByText(rangeText(N))).toBeInTheDocument();
   });
-  it('filters by status and equipment (pure)', async () => {
+  it('the server filters by status and searches by name', async () => {
     devSignInAs('admin');
-    const rows = await getApi().exercises.list();
-    expect(filterExercises(rows, NO_FILTERS)).toHaveLength(N);
-    expect(filterExercises(rows, { ...NO_FILTERS, status: 'draft' })).toHaveLength(0);
-    expect(filterExercises(rows, { ...NO_FILTERS, q: 'BENCH' }).every((e) => /bench/i.test(e.name))).toBe(true);
+    expect((await getApi().exercises.list()).total).toBe(N);
+    expect((await getApi().exercises.list({ filters: { status: 'draft' } })).total).toBe(0);
+    const bench = await getApi().exercises.list({ q: 'BENCH' });
+    expect(bench.total).toBeGreaterThan(0);
+    expect(bench.items.every((e) => /bench/i.test(e.name))).toBe(true);
     expect(mediaSummary(undefined)).toBe(t('media.status_pending'));
+    expect(hasMedia(undefined)).toBe(false);
+  });
+  it('the list sits in one panel; "Media pending" is muted and a missing Updated date is a dash, not "None"', async () => {
+    show('/exercises', <ExercisesScreen />);
+    const table = await screen.findByRole('table', { name: t('exercises.title') });
+    expect(table.closest('.tpanel')!.querySelector('.tpanel-bar')).toContainElement(screen.getByLabelText(t('exercises.search_label')));
+    const row = within(table).getAllByRole('row')[1]; // the seed has no uploaded media and no Updated dates
+    expect(within(row).getByText(t('media.status_pending'))).toHaveClass('muted');
+    expect(within(row).queryByText(t('common.none'), { selector: ':not(.sr-only)' })).toBeNull();
   });
   it('every library exercise passes the form checks, stretching and cardio included; the Type field offers all four', async () => {
     devSignInAs('admin');
-    const rows = await getApi().exercises.list();
+    const rows = await getApi().exercises.all();
     expect(new Set(rows.map((e) => e.exercise_type))).toEqual(new Set(EXERCISE_TYPES));
     for (const e of rows) expect([e.id, validateExercise(exerciseToInput(e), rows, e.id, true)]).toEqual([e.id, {}]);
     expect(typeOptions().map((o) => o.label)).toEqual(['Compound', 'Isolation', 'Stretching', 'Cardio']);
@@ -66,7 +78,7 @@ describe('exercises list', () => {
   });
   it('support: no Add button, the view-only note', async () => {
     show('/exercises', <ExercisesScreen />, 'support');
-    expect(await screen.findByText(tn('common.rows_count', N))).toBeInTheDocument();
+    expect(await screen.findByText(rangeText(N))).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t('exercises.add') })).toBeNull();
     expect(main()).toHaveTextContent(t('access.no_create', { items: t('access.area_items.exercises') }));
   });

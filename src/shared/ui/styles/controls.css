@@ -1,0 +1,96 @@
+/* Shared components, look B admin (fitzone-admin-v1.html). Tokens only (var(--…)); no colour literals.
+   Shape rules: buttons, form fields and selects use --r-box (10px); status tags are small squared boxes (6px, as the
+   GCC tables) with a hairline ring and their icon, so they read as status, not buttons. */
+
+/* ---- icon ---- */
+.ico { display: inline-block; flex-shrink: 0; width: 18px; height: 18px; vertical-align: middle; shape-rendering: geometricPrecision; }
+.ico.sm { width: 15px; height: 15px; }
+.ico.lg { width: 24px; height: 24px; }
+.ico.ok { color: var(--success-text); }
+.ico.bad { color: var(--error-text); }
+.ico.na { color: var(--text-3); }
+/* tones (user mockup 2026-12-24): one colour + its soft tint, used by IconTile, AreaChart and tinted tags */
+.tone-accent { --tone: var(--accent-edge); --tone-soft: var(--accent-soft); }
+.tone-violet { --tone: var(--viz-violet); --tone-soft: var(--viz-violet-soft); }
+.tone-gold { --tone: var(--warning); --tone-soft: color-mix(in srgb, var(--warning) 16%, transparent); }
+.tone-neutral { --tone: var(--text-2); --tone-soft: var(--card-2); }
+.ico-tile { display: inline-grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: var(--r-box); background: var(--tone-soft); color: var(--tone); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 22%, transparent); }
+.ico-tile .ico { width: 20px; height: 20px; }
+
+/* ---- buttons ---- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  min-height: 36px; padding: 0 var(--s4); border-radius: var(--r-seg);
+  font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: 600; letter-spacing: -0.01em;
+  text-align: center; white-space: nowrap; text-decoration: none;
+  transition: background var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform 80ms var(--ease);
+}
+.btn .ico { width: 16px; height: 16px; }
+.btn-sm { min-height: 30px; padding: 0 var(--s3); font-size: var(--fs-cap); line-height: var(--lh-cap); gap: 6px; }
+.btn-sm .ico { width: 14px; height: 14px; }
+.btn:active:not([aria-disabled="true"]) { transform: translateY(1px); }
+/* Solid --accent with --on-accent text, as the phone's primary (user 2026-12-24: "use standard color"); no gradient or glow */
+.btn-primary { background: var(--accent); color: var(--on-accent); }
+.btn-primary:hover:not([aria-disabled="true"]) { background: color-mix(in srgb, var(--accent) 88%, var(--on-accent)); }
+.btn-secondary {
+  background: var(--card-2); color: var(--text);
+  box-shadow: inset 0 1px 0 var(--hl), inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 45%, var(--line));
+}
+.btn-secondary:hover:not([aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--card-2) 88%, var(--text) 6%);
+  box-shadow: inset 0 1px 0 var(--hl), inset 0 0 0 1px var(--line-strong);
+}
+.btn-quiet {
+  background: transparent; color: var(--text-2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 55%, var(--line));
+}
+.btn-quiet:hover:not([aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--card-2) 60%, transparent);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.btn-ghost { color: var(--text-2); }
+.btn-ghost:hover:not([aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--card-2) 70%, transparent);
+  color: var(--text);
+}
+/* destructive: danger-tinted label and icon on the neutral fill with a hairline ring; never a red fill */
+.btn-danger, .icon-btn.danger {
+  background: color-mix(in srgb, var(--error) 10%, var(--card-2));
+  color: var(--error-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--error) 28%, var(--line));
+}
+.btn-danger:hover:not([aria-disabled="true"]), .icon-btn.danger:hover:not([aria-disabled="true"]) {
+  color: var(--error-text);
+  background: color-mix(in srgb, var(--error) 16%, var(--card-2));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--error) 48%, var(--line));
+}
+.btn[aria-busy="true"][aria-disabled="true"] { background: var(--card-2); color: var(--text-2); box-shadow: inset 0 0 0 1px var(--line); cursor: progress; }
+.btn[aria-disabled="true"]:not([aria-busy="true"]) { opacity: 0.65; cursor: not-allowed; }
+.icon-btn {
+  width: 32px; height: 32px; display: inline-grid; place-items: center;
+  border-radius: var(--r-seg); color: var(--text-2); flex-shrink: 0;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), transform 80ms var(--ease);
+}
+.icon-btn .ico { width: 18px; height: 18px; }
+.icon-btn:hover { background: color-mix(in srgb, var(--card-2) 85%, var(--text) 6%); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+.icon-btn:active:not([aria-disabled="true"]) { transform: scale(0.95); }
+.icon-btn[aria-disabled="true"] { color: var(--text-3); cursor: not-allowed; }
+.icon-btn[aria-disabled="true"]:hover { background: transparent; box-shadow: none; }
+.icon-btn.lg { width: 38px; height: 38px; }
+.icon-btn.lg .ico { width: 20px; height: 20px; }
+/* icon buttons in a table row (row-icons) look 32px so rows stay compact, but take taps on a 44px (--field-h) area
+   that grows into the cell padding; the 12px gap keeps neighbouring hit areas apart */
+.row-icons { display: flex; align-items: center; gap: var(--s3); }
+.row-icons .icon-btn { position: relative; }
+.row-icons .icon-btn::before { content: ""; position: absolute; inset: calc((32px - var(--field-h)) / 2); }
+.lnk {
+  display: inline-flex; align-items: center; gap: var(--s1); min-height: 24px; border-radius: var(--r-pill);
+  color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-align: left;
+}
+.lnk:hover { text-decoration-thickness: 2px; }
+.back {
+  display: inline-flex; align-items: center; gap: var(--s1); min-height: 32px; padding: 0 var(--s2) 0 var(--s1);
+  margin-left: calc(-1 * var(--s1)); border-radius: var(--r-pill); color: var(--text-2); font-weight: 500; text-decoration: none;
+}
+.back:hover { background: var(--card); color: var(--text); }

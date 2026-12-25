@@ -68,9 +68,17 @@ local pending-copy file any more.
    = `variant="danger"` (tinted outline, never a red fill) inside `ConfirmDialog danger`.
 7. **Toasts**: `useToast().show(text, type, { key })`. Success/info/warning/error only; never a Retry button; Undo only
    on exercise "Move to draft" and featured "Remove" (as in the prototype).
-8. **Lists**: `DataTable` (sortable columns, `aria-sort`, pagination, `pageSize` 25), `SearchField` + `useDebounced`,
-   `FilterChips`; announce result counts with `useAnnounce()` (`common.results_announce`). Index data by id once with
-   `useMemo(() => new Map(...))`; never `.find` inside a row render.
+8. **Lists**: every backend list is searched, filtered, sorted and paged by the server (user 2026-12-25; API.md §19
+   "Lists"). `usePages(name, load, filters, { search, initialSort })` (`shared/hooks/usePages.ts`) asks for 25 rows a
+   page, debounces the search, keeps the cursors seen for Previous, restarts at page 1 when filters / search / sort
+   change or the server refuses a cursor, and keeps the page on screen while the next loads. Render it as
+   `<LoadState q={list.query}>` → `<DataTable server={{ sort, onSort: sortBy, busy }}>` (columns with `sortable: true`
+   are exactly the server's sort keys) + `<Pager pager={list.pager} />` ("1–25 of 132", Previous / Next, the range
+   read out), all inside `<TablePanel toolbar={search + filters + Clear filters}>` (one card, as the GCC lists: the
+   filter labels move into their controls but stay their labels). An empty value in a cell is `<NoValue />` (a muted
+   "—", read "None"). Pickers that need a whole list use `exercises.all()`, `muscles.all()`, `programs.all()`, `foods.all()`,
+   `featured.all()`. Client-mode `DataTable` (`sortValue`, `pageSize`) is only for bounded local data (the manifest,
+   the groups card). Index data by id once with `useMemo(() => new Map(...))`; never `.find` inside a row render.
 9. **Mesh IDs** (D-22, 2026-12-12): the 3D body ships with the apps, so the admin shows its mesh names read only,
    from the bundled manifest (`shared/anatomy/body.ts`, `meshesOf(muscleId)`). Nothing in the admin types, uploads
    or saves a mesh name.
@@ -85,8 +93,8 @@ local pending-copy file any more.
     are sample data (`DashboardData.sample`, `SubscriptionsData.sample`; the real API sends `false`) the screen
     carries `<SampleTag />`; placeholders carry `<PlaceholderTag />`. A screen that needs data the backend has no
     endpoint for shows its empty / unavailable state, never invented data.
-13. **Paged lists** (users, audit, reports, subscribers: `{items, next_cursor, total}`): the screen's `useQuery`
-    reads the first page (filters in its key), `usePages` + `<LoadMore>` append the next ones.
+13. **Paged lists**: see 8; every list answers `{items, next_cursor, total}` and the fake backend (`listOf` in
+    `tests/fake-api/core.ts`) answers like the server, 422s included.
 14. **Tests**: add `tests/<area>.test.tsx` (states, RBAC visibility, the happy path, one failure path). `npm test`
     must stay green; copy keys used with `t('…')` are checked automatically. Component tests run against the
     test-only fake backend in `tests/fake-api/` (installed per test by `tests/setup.ts`; seeded from

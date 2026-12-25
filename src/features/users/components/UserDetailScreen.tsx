@@ -1,5 +1,6 @@
 'use client';
-/* 2a User details: the account's facts (no password or health data), Suspend / Restore (users.edit, never your own
+/* 2a User details: a profile header card (avatar, name, tags, email and dates, the actions on its right), then the
+   Account and Activity cards (no password or health data), Suspend / Restore (users.edit, never your own
    account; staff accounts only by an admin) and Delete (users.delete, app users only). Staff accounts say why an
    action is missing. Every change is confirmed. The API enforces the same rules (and never suspends the last
    active admin). */
@@ -11,18 +12,19 @@ import { getApi } from '@/shared/lib/api';
 import { msgText } from '@/shared/lib/api/msg';
 import { useQuery } from '@/shared/lib/api/query';
 import { fmtDate } from '@/shared/lib/format';
-import { roleLabel } from '@/shared/lib/people';
 import { can } from '@/shared/lib/rbac';
 import { useToast } from '@/shared/store/toast';
 import type { AdminUser, Session } from '@/shared/types/admin';
+import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
+import { Card } from '@/shared/ui/Card';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { KeyValueTable } from '@/shared/ui/KeyValueTable';
+import { RelativeDate } from '@/shared/ui/RelativeDate';
 import { LoadState, NoteBox } from '@/shared/ui/States';
 import { useSession } from '@/features/auth/lib/session';
-import { CardTitle } from '@/shared/ui/Card';
 import { DeleteUserDialog } from './DeleteUserDialog';
-import { PlanTag, UserStatusTag } from './UserTags';
+import { PlanTag, RoleTag, UserStatusTag } from './UserTags';
 
 type Open = null | 'status' | 'delete';
 
@@ -38,27 +40,49 @@ function staffNoteKey(u: AdminUser, me: Session) {
   return can(me.role, 'users', 'edit') ? 'users.staff_admin_only_note' as const : null;
 }
 
-function UserFacts({ u, me }: { u: AdminUser; me: Session }) {
+/** The muted line under the name: email, when they joined, when they were last active. */
+function ProfileLine({ u }: { u: AdminUser }) {
+  return (
+    <>
+      {u.email} · {t('users.joined_on', { date: fmtDate(u.joined) })} · {u.last_active
+        ? <>{t('users.last_active_label')} <RelativeDate value={u.last_active} /></>
+        : t('users.never_active')}
+    </>
+  );
+}
+
+function ProfileTags({ u }: { u: AdminUser }) {
+  return <><PlanTag plan={u.plan} /><UserStatusTag status={u.status} /><RoleTag role={u.role} asTag /></>;
+}
+
+function AccountCard({ u, me }: { u: AdminUser; me: Session }) {
   const note = staffNoteKey(u, me);
   return (
-    <section className="card measure-detail" aria-labelledby="user-facts-t">
-      <CardTitle id="user-facts-t">{t('users.detail_title')}</CardTitle>
+    <Card title={t('users.card_account')} titleId="user-account-t" icon="badge" lead={t('users.detail_privacy_note')}>
       <KeyValueTable rows={[
         { id: 'email', label: t('users.col_email'), value: u.email },
         { id: 'plan', label: t('users.col_plan'), value: <PlanTag plan={u.plan} /> },
         { id: 'status', label: t('users.col_status'), value: <UserStatusTag status={u.status} /> },
-        { id: 'role', label: t('users.col_role'), value: roleLabel(u.role) },
-        { id: 'joined', label: t('users.col_joined'), value: fmtDate(u.joined) },
-        { id: 'last_active', label: t('users.col_last_active'), value: u.last_active ? fmtDate(u.last_active) : t('common.never') },
-        { id: 'workouts', label: t('users.col_workouts'), value: String(u.workouts_logged) },
+        { id: 'role', label: t('users.col_role'), value: <RoleTag role={u.role} /> },
       ]} />
-      <div className="after-table"><NoteBox icon="lock">{t('users.detail_privacy_note')}</NoteBox></div>
       {note && (
         <div className="after-table" data-staff-note>
           <NoteBox icon="badge">{t(note)}</NoteBox>
         </div>
       )}
-    </section>
+    </Card>
+  );
+}
+
+function ActivityCard({ u }: { u: AdminUser }) {
+  return (
+    <Card title={t('users.card_activity')} titleId="user-activity-t" icon="fitness_center" tone="violet" lead={t('users.card_activity_lead')}>
+      <KeyValueTable rows={[
+        { id: 'joined', label: t('users.col_joined'), value: fmtDate(u.joined) },
+        { id: 'last_active', label: t('users.col_last_active'), value: u.last_active ? fmtDate(u.last_active) : t('common.never') },
+        { id: 'workouts', label: t('users.col_workouts'), value: String(u.workouts_logged) },
+      ]} />
+    </Card>
   );
 }
 
@@ -92,9 +116,14 @@ export function UserDetailScreen({ id }: { id: string }) {
       <PageHeader
         title={u?.display_name ?? t('users.detail_title')}
         crumbs={crumbs}
+        media={u && <Avatar name={u.display_name} size="lg" />}
+        tags={u && <ProfileTags u={u} />}
+        lead={u && <ProfileLine u={u} />}
         actions={actions}
       />
-      <LoadState q={q} area="users" shape="cards" back="/users">{(user) => <UserFacts u={user} me={me} />}</LoadState>
+      <LoadState q={q} area="users" shape="cards" back="/users">
+        {(user) => <div className="cols"><AccountCard u={user} me={me} /><ActivityCard u={user} /></div>}
+      </LoadState>
 
       {u && canStatus && (
         <ConfirmDialog

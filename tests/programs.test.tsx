@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ProgramEditorScreen } from '@/features/programs/components/ProgramEditorScreen';
 import { ProgramsScreen } from '@/features/programs/components/ProgramsScreen';
 import { editorReducer, initEditor, routineMinutes, toInput, validateDraft } from '@/features/programs/lib/draft';
-import { t, tn } from '@/shared/copy';
+import { t } from '@/shared/copy';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { Providers } from '@/shared/layout/Providers';
 import { getApi } from '@/shared/lib/api';
@@ -13,6 +13,7 @@ import type { StaffRole } from '@/shared/types/data';
 import { setMode } from './fake-api/connection';
 import { devSignInAs } from './fake-api/server';
 import { nav } from './helpers/next';
+import { rangeText } from './helpers/pages';
 
 const N_PROGRAMS = 13;
 const show = (path: string, ui: React.ReactNode, role: StaffRole = 'admin') => {
@@ -36,24 +37,25 @@ describe('programs list', () => {
   it('loading, then rows; search (debounced) filters and the empty state clears filters', async () => {
     const user = userEvent.setup();
     show('/programs', <ProgramsScreen />);
-    expect(await screen.findByText(tn('common.rows_count', N_PROGRAMS))).toBeInTheDocument();
+    expect(await screen.findByText(rangeText(N_PROGRAMS))).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Full body, 3 days' })).toHaveAttribute('href', '/programs/full_body_3day');
     await user.type(screen.getByLabelText(t('programs.search_label')), 'upper');
-    expect(await screen.findByText(/^Showing \d+ of 13$/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Full body, 3 days' })).toBeNull());
+    expect(screen.getByText(/^1–\d+ of \d+$/)).not.toHaveTextContent(`of ${N_PROGRAMS}`);
     await user.clear(screen.getByLabelText(t('programs.search_label')));
     await user.type(screen.getByLabelText(t('programs.search_label')), 'zzz-nothing');
     expect(await screen.findByText(t('programs.empty_title'))).toBeInTheDocument();
     // the toolbar and the empty state both offer it (as in the prototype)
     await user.click(screen.getAllByRole('button', { name: t('programs.empty_action') })[1]);
-    expect(await screen.findByText(tn('common.rows_count', N_PROGRAMS))).toBeInTheDocument();
+    expect(await screen.findByText(rangeText(N_PROGRAMS))).toBeInTheDocument();
   });
   it('filters by status', async () => {
     await draftProgram();
     const user = userEvent.setup();
     show('/programs', <ProgramsScreen />);
-    await screen.findByText(tn('common.rows_count', N_PROGRAMS + 1));
+    await screen.findByText(rangeText(N_PROGRAMS + 1));
     await user.selectOptions(screen.getByLabelText(t('programs.filter_status')), 'draft');
-    expect(await screen.findByText(t('common.showing_filtered', { n: 1, total: N_PROGRAMS + 1 }))).toBeInTheDocument();
+    expect(await screen.findByText(rangeText(1))).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Test plan' })).toBeInTheDocument();
   });
   it('offline: the area error with Retry', async () => {
@@ -64,7 +66,7 @@ describe('programs list', () => {
   });
   it.each<[StaffRole, boolean]>([['admin', true], ['content_editor', true], ['support', false]])('%s: Add program shown = %s', async (role, canAdd) => {
     show('/programs', <ProgramsScreen />, role);
-    await screen.findByText(tn('common.rows_count', N_PROGRAMS));
+    await screen.findByText(rangeText(N_PROGRAMS));
     expect(screen.queryByRole('button', { name: t('programs.add') }) !== null).toBe(canAdd);
     expect(screen.queryByText(t('access.no_create', { items: t('access.area_items.programs') })) !== null).toBe(!canAdd);
   });
@@ -132,6 +134,14 @@ describe('program editor', () => {
     await user.selectOptions(screen.getByLabelText(t('programs.fields.day_mon')), '');
     await user.click(screen.getByRole('button', { name: t('common.save') }));
     expect(await screen.findAllByText(t('programs.validation.schedule_mismatch', { n: 2, days: 3 }))).not.toHaveLength(0);
+  });
+  it('Move to draft and Delete sit in the page header, level with the title', async () => {
+    show('/programs/full_body_3day', <ProgramEditorScreen id="full_body_3day" />);
+    const h1 = await screen.findByRole('heading', { level: 1, name: t('programs.edit_title', { name: 'Full body, 3 days' }) });
+    const header = h1.closest('header');
+    if (!header) throw new Error('no page header');
+    expect(within(header).getByRole('button', { name: t('programs.unpublish') }).closest('form')).toBeNull();
+    expect(within(header).getByRole('button', { name: t('common.delete') }).closest('form')).toBeNull();
   });
   it('publish: confirm dialog, then Published', async () => {
     const p = await draftProgram();

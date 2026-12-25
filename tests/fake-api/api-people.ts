@@ -2,15 +2,15 @@
 import { CONFIG_TARGETS } from '@/shared/lib/people';
 import { can } from '@/shared/lib/rbac';
 import { isNumberSetting, uploadLimitsFrom, validateGrievanceContact, validateClientNames, validateMaintenance, validateMinVersion, validateNumberSetting, validateSandboxAccounts } from '@/shared/lib/domain/config';
-import type { AuditEntry, GrievanceContact, Report, ReportStatus, StoreProduct, UserStatus } from '@/shared/types/data';
+import type { AdminUser, AuditEntry, GrievanceContact, Report, ReportStatus, StoreProduct, Subscriber, UserStatus } from '@/shared/types/data';
 import { ApiError } from '@/shared/lib/api/errors';
-import type { AdminApi, AdminConfig, AuditRow, Lookups, ReportView, UserFilters } from '@/shared/lib/api/types';
+import type { AdminApi, AdminConfig, AuditRow, Lookups, ReportView } from '@/shared/lib/api/types';
 import { checkSignIn } from '@/shared/lib/api/signIn';
 import { readSession, subscribeSession, writeSession } from '@/shared/lib/api/sessionStore';
 import type { AppConfig, DbShape } from './types';
 import { simulateRequest } from './connection';
 import { getDb } from './store';
-import { clone, conflict, hasErrors, invalid, itemName, must, pageOf, read, write } from './core';
+import { clone, conflict, hasErrors, invalid, itemName, listOf, must, read, write, type ListSpec } from './core';
 import { ADMIN_DEMO, DEMO_AUTH, SUBSCRIPTION, TODAY, WORKOUT_CATEGORIES } from './data';
 import { sessionFor } from './session';
 
@@ -83,11 +83,43 @@ function adminConfig(c: AppConfig): AdminConfig {
     sandbox_purchase_accounts_max: c.sandbox_purchase_accounts_max,
   };
 }
-/** The users list filters, like the server's (q matches name or email). */
-const userMatches = (f: UserFilters) => {
-  const q = f.q?.trim().toLowerCase();
-  return (u: DbShape['users'][number]) => (!q || u.display_name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q))
-    && (!f.plan || u.plan === f.plan) && (!f.status || u.status === f.status) && (!f.role || u.role === f.role);
+const is = <T,>(get: (r: T) => string) => (r: T, v: string) => get(r) === v;
+
+const daysBeforeToday = (n: number) => new Date(Date.parse(`${TODAY}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+/* The Users `last_active` filter as the server has it (repositories/admin.py last_active_is): "over_30d" counts
+   never-active users too; any other value is a 422. */
+function lastActiveIs(u: AdminUser, v: string): boolean {
+  const seen = u.last_active;
+  if (v === 'never') return seen == null;
+  if (v === 'over_30d') return seen == null || seen < daysBeforeToday(30);
+  if (v === '7d' || v === '30d') return seen != null && seen >= daysBeforeToday(v === '7d' ? 7 : 30);
+  throw invalid({ last_active: { key: 'errors.field_invalid' } });
+}
+
+/* The lists as the server has them (API.md §19 "Lists"). */
+const USERS: ListSpec<AdminUser> = {
+  filters: { plan: is((u) => u.plan), status: is((u) => u.status), role: is((u) => u.role), last_active: lastActiveIs },
+  // with "@": the exact email; else part of the name
+  search: (u, q) => (q.includes('@') ? u.email.toLowerCase() === q : u.display_name.toLowerCase().includes(q)),
+  sorts: {
+    joined: (u) => u.joined, name: (u) => u.display_name, email: (u) => u.email, plan: (u) => u.plan, status: (u) => u.status,
+    role: (u) => u.role, last_active: (u) => u.last_active, workouts: (u) => u.workouts_logged,
+  },
+  defaultOrder: 'desc',
+};
+const AUDIT: ListSpec<AuditRow> = { sorts: { when: (e) => e.when, who: (e) => e.who_name, role: (e) => e.role }, defaultOrder: 'desc' };
+const REPORT_ORDER: Record<ReportStatus, number> = { open: 0, in_review: 1, resolved: 2 };
+const REPORTS: ListSpec<ReportView> = {
+  filters: { status: is((r) => r.status), type: is((r) => r.type) },
+  sorts: { created: (r) => r.created, type: (r) => r.type, about: (r) => r.about?.name ?? null, status: (r) => REPORT_ORDER[r.status], assigned: (r) => r.assignee_name },
+  defaultOrder: 'desc',
+};
+const SUBSCRIBERS: ListSpec<Subscriber> = {
+  sorts: {
+    started: (s) => s.started_at, user: (s) => s.display_name, product: (s) => s.product_key, store: (s) => s.store,
+    renews: (s) => s.renews_on ?? s.access_until, status: (s) => s.status,
+  },
+  defaultOrder: 'desc',
 };
 
 /** The store products, from the subscription file's plans (no prices: the stores own them). */
@@ -152,10 +184,10 @@ export const peopleApi: Pick<AdminApi, 'auth' | 'lookups' | 'dashboard' | 'audit
   },
 
   // pages first, then names: only the rows sent get looked up
-  audit: { list: (o) => read('audit', o, ({ db }) => { const p = pageOf(db.audit.slice().reverse(), o); return { ...p, items: p.items.map(names(db).auditRow) }; }) },
+  audit: { list: (o) => read('audit', o, ({ db }) => listOf(db.audit.map(names(db).auditRow), o, AUDIT)) },
 
   users: {
-    list: (o = {}) => read('users', o, ({ db }) => pageOf(db.users.filter(userMatches(o)), o)),
+    list: (o) => read('users', o, ({ db }) => listOf(db.users, o, USERS)),
     get: (id, o) => read('users', o, ({ db }) => must(db.users.find((u) => u.id === id))),
     setStatus: (id, status, o) => write('users', 'edit', o, ({ db, me, audit }) => {
       if (!USER_STATUSES.includes(status)) throw invalid({ status: { key: 'common.invalid_choice' } });
@@ -181,10 +213,7 @@ export const peopleApi: Pick<AdminApi, 'auth' | 'lookups' | 'dashboard' | 'audit
   },
 
   reports: {
-    list: (o = {}) => read('reports', o, ({ db }) => {
-      const p = pageOf(o.status ? db.reports.filter((r) => r.status === o.status) : db.reports, o);
-      return { ...p, items: p.items.map(names(db).reportView) };
-    }),
+    list: (o) => read('reports', o, ({ db }) => listOf(db.reports.map(names(db).reportView), o, REPORTS)),
     get: (id, o) => read('reports', o, ({ db }) => names(db).reportView(must(db.reports.find((r) => r.id === id)))),
     setStatus: (id, status, note, o) => write('reports', 'edit', o, ({ db, me, audit }) => {
       if (!REPORT_STATUSES.includes(status)) throw invalid({ status: { key: 'common.invalid_choice' } });
@@ -210,7 +239,7 @@ export const peopleApi: Pick<AdminApi, 'auth' | 'lookups' | 'dashboard' | 'audit
       sample: true,
       plans: [{ id: 'premium' as const, products: STORE_PRODUCTS }],
       premiumPrograms: db.programs.filter((p) => p.access === 'premium').map((p) => ({ id: p.id, name: p.name })),
-      subscribers: pageOf(db.subscribers, o),
+      subscribers: listOf(db.subscribers, o, SUBSCRIBERS),
     })),
   },
 

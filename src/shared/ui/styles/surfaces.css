@@ -1,0 +1,97 @@
+/* Tags, avatar, cards, stat tiles, note / alert boxes and the page header. Tokens only. */
+
+/* ---- tags (status: icon + text, never colour alone) ---- */
+.tag {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: 6px;
+  background: var(--card-2); color: var(--text-2); box-shadow: inset 0 0 0 1px var(--line);
+  font-size: var(--fs-cap); line-height: var(--lh-cap); font-weight: 500; white-space: nowrap; vertical-align: middle;
+}
+.tag .ico { width: 14px; height: 14px; }
+.tag-sample { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.tag-ok { background: color-mix(in srgb, var(--success) 10%, var(--card-2)); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--success) 25%, var(--line)); }
+.tag-ok .ico { color: var(--success-text); }
+.tag-bad { background: color-mix(in srgb, var(--error) 10%, var(--card-2)); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--error) 25%, var(--line)); }
+.tag-bad .ico { color: var(--error-text); }
+.tag-warn { background: color-mix(in srgb, var(--warning) 10%, var(--card-2)); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warning) 28%, var(--line)); }
+.tag-warn .ico { color: var(--warning-text); }
+.tag-strong { color: var(--text); }
+.tag-tint { background: var(--tone-soft); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 40%, var(--line)); font-weight: 600; }
+.tag-tint .ico { color: var(--tone); }
+
+/* ---- avatar (initials, never a photo) ---- */
+.avatar { display: inline-grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-edge) 35%, transparent); font-size: var(--fs-cap); font-weight: 700; text-decoration: none; }
+.avatar-lg { width: 56px; height: 56px; font-size: var(--fs-h2); }
+
+/* ---- card, stat tile ---- */
+.card {
+  /* as the prototype (user 2026-12-24): card radius, a hairline ring and the top highlight; no drop shadow */
+  background: var(--card); border-radius: var(--r-box); padding: var(--s5);
+  box-shadow: inset 0 1px 0 var(--hl), 0 0 0 1px var(--line);
+}
+/* GCC card structure (user 2026-12-24): the head (or a lone card title) sits on a divider line, content below it */
+.card > .card-head, .card > .card-title:not(:has(+ .help)), .card > .card-title + .help { padding-bottom: var(--s4); margin-bottom: var(--s4); border-bottom: 1px solid var(--line); }
+/* a hand-built card's help line under its title is the card's lead: muted, above the divider */
+.card > .card-title + .help { margin-top: 2px; font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.card > .h2, .card > .h3 { margin-bottom: var(--s3); }
+/* the one card heading style: 16px semibold, as the GCC card titles */
+.card-title { font-size: var(--fs-body); line-height: var(--lh-body); font-weight: 600; letter-spacing: -.01em; color: var(--text); }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+.card-head-l { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+.card-lead { margin-top: 2px; color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.card-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+/* the ↗ "open the full page" link: a small square with a hairline ring */
+.card-open { box-shadow: inset 0 0 0 1px var(--line); }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4); }
+@media (max-width: 1100px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .tiles { grid-template-columns: minmax(0, 1fr); } }
+.tile {
+  display: flex; align-items: flex-start; gap: var(--s4);
+  background: linear-gradient(160deg, var(--hero-top), var(--card) 70%);
+  animation: fade-up 360ms var(--ease) backwards;
+}
+.tile:nth-child(2) { animation-delay: 50ms; }
+.tile:nth-child(3) { animation-delay: 100ms; }
+.tile:nth-child(4) { animation-delay: 150ms; }
+@keyframes fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.tile .ico-tile { width: 56px; height: 56px; border-radius: var(--r-box); }
+.tile .ico-tile .ico { width: 28px; height: 28px; }
+.tile-text { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
+.tile .big { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-display); line-height: var(--lh-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--text); }
+.note-box { display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s3) var(--s4); border-radius: var(--r-box); background: var(--card); box-shadow: inset 0 1px 0 var(--hl), 0 0 0 1px color-mix(in srgb, var(--line) 85%, transparent); color: var(--text-2); }
+.note-box .ico { width: 18px; height: 18px; margin-top: 1px; color: var(--text-2); }
+.note-box b { color: var(--text); font-weight: 600; }
+.alert-box {
+  display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r-box);
+  background: color-mix(in srgb, var(--error) 10%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--error) 55%, var(--line));
+  color: var(--text-2);
+}
+.alert-box > .ico { color: var(--error-text); }
+.alert-box b { display: block; color: var(--text); font-weight: 600; }
+.alert-box:focus { outline: none; }
+.alert-box:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* a leading icon inside a text field (sign-in email / password) */
+.in-lead { position: relative; display: flex; align-items: center; }
+.in-lead > .ico { position: absolute; left: var(--s4); color: var(--text-3); pointer-events: none; }
+.in-lead .in { padding-left: calc(var(--s4) + 28px); }
+.in-lead:focus-within > .ico { color: var(--accent-text); }
+/* "You can't add …" where a view-only role would see the Add button: compact, in the header's action slot */
+.ph-r .note-box { align-items: center; max-width: 36ch; padding: var(--s2) var(--s4); }
+
+/* ---- page header ---- */
+.ph { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: var(--s3) var(--s4); margin-bottom: var(--s5); }
+.ph-l { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ph .lead { font-size: var(--fs-dense); }
+/* title + its status / sample tags on one line (prototype) */
+.ph-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); min-width: 0; }
+.ph-title .title { overflow-wrap: anywhere; }
+.crumbs .crumb-back { display: inline-flex; align-items: center; gap: var(--s1); }
+.ph-r { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+/* the profile header card (User details): the avatar, then the name block taking the free width, then the actions */
+.ph-card { align-items: center; padding: var(--s5); border-radius: var(--r-box); background: var(--card); box-shadow: inset 0 1px 0 var(--hl), 0 0 0 1px var(--line); }
+.ph-card .ph-l { flex: 1; }
+.crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); color: var(--text-2); }
+.crumbs li { display: inline-flex; align-items: center; gap: var(--s1); }
+.crumbs li + li::before { content: '›'; color: var(--text-3); padding-right: var(--s1); }
+.crumbs a { color: var(--text-2); text-decoration: none; border-radius: var(--r-pill); padding: 2px var(--s1); }
+.crumbs a:hover { color: var(--text); text-decoration: underline; }
+.crumbs [aria-current="page"] { color: var(--text); font-weight: 500; }

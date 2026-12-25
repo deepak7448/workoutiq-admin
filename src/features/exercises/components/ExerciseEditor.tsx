@@ -118,7 +118,7 @@ function EditorBody({ id, detail }: { id: string | null; detail: ExerciseDetail 
         <ExerciseFields data={form.data} set={form.set} errors={form.errors} readOnly={readOnly} detail={detail}
           slugFollows={isNew && !slugEdited} onSlugEdited={() => setSlugEdited(true)} />
         {!readOnly && (
-          <SaveBar status={saveAct.statusSlot}>
+          <SaveBar status={saveAct.statusSlot} dirty={form.dirty}>
             <Button variant="quiet" onClick={() => go('/exercises')}>{t('common.cancel')}</Button>
             <Button type="submit" variant="primary" icon="save" {...saveAct.buttonProps}>{isNew ? t('common.save_draft') : t('common.save')}</Button>
           </SaveBar>

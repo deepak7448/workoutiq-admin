@@ -1,21 +1,13 @@
 /* The http AdminApi in the browser, with NextAuth and fetch mocked: sign-in maps NextAuth's failure to the form's
    copy and stores who + the role (no tokens) for the single can() gate; sign-out ends the NextAuth session; media
-   uploads (image: one PUT; video: start -> storage PUT -> complete -> poll); paged lists; and the shared
-   Load more (usePages + LoadMore). */
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+   uploads (image: one PUT; video: start -> storage PUT -> complete -> poll); and paged lists' query parameters. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { t } from '@/shared/copy';
-import { usePages } from '@/shared/hooks/usePages';
-import { Providers } from '@/shared/layout/Providers';
 import { __setApiForTests, getApi } from '@/shared/lib/api';
 import { createHttpApi } from '@/shared/lib/api/http/api';
 import { msgText } from '@/shared/lib/api/msg';
 import { sessionEndNote } from '@/shared/lib/api/sessionEnd';
 import { readSession } from '@/shared/lib/api/sessionStore';
-import type { Page } from '@/shared/lib/api/types';
 import { can } from '@/shared/lib/rbac';
-import { LoadMore } from '@/shared/ui/LoadMore';
 
 const nextAuth = vi.hoisted(() => ({ signIn: vi.fn(), signOut: vi.fn(), getSession: vi.fn() }));
 vi.mock('next-auth/react', () => nextAuth);
@@ -116,8 +108,8 @@ describe('S8 / S1: an ended session in the browser', () => {
 describe('lists and writes', () => {
   it('users: one page with the filters, from ENDPOINTS', async () => {
     fetchMock.mockResolvedValueOnce(json(200, { items: [], next_cursor: null, total: 0 }));
-    await createHttpApi().users.list({ q: ' diya ', role: 'support', plan: '', cursor: 'c1' });
-    expect(calls()).toEqual(['GET /api/v1/admin/users?limit=50&cursor=c1&q=diya&role=support']);
+    await createHttpApi().users.list({ q: ' diya ', filters: { role: 'support', plan: '', last_active: 'over_30d' }, sort: 'name', order: 'asc', cursor: 'c1', limit: 25 });
+    expect(calls()).toEqual(['GET /api/v1/admin/users?role=support&last_active=over_30d&q=diya&sort=name&order=asc&cursor=c1&limit=25']);
   });
   it('food numbers typed as text are sent as numbers', async () => {
     fetchMock.mockResolvedValueOnce(json(200, {}));
@@ -184,22 +176,5 @@ describe('media uploads', () => {
     const polls = fetchMock.mock.calls.length;
     await vi.advanceTimersByTimeAsync(60_000);
     expect(fetchMock.mock.calls.length).toBe(polls);
-  });
-});
-
-describe('Load more (usePages + LoadMore)', () => {
-  function List({ first, more }: { first: Page<string>; more: (c: string, s: AbortSignal) => Promise<Page<string>> }) {
-    const pages = usePages(first, more);
-    return <><ul>{pages.items.map((x) => <li key={x}>{x}</li>)}</ul><LoadMore pages={pages} /></>;
-  }
-  it('appends the next page, then hides when the server has no more', async () => {
-    const user = userEvent.setup();
-    const more = vi.fn(async () => ({ items: ['c'], next_cursor: null, total: 3 }));
-    render(<Providers><List first={{ items: ['a', 'b'], next_cursor: 'p2', total: 3 }} more={more} /></Providers>);
-    expect(screen.getByText(t('pagination.loaded', { n: 2, total: 3 }))).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: t('pagination.load_more') }));
-    expect(await screen.findByText('c')).toBeInTheDocument();
-    expect(more).toHaveBeenCalledWith('p2', expect.any(AbortSignal));
-    expect(screen.queryByRole('button', { name: t('pagination.load_more') })).toBeNull();
   });
 });

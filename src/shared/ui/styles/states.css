@@ -1,0 +1,106 @@
+/* Loading, error, empty and summary states, the placeholder plate, progress and uploads. Tokens only. */
+
+/* ---- states ---- */
+.shell-load-box { display: flex; flex-direction: column; align-items: center; gap: var(--s4); }
+.shell-load-box .lmk { width: 40px; height: 40px; color: var(--text); }
+.load-head { display: inline-flex; align-items: center; gap: var(--s2); color: var(--text-2); font-size: var(--fs-sm); font-weight: 500; }
+.spin {
+  display: inline-block; flex-shrink: 0; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--line-strong) 40%, transparent);
+  border-top-color: var(--accent-edge);
+  animation: spin 750ms linear infinite;
+}
+.btn-spin { width: 16px; height: 16px; border-width: 2px; border-color: currentColor; border-right-color: transparent; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.st-load { display: flex; flex-direction: column; gap: var(--s3); }
+.st-load:focus { outline: none; }
+/* skeleton bars: --card-2 on the page and on cards, a soft shimmer (static under reduced motion) */
+.sk {
+  display: block; border-radius: var(--r-seg);
+  background: linear-gradient(90deg, var(--card-2) 25%, color-mix(in srgb, var(--card-2) 88%, var(--text) 6%) 50%, var(--card-2) 75%);
+  background-size: 200% 100%;
+  animation: sk 1.5s var(--ease) infinite;
+}
+@keyframes sk { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.sk-line { height: 14px; }
+.sk-card .sk-line + .sk-line { margin-top: var(--s3); }
+.sk-card .sk-line:nth-of-type(even) { width: 70%; }
+.sk-title { height: 16px; width: 180px; }
+.sk-lead { height: 12px; width: 120px; margin-top: var(--s2); }
+.sk-tile { display: flex; align-items: center; gap: var(--s3); }
+.sk-ico { width: 44px; height: 44px; flex-shrink: 0; }
+.sk-num { height: 26px; width: 64px; }
+.sk-chart { height: 180px; }
+.sk-label { height: 12px; width: 35%; }
+.sk-field { height: var(--field-h); }
+.sk-table { padding: var(--s2) 0; }
+.sk-tr { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: var(--s5); padding: var(--s4) var(--s5); border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent); }
+.sk-tr:last-child { border-bottom: 0; }
+.sk-tr:first-child .sk { height: 10px; width: 50%; }
+.sk-cell { height: 14px; }
+.st-slow { color: var(--text-2); }
+.st-err {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); max-width: 640px;
+  padding: var(--s5); border-radius: var(--r-box); background: var(--card);
+  box-shadow: inset 3px 0 0 var(--line-strong), inset 0 1px 0 var(--hl), 0 0 0 1px var(--line);
+}
+.st-err:focus { outline: none; }
+.st-err:focus-visible { outline: 2px solid var(--focus); }
+.st-err[data-reason="server"] { box-shadow: inset 3px 0 0 var(--error), inset 0 1px 0 var(--hl), 0 0 0 1px var(--line); }
+.st-err p { display: flex; gap: var(--s2); color: var(--text); }
+.st-err .ico { color: var(--text-2); }
+.st-err[data-reason="server"] .ico { color: var(--error-text); }
+.st-busy { display: flex; align-items: center; gap: var(--s2); color: var(--text-2); }
+.st-act {
+  display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s3) var(--s4); border-radius: var(--r-box);
+  background: var(--card); box-shadow: inset 3px 0 0 var(--error), 0 0 0 1px var(--line); color: var(--text);
+}
+.st-act > .ico { color: var(--error-text); }
+/* the empty state: centred icon tile, one line, one optional action; inside a card it drops its own box */
+.empty {
+  display: flex; flex-direction: column; align-items: center; gap: var(--s3); padding: var(--s8) var(--s6); text-align: center;
+  border-radius: var(--r-box); background: var(--card); box-shadow: inset 0 1px 0 var(--hl), 0 0 0 1px var(--line);
+}
+.empty p { max-width: 48ch; color: var(--text-2); }
+.card .empty { padding: var(--s5) var(--s4); background: none; box-shadow: none; }
+.denied { max-width: 560px; }
+.denied > .ico { width: 28px; height: 28px; color: var(--text-2); }
+.summary {
+  margin-bottom: var(--s4); padding: var(--s4); border-radius: var(--r-box); background: var(--card);
+  box-shadow: inset 3px 0 0 var(--error), inset 0 1px 0 var(--hl), 0 0 0 1px var(--line);
+}
+.summary:focus { outline: none; }
+.summary:focus-visible { outline: 2px solid var(--focus); }
+.summary h2 { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-body); font-weight: 600; letter-spacing: -.01em; color: var(--text); }
+.summary h2 .ico { color: var(--error-text); }
+.summary ul { margin-top: var(--s2); display: flex; flex-direction: column; gap: var(--s1); }
+/* form intro (FormIntro): banners, notes, the required legend and the error summary share one gap */
+.form-intro { display: flex; flex-direction: column; gap: var(--s3); margin-bottom: var(--s5); }
+.form-intro > * { margin: 0; }
+.form-intro:empty { display: none; }
+
+/* placeholder plate: never an invented image */
+.plate {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s2);
+  min-height: 152px; margin-bottom: var(--s4); padding: var(--s4); border-radius: var(--r-box); background-color: var(--plate);
+  background-image: repeating-linear-gradient(135deg, var(--hatch) 0 1px, transparent 1px 9px);
+  color: var(--text-2); text-align: center; box-shadow: inset 0 0 0 1px var(--line);
+}
+.plate .ico { width: 24px; height: 24px; color: var(--text-2); }
+.plate b { color: var(--text); font-weight: 600; }
+
+/* ---- progress ---- */
+.prog { display: flex; flex-direction: column; gap: var(--s2); }
+.prog progress { width: 100%; height: 6px; appearance: none; -webkit-appearance: none; border: 0; border-radius: var(--r-pill); background: var(--card-2); overflow: hidden; }
+.prog progress::-webkit-progress-bar { background: var(--card-2); border-radius: var(--r-pill); }
+.prog progress::-webkit-progress-value { background: var(--accent-edge); border-radius: var(--r-pill); transition: width 260ms var(--ease); }
+.prog progress::-moz-progress-bar { background: var(--accent-edge); }
+.prog .pct { font-variant-numeric: tabular-nums; color: var(--text); }
+.checks-list li { display: flex; align-items: center; gap: var(--s2); padding: var(--s1) 0; }
+
+/* upload field: the real <input type=file> is visually hidden; its label is the button and shows focus */
+.upload { display: flex; flex-direction: column; gap: var(--s2); }
+.stack > div:empty { display: none; }
+.file-in:focus-visible + label.btn { outline: 2px solid var(--focus); outline-offset: 2px; }
+.upload-file { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; color: var(--text); }
+.stack.tight { gap: var(--s2); }

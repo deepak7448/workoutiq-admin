@@ -1,100 +1,92 @@
 'use client';
-/* Exercises list (prototype screen 3): search + four filters, the table (name, category, equipment, difficulty,
-   type, media, status, and Updated once anything was edited), Add exercise for roles that can create.
-   ?muscle=<id> (the exercise count link on Muscles) narrows the list to exercises mapped to that muscle. The param is
-   untrusted: a malformed id never reaches the API, an unknown one shows a note and the full list. */
+/* Exercises list (prototype 3): search + four filters, the table (name, category, equipment, difficulty, type,
+   media, status, updated), Add exercise for roles that can create. The server searches, filters, sorts and sends
+   25 rows a page (usePages + Pager).
+   ?muscle=<id> (the exercise count link on Muscles) narrows the list to exercises mapped to that muscle (the
+   server's `muscle` filter). The param is untrusted: a malformed id never reaches the API, an unknown one shows a
+   note and the full list. */
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
-import { t, tn } from '@/shared/copy';
-import { useDebounced } from '@/shared/hooks/useDebounced';
+import { useMemo, useState } from 'react';
+import { t } from '@/shared/copy';
+import { usePages } from '@/shared/hooks/usePages';
 import { ApiError, type AdminApi } from '@/shared/lib/api';
 import { useQuery } from '@/shared/lib/api/query';
+import type { Lookups } from '@/shared/lib/api/types';
 import { isSafeId } from '@/shared/lib/ids';
 import { fmtDate, human } from '@/shared/lib/format';
 import { PageHeader } from '@/shared/layout/PageHeader';
-import { useAnnounce } from '@/shared/store/announce';
 import { AppLink, useGuardedNavigate } from '@/shared/store/navGuard';
 import type { AdminExercise } from '@/shared/types/admin';
 import { Button } from '@/shared/ui/Button';
 import { DataTable, type Column } from '@/shared/ui/DataTable';
 import { SelectField } from '@/shared/ui/Field';
+import { NoValue } from '@/shared/ui/NoValue';
+import { Pager } from '@/shared/ui/Pager';
 import { SearchField } from '@/shared/ui/SearchField';
-import { EmptyState, LoadState, NoteBox } from '@/shared/ui/States';
+import { TablePanel } from '@/shared/ui/TablePanel';
+import { LoadState, NoMatchState, NoteBox } from '@/shared/ui/States';
 import { StatusTag, Tag } from '@/shared/ui/Tag';
 import { NoCreateNote, useCan } from '@/features/auth/components/Can';
 import {
-  NO_FILTERS, categoryOptions, difficultyOptions, equipmentOptions, filterExercises, hasFilters, mediaSummary, statusOptions, type ExerciseFilters,
+  NO_FILTERS, categoryOptions, difficultyOptions, equipmentOptions, hasFilters, hasMedia, mediaSummary, statusOptions, type ExerciseFilters,
 } from '../lib/options';
 
-/** The muscle filter: null (none asked), 'unknown' (malformed or no such muscle), or the muscle and its exercises. */
-type MuscleFilter = null | 'unknown' | { name: string; ids: Set<string> };
-type ListData = Awaited<ReturnType<ReturnType<typeof loader>>>;
+/** The muscle filter: null (none asked), 'unknown' (malformed or no such muscle), or the muscle. */
+type MuscleFilter = null | 'unknown' | { id: string; name: string };
 const loader = (muscle: string | null) => async (api: AdminApi, signal: AbortSignal) => {
   const byMuscle = async (): Promise<MuscleFilter> => {
     if (muscle == null) return null;
     if (!isSafeId(muscle)) return 'unknown';
     try {
       const r = await api.mapping.exercisesFor(muscle, { signal });
-      return { name: r.muscle.display_name, ids: new Set(r.exercise_ids) };
+      return { id: r.muscle.id, name: r.muscle.display_name };
     } catch (e) {
       if (e instanceof ApiError && e.kind === 'not_found') return 'unknown';
       throw e;
     }
   };
-  const [rows, lookups, media, muscleFilter] = await Promise.all([api.exercises.list({ signal }), api.lookups({ signal }), api.media.list({ signal }), byMuscle()]);
-  return { rows, lookups, media, muscleFilter };
+  const [lookups, muscleFilter] = await Promise.all([api.lookups({ signal }), byMuscle()]);
+  return { lookups, muscleFilter };
 };
 
 export function ExercisesScreen() {
   const muscle = useSearchParams().get('muscle');
   const load = useMemo(() => loader(muscle), [muscle]);
-  const q = useQuery(`exercises:list${muscle != null ? `:m=${muscle}` : ''}`, load);
+  const q = useQuery(`exercises:meta${muscle != null ? `:m=${muscle}` : ''}`, load);
   const go = useGuardedNavigate();
   const canCreate = useCan('exercises', 'create');
   return (
     <div className="screen">
       <PageHeader
         title={t('exercises.title')}
-        actions={canCreate && <Button variant="primary" icon="add" onClick={() => go('/exercises/new')}>{t('exercises.add')}</Button>}
+        actions={canCreate ? <Button variant="primary" icon="add" onClick={() => go('/exercises/new')}>{t('exercises.add')}</Button> : <NoCreateNote area="exercises" />}
       />
-      {!canCreate && <NoCreateNote area="exercises" />}
-      <LoadState q={q} area="exercises">{(d) => <ExerciseList data={d} />}</LoadState>
+      <LoadState q={q} area="exercises">{(d) => <ExerciseList lookups={d.lookups} muscleFilter={d.muscleFilter} />}</LoadState>
     </div>
   );
 }
 
-function ExerciseList({ data }: { data: ListData }) {
-  const { lookups, media, muscleFilter } = data;
+function ExerciseList({ lookups, muscleFilter }: { lookups: Lookups; muscleFilter: MuscleFilter }) {
   const router = useRouter();
-  const rows = useMemo(() => (muscleFilter && muscleFilter !== 'unknown' ? data.rows.filter((e) => muscleFilter.ids.has(e.id)) : data.rows), [data.rows, muscleFilter]);
   const [f, setF] = useState<ExerciseFilters>(NO_FILTERS);
-  const q = useDebounced(f.q);
-  const say = useAnnounce();
   const set = (k: keyof ExerciseFilters) => (v: string) => setF((x) => ({ ...x, [k]: v }));
+  const { q, ...rest } = f;
+  const muscle = muscleFilter && muscleFilter !== 'unknown' ? muscleFilter.id : '';
+  const list = usePages('exercises', (api, o) => api.exercises.list(o), { ...rest, muscle }, { search: q, initialSort: { sort: 'name', order: 'asc' } });
 
   const eqName = useMemo(() => new Map(lookups.equipment.map((e) => [e.id, e.display_name])), [lookups.equipment]);
-  const mediaById = useMemo(() => new Map(media.map((m) => [m.exercise_id, m.media])), [media]);
-  const filters = useMemo(() => ({ ...f, q }), [f, q]);
-  const list = useMemo(() => filterExercises(rows, filters), [rows, filters]);
-  const showUpdated = useMemo(() => rows.some((e) => e.updated), [rows]);
   const opts = useMemo(() => ({ cat: categoryOptions(lookups), eq: equipmentOptions(lookups), diff: difficultyOptions(), st: statusOptions() }), [lookups]);
 
-  const filtered = hasFilters(filters) || (muscleFilter != null && muscleFilter !== 'unknown');
-  useEffect(() => { if (filtered) say(tn('common.results_announce', list.length)); }, [list.length, filtered, say]);
-
-  const columns = useMemo<Column<AdminExercise>[]>(() => {
-    const cols: Column<AdminExercise>[] = [
-      { id: 'name', header: t('exercises.col_name'), rowHeader: true, sortValue: (e) => e.name, cell: (e) => <AppLink className="lnk" href={`/exercises/${e.id}`}>{e.name}</AppLink> },
-      { id: 'category', header: t('exercises.col_category'), sortValue: (e) => e.category, cell: (e) => human(e.category) },
-      { id: 'equipment', header: t('exercises.col_equipment'), cell: (e) => e.equipment_ids.map((id) => eqName.get(id) ?? id).join(', ') },
-      { id: 'difficulty', header: t('exercises.col_difficulty'), sortValue: (e) => e.difficulty, cell: (e) => human(e.difficulty) },
-      { id: 'type', header: t('exercises.col_type'), cell: (e) => human(e.exercise_type) },
-      { id: 'media', header: t('exercises.col_media'), cell: (e) => mediaSummary(mediaById.get(e.id)) },
-      { id: 'status', header: t('exercises.col_status'), sortValue: (e) => e.status, cell: (e) => <StatusTag status={e.status} /> },
-    ];
-    if (showUpdated) cols.push({ id: 'updated', header: t('exercises.col_updated'), sortValue: (e) => e.updated ?? '', cell: (e) => (e.updated ? fmtDate(e.updated) : t('common.none')) });
-    return cols;
-  }, [eqName, mediaById, showUpdated]);
+  const columns = useMemo<Column<AdminExercise>[]>(() => [
+    { id: 'name', header: t('exercises.col_name'), rowHeader: true, sortable: true, cell: (e) => <AppLink className="lnk" href={`/exercises/${e.id}`}>{e.name}</AppLink> },
+    { id: 'category', header: t('exercises.col_category'), sortable: true, cell: (e) => human(e.category) },
+    { id: 'equipment', header: t('exercises.col_equipment'), cell: (e) => e.equipment_ids.map((id) => eqName.get(id) ?? id).join(', ') },
+    { id: 'difficulty', header: t('exercises.col_difficulty'), sortable: true, cell: (e) => human(e.difficulty) },
+    { id: 'type', header: t('exercises.col_type'), cell: (e) => human(e.exercise_type) },
+    { id: 'media', header: t('exercises.col_media'), cell: (e) => (hasMedia(e.media) ? mediaSummary(e.media) : <span className="muted">{mediaSummary(e.media)}</span>) },
+    { id: 'status', header: t('exercises.col_status'), sortable: true, cell: (e) => <StatusTag status={e.status} /> },
+    { id: 'updated', header: t('exercises.col_updated'), sortable: true, cell: (e) => (e.updated ? fmtDate(e.updated) : <NoValue />) },
+  ], [eqName]);
 
   return (
     <>
@@ -105,22 +97,28 @@ function ExerciseList({ data }: { data: ListData }) {
           <Button size="sm" variant="ghost" icon="close" onClick={() => router.replace('/exercises')}>{t('exercises.filter_muscle_clear')}</Button>
         </div>
       )}
-      <div className="toolbar">
+      <TablePanel toolbar={<>
         <SearchField id="e-q" label={t('exercises.search_label')} placeholder={t('exercises.search_placeholder')} value={f.q} onChange={set('q')} />
         <SelectField id="e-cat" label={t('exercises.filter_category')} placeholder={t('common.all')} options={opts.cat} value={f.category} onChange={(e) => set('category')(e.target.value)} />
         <SelectField id="e-eq" label={t('exercises.filter_equipment')} placeholder={t('common.all')} options={opts.eq} value={f.equipment} onChange={(e) => set('equipment')(e.target.value)} />
         <SelectField id="e-diff" label={t('exercises.filter_difficulty')} placeholder={t('common.all')} options={opts.diff} value={f.difficulty} onChange={(e) => set('difficulty')(e.target.value)} />
         <SelectField id="e-st" label={t('exercises.filter_status')} placeholder={t('common.all')} options={opts.st} value={f.status} onChange={(e) => set('status')(e.target.value)} />
         {hasFilters(f) && <Button variant="ghost" onClick={() => setF(NO_FILTERS)}>{t('common.clear_filters')}</Button>}
-      </div>
-      <DataTable
-        rows={list}
-        total={data.rows.length}
-        columns={columns}
-        rowKey={(e) => e.id}
-        label={t('exercises.title')}
-        empty={<EmptyState icon="search" text={t('exercises.empty_title')} action={<Button onClick={() => setF(NO_FILTERS)}>{t('exercises.empty_action')}</Button>} />}
-      />
+      </>}>
+        <LoadState q={list.query} area="exercises">{(page) => (
+          <>
+            <DataTable
+              rows={page.items}
+              columns={columns}
+              rowKey={(e) => e.id}
+              label={t('exercises.title')}
+              server={{ sort: list.sort, onSort: list.sortBy, busy: list.busy }}
+              empty={<NoMatchState text={t('exercises.empty_title')} clearLabel={t('exercises.empty_action')} onClear={() => setF(NO_FILTERS)} />}
+            />
+            <Pager pager={list.pager} />
+          </>
+        )}</LoadState>
+      </TablePanel>
     </>
   );
 }

@@ -51,11 +51,13 @@ describe('LogoMark', () => {
 });
 
 describe('Brand', () => {
-  it('mark + wordmark, one accessible name', () => {
+  it('mark in its tile + wordmark ("IQ" in the accent) + Admin console, one accessible text', () => {
     const { container } = render(<Brand />);
     const brand = container.querySelector('.brand')!;
-    expect(brand.firstElementChild).toHaveClass('lmk');
-    expect(brand).toHaveTextContent(`${t('shell.brand_name')}${t('shell.brand_suffix')}`);
+    expect(brand.firstElementChild).toHaveClass('brand-tile');
+    expect(brand.querySelector('.brand-tile svg.lmk[aria-hidden="true"]')).not.toBeNull();
+    expect(brand.querySelector('.brand-name .iq')).toHaveTextContent('IQ');
+    expect(brand).toHaveTextContent(`${t('shell.brand_name')}${t('shell.console_name')}`);
   });
   it('shows in the signed-in nav', () => {
     devSignInAs('admin');
@@ -68,15 +70,16 @@ describe('Brand', () => {
   it('collapsed rail (<1280px): the mark stays visible, the wordmark is visually hidden (not display:none)', () => {
     const css = read(join(ROOT, 'src/shared/layout/layout.css'));
     const collapsed = css.slice(css.indexOf('@media (max-width: 1279px)'));
-    const rule = /\.app > \.anav \.brand span, \.app > \.anav \.brand small \{([^}]*)\}/.exec(collapsed);
+    const rule = /\.app > \.anav \.brand-text \{([^}]*)\}/.exec(collapsed);
     expect(rule?.[1]).toMatch(/clip: rect\(0, 0, 0, 0\)/);
     expect(rule?.[1]).not.toMatch(/display: none/);
     expect(collapsed).not.toMatch(/\.brand \.lmk[^{]*\{[^}]*display: none/);
-    expect(css).toMatch(/\.brand \.lmk \{[^}]*width: 24px; height: 24px; color: var\(--text\);/);
+    expect(css).toMatch(/\.brand \.lmk \{[^}]*width: 28px; height: 28px; color: var\(--text\);/);
   });
-  it('shows on the sign-in card', () => {
+  it('the same brand block shows on the sign-in card', () => {
     const { container } = render(<Providers><SignInForm /></Providers>);
-    expect(container.querySelector('.card.signin .signin-tile svg.lmk[aria-hidden="true"]')).not.toBeNull();
+    expect(container.querySelector('.card.signin .brand .brand-tile svg.lmk[aria-hidden="true"]')).not.toBeNull();
+    expect(container.querySelector('.card.signin .brand')).toHaveTextContent(t('shell.console_name'));
   });
 });
 

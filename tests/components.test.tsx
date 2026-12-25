@@ -3,15 +3,26 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { t } from '@/shared/copy';
+import { PageHeader } from '@/shared/layout/PageHeader';
 import { Providers } from '@/shared/layout/Providers';
+import { fmtAgo, todayIst } from '@/shared/lib/format';
 import { useAction } from '@/shared/hooks/useAction';
 import { useToast } from '@/shared/store/toast';
+import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
 import { DataTable, type Column } from '@/shared/ui/DataTable';
 import { Dialog } from '@/shared/ui/Dialog';
 import { SelectField, TextField } from '@/shared/ui/Field';
 import { FilterChips } from '@/shared/ui/FilterChips';
-import { Tabs } from '@/shared/ui/Tabs';
+import { NoValue } from '@/shared/ui/NoValue';
+import { Pager } from '@/shared/ui/Pager';
+import { SearchField } from '@/shared/ui/SearchField';
+import { TablePanel } from '@/shared/ui/TablePanel';
+import { RelativeDate } from '@/shared/ui/RelativeDate';
+import { SaveBar } from '@/shared/ui/SaveBar';
+import { EmptyState, NoMatchState, Skeleton } from '@/shared/ui/States';
+import { LinkTabs, Tabs } from '@/shared/ui/Tabs';
+import { Tag } from '@/shared/ui/Tag';
 import { setMode } from './fake-api/connection';
 
 const wrap = (ui: React.ReactNode) => render(<Providers><div data-app-root>{ui}</div></Providers>);
@@ -197,6 +208,58 @@ describe('data table', () => {
     rerender(<Providers><div data-app-root><DataTable label="Exercises" rows={[]} columns={COLS} rowKey={(r) => r.id} loading /></div></Providers>);
     expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
   });
+  it('count line: "{n} rows" by default, or the screen\'s own noun (countKey)', () => {
+    const { rerender } = wrap(<DataTable label="Exercises" rows={ROWS} columns={COLS} rowKey={(r) => r.id} />);
+    expect(screen.getByText(t('common.rows_count', { n: 30 }))).toBeInTheDocument();
+    rerender(<Providers><div data-app-root><DataTable label="Exercises" rows={ROWS.slice(0, 1)} columns={COLS} rowKey={(r) => r.id} countKey="users.count" /></div></Providers>);
+    expect(screen.getByText(t('users.count_one'))).toBeInTheDocument();
+  });
+  it('a muted column is quieter; a number column is right-aligned (sized to its header in CSS)', () => {
+    const cols: Column<Row>[] = [...COLS, { id: 'note', header: 'Note', cell: (r) => `n${r.id}`, muted: true }, { id: 'n', header: 'Sets', cell: () => 3, num: true }];
+    wrap(<DataTable label="Exercises" rows={ROWS.slice(0, 1)} columns={cols} rowKey={(r) => r.id} />);
+    const cells = screen.getAllByRole('cell');
+    expect(cells.at(-2)).toHaveClass('muted');
+    expect(cells.at(-1)).toHaveClass('num');
+  });
+});
+
+describe('dates', () => {
+  it('fmtAgo counts whole days: today, yesterday, days, weeks, months, years', () => {
+    const today = '2026-12-24';
+    expect(fmtAgo('2026-12-24T08:00:00+05:30', today)).toBe('today');
+    expect(fmtAgo('2026-12-23', today)).toBe('yesterday');
+    expect(fmtAgo('2026-12-19', today)).toBe('5 days ago');
+    expect(fmtAgo('2026-12-03', today)).toBe('3 weeks ago');
+    expect(fmtAgo('2026-09-04', today)).toBe('3 months ago');
+    expect(fmtAgo('2025-06-01', today)).toBe('last year');
+    expect(fmtAgo('not a date', today)).toBe('not a date');
+  });
+  it('RelativeDate: the relative words on screen, the full date in the tooltip and in the accessible text', () => {
+    const day = todayIst();
+    wrap(<RelativeDate value={day} />);
+    const time = document.querySelector('time')!;
+    expect(time).toHaveAttribute('dateTime', day);
+    expect(time.getAttribute('title')).toMatch(/^\d{1,2} [A-Z][a-z]{2} \d{4}$/);
+    expect(time).toHaveTextContent(`today, ${time.getAttribute('title')}`);
+    expect(time.querySelector('.sr-only')).toHaveTextContent(time.getAttribute('title')!);
+  });
+});
+
+describe('avatar and tags', () => {
+  it('avatar: a large size for the profile header', () => {
+    wrap(<Avatar name="Diya R." size="lg" />);
+    expect(document.querySelector('.avatar')).toHaveClass('avatar-lg');
+  });
+  it('avatar: initials only, hidden from assistive tech (the name beside it is the text)', () => {
+    wrap(<Avatar name="Meera K." />);
+    const av = document.querySelector('.avatar')!;
+    expect(av).toHaveTextContent('MK');
+    expect(av).toHaveAttribute('aria-hidden', 'true');
+  });
+  it('gold is a tinted tone, like accent and violet', () => {
+    wrap(<Tag icon="crown" tone="gold">Premium</Tag>);
+    expect(screen.getByText('Premium').closest('.tag')).toHaveClass('tag-tint', 'tone-gold');
+  });
 });
 
 describe('chips and tabs', () => {
@@ -216,6 +279,97 @@ describe('chips and tabs', () => {
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('tab', { name: 'B' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'B' })).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(screen.getByRole('tab', { name: 'A' })).toHaveAttribute('aria-selected', 'true');
+  });
+  it('tabs are underline tabs (not the segmented control); link tabs share the look with aria-current', () => {
+    wrap(<>
+      <Tabs label="Views" idPrefix="t" value="a" onChange={() => undefined} tabs={[{ value: 'a', label: 'A' }]} />
+      <LinkTabs label="Show" current="m" tabs={[{ value: 'm', label: 'Manifest', href: '/anatomy/manifest' }]} />
+    </>);
+    const list = screen.getByRole('tablist', { name: 'Views' });
+    expect(list).toHaveClass('tabs');
+    expect(list).not.toHaveClass('seg');
+    expect(screen.getByRole('tab', { name: 'A' })).toHaveClass('tab');
+    expect(screen.getByRole('link', { name: 'Manifest' })).toHaveClass('tab');
+    expect(screen.getByRole('link', { name: 'Manifest' })).toHaveAttribute('aria-current', 'page');
+  });
+});
+
+describe('loading skeletons and the empty state', () => {
+  it('one skeleton per shape, laid out like the content: tiles + chart cards, a table, cards, a form card', () => {
+    const { rerender } = wrap(<Skeleton shape="tiles" />);
+    expect(document.querySelectorAll('.tiles .sk-tile')).toHaveLength(4);
+    expect(document.querySelectorAll('.cols .sk-card .sk-chart')).toHaveLength(2);
+    const at = (shape: 'list' | 'cards' | 'form') => rerender(<Providers><div data-app-root><Skeleton shape={shape} /></div></Providers>);
+    at('list');
+    expect(document.querySelectorAll('.sk-table .sk-tr')).toHaveLength(9);
+    at('cards');
+    expect(document.querySelectorAll('.sk-card > .card-head')).toHaveLength(2);
+    at('form');
+    expect(document.querySelectorAll('.sk-card .form-grid .sk-field')).toHaveLength(6);
+  });
+  it('empty state: an icon, one line, at most one action', () => {
+    wrap(<EmptyState text="No foods yet" action={<Button>Add food</Button>} />);
+    const box = screen.getByText('No foods yet').closest('.empty') as HTMLElement;
+    expect(box.querySelector('.ico-tile svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(box).getAllByRole('button')).toHaveLength(1);
+  });
+  it('filtered-empty: the search icon, one line and its one Clear action', async () => {
+    const user = userEvent.setup();
+    const clear = vi.fn();
+    wrap(<NoMatchState text="No foods match your search." clearLabel="Clear search" onClear={clear} />);
+    const box = screen.getByText('No foods match your search.').closest('.empty') as HTMLElement;
+    expect(box.querySelector('.ico-tile')).toBeInTheDocument();
+    await user.click(within(box).getByRole('button', { name: 'Clear search' }));
+    expect(clear).toHaveBeenCalledOnce();
+  });
+});
+
+describe('table panel', () => {
+  it('toolbar, table and pager in one card; the filters keep their labels (the select shows its label inside)', () => {
+    const pager = { total: 30, start: 1, end: 25, page: 1, pageCount: 2, hasPrev: false, hasNext: true, prev: vi.fn(), next: vi.fn() };
+    wrap(
+      <TablePanel toolbar={<>
+        <SearchField label="Search exercises" value="" onChange={vi.fn()} />
+        <SelectField label="Category" placeholder="All" options={[{ value: 'chest', label: 'Chest' }]} value="" onChange={vi.fn()} />
+      </>}>
+        <DataTable rows={[{ id: 'a' }]} columns={[{ id: 'id', header: 'ID', cell: (r: { id: string }) => r.id }]} rowKey={(r) => r.id} label="Things" />
+        <Pager pager={pager} />
+      </TablePanel>,
+    );
+    const panel = screen.getByRole('table', { name: 'Things' }).closest('.tpanel')!;
+    expect(panel.querySelector('.tpanel-bar')).toContainElement(screen.getByLabelText('Search exercises'));
+    expect(screen.getByLabelText('Category').closest('.sel-wrap')!.querySelector('.sel-btn')).toHaveAttribute('data-label', 'Category');
+    expect(panel).toContainElement(screen.getByRole('navigation', { name: t('pagination.label') }));
+    expect(screen.getByRole('button', { name: t('pagination.prev') })).toHaveClass('btn-quiet');
+  });
+  it('without a toolbar it is just the card', () => {
+    const { container } = wrap(<TablePanel><p>Rows</p></TablePanel>);
+    expect(container.querySelector('.tpanel-bar')).toBeNull();
+    expect(container.querySelector('.tpanel')).toHaveTextContent('Rows');
+  });
+  it('an empty value is a muted dash, read out as "None"', () => {
+    const { container } = wrap(<NoValue />);
+    const v = container.querySelector('.muted')!;
+    expect(v.querySelector('[aria-hidden="true"]')).toHaveTextContent('—');
+    expect(v.querySelector('.sr-only')).toHaveTextContent(t('common.none'));
+  });
+});
+
+describe('save bar and page header', () => {
+  it('Save bar: "Unsaved changes" only while the form differs from what is saved', () => {
+    const { rerender } = wrap(<SaveBar dirty={false}><Button>Save</Button></SaveBar>);
+    expect(screen.queryByText(t('common.unsaved_changes'))).toBeNull();
+    rerender(<Providers><div data-app-root><SaveBar dirty><Button>Save</Button></SaveBar></div></Providers>);
+    expect(screen.getByText(t('common.unsaved_changes'))).toBeInTheDocument();
+  });
+  it('page header with media is the profile card: avatar, one h1, the actions inside', () => {
+    wrap(<PageHeader title="Diya R." media={<Avatar name="Diya R." size="lg" />} lead="diya.r@example.com" actions={<Button>Suspend</Button>} />);
+    const header = screen.getByRole('heading', { level: 1, name: 'Diya R.' }).closest('header')!;
+    expect(header).toHaveClass('ph', 'ph-card');
+    expect(header.querySelector('.avatar-lg')).toBeInTheDocument();
+    expect(within(header).getByRole('button', { name: 'Suspend' })).toBeInTheDocument();
   });
 });
 

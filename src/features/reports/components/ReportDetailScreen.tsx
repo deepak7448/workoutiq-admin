@@ -19,17 +19,17 @@ import type { StaffRole } from '@/shared/types/data';
 import { Button } from '@/shared/ui/Button';
 import { ReadOnlyField, TextAreaField } from '@/shared/ui/Field';
 import { KeyValueTable, type KeyValueRow } from '@/shared/ui/KeyValueTable';
+import { NoValue } from '@/shared/ui/NoValue';
 import { LoadState, NoteBox } from '@/shared/ui/States';
 import { useSession } from '@/features/auth/lib/session';
 import { NEXT, itemArea, typeLabel } from '../lib/reports';
 import { ReportStatusTag } from './ReportStatusTag';
 
 const NOTE_ID = 'f-note';
-const NONE = <><span aria-hidden="true">—</span><span className="sr-only">{t('common.none')}</span></>;
 
 function facts(r: ReportView, role: StaffRole): KeyValueRow[] {
   const area = r.about ? itemArea(r.about.type) : null;
-  const about = !r.about ? NONE
+  const about = !r.about ? <NoValue />
     : area && can(role, area, 'view')
       ? <AppLink className="lnk" href={`/${area}/${encodeURIComponent(r.about.id)}`}>{t('reports.open_item', { name: r.about.name })}</AppLink>
       : r.about.name;

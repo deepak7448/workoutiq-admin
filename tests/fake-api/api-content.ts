@@ -1,15 +1,15 @@
 /* TEST-ONLY fake backend handlers: Exercises, muscles & groups, exercise mapping, workout plans, foods, featured content. See server.ts. */
 import { fieldPath } from '@/shared/lib/fieldPaths';
 import { exerciseToInput, featuredClash, featuredUse, validateExercise, validateFood, validateMapping, validateMuscle, validateProgram, type FieldErrors, type ProgramInput } from '@/shared/lib/domain/content';
-import type { AdminProgram } from '@/shared/types/admin';
-import type { FeaturedItem, MuscleGroup } from '@/shared/types/data';
+import type { AdminExercise, AdminProgram } from '@/shared/types/admin';
+import type { FeaturedItem, Food, Muscle, MuscleGroup } from '@/shared/types/data';
 import { ApiError } from '@/shared/lib/api/errors';
 import type { AdminApi, MuscleSummary } from '@/shared/lib/api/types';
 import { MUSCLE_GROUPS, TODAY } from './data';
 import { exerciseUsage, mappingOf, newId } from './rules';
 import type { DbShape } from './types';
 import { pendingMedia } from './seed';
-import { checkFeatured, cleanExercise, cleanFood, cleanProgram, conflict, hasErrors, invalid, itemName, must, read, write } from './core';
+import { checkFeatured, cleanExercise, cleanFood, cleanProgram, conflict, hasErrors, invalid, itemName, listOf, must, read, write, type ListSpec } from './core';
 
 /* The spec §6 groups the app ships with: renamable, never deletable. Groups made in the admin are "custom". */
 const SEED_GROUP_IDS = new Set(MUSCLE_GROUPS.map((g) => g.id));
@@ -35,6 +35,43 @@ function unknownExercises(db: DbShape, routines: ProgramInput['routines']): Fiel
   return er;
 }
 
+const is = <T,>(get: (r: T) => string) => (r: T, v: string) => get(r) === v;
+const nameHas = <T,>(get: (r: T) => string) => (r: T, q: string) => get(r).toLowerCase().includes(q);
+const LEVEL_ORDER: Record<string, number> = { beginner: 0, intermediate: 1, advanced: 2 };
+
+/* The lists as the server has them (API.md §19 "Lists"). */
+const exerciseList = (db: DbShape): ListSpec<AdminExercise> => ({
+  filters: {
+    category: is((e) => e.category), difficulty: is((e) => e.difficulty), status: is((e) => e.status),
+    equipment: (e, v) => e.equipment_ids.includes(v),
+    muscle: (e, v) => db.exm.some((m) => m.exercise_id === e.id && m.muscle_id === v),
+  },
+  search: nameHas((e) => e.name),
+  sorts: { name: (e) => e.name, category: (e) => e.category, difficulty: (e) => LEVEL_ORDER[e.difficulty], status: (e) => e.status, updated: (e) => e.updated },
+});
+const MUSCLES: ListSpec<Muscle> = {
+  filters: { group: is((m) => m.group) },
+  search: (m, q) => `${m.display_name} ${m.common_name}`.toLowerCase().includes(q),
+};
+const PROGRAMS: ListSpec<AdminProgram> = {
+  filters: { level: is((p) => p.level ?? ''), access: is((p) => p.access), status: is((p) => p.status) },
+  search: nameHas((p) => p.name),
+  sorts: {
+    name: (p) => p.name, days: (p) => p.days_per_week, level: (p) => (p.level ? LEVEL_ORDER[p.level] : 9), access: (p) => p.access,
+    routines: (p) => p.routines.length, status: (p) => p.status,
+  },
+};
+const FOODS: ListSpec<Food> = {
+  filters: { category: is((f) => f.category), diet: (f, v) => (f.diet_tags as string[]).includes(v) },
+  search: nameHas((f) => f.display_name),
+  sorts: {
+    name: (f) => f.display_name, category: (f) => f.category, kcal: (f) => f.per_100g.kcal, protein: (f) => f.per_100g.protein_g,
+    carbs: (f) => f.per_100g.carbs_g, fat: (f) => f.per_100g.fat_g,
+  },
+};
+/** An exercise with its slots' current status (the store keeps the slots in db.media). */
+const withMedia = (db: DbShape, e: AdminExercise): AdminExercise => ({ ...e, media: db.media[e.id] ?? pendingMedia() });
+
 /** What uses an exercise (API.md §19 exercises.usage). */
 const usageOf = (db: DbShape, id: string) =>
   exerciseUsage(id, db.programs, db.custom, featuredUse(db.featured, 'explore_exercise', id, TODAY) ?? null);
@@ -50,14 +87,15 @@ function blockFeaturedProgram(featured: FeaturedItem[], p: AdminProgram) {
 
 export const contentApi: Pick<AdminApi, 'exercises' | 'muscles' | 'mapping' | 'programs' | 'foods' | 'featured'> = {
   exercises: {
-    list: (o) => read('exercises', o, ({ db }) => db.exercises),
+    list: (o) => read('exercises', o, ({ db }) => listOf(db.exercises.map((e) => withMedia(db, e)), o, exerciseList(db))),
+    all: (o) => read('exercises', o, ({ db }) => db.exercises.map((e) => withMedia(db, e))),
     get: (id, o) => read('exercises', o, ({ db }) => must(db.exercises.find((e) => e.id === id))),
     usage: (id, o) => read('exercises', o, ({ db }) => usageOf(db, id)),
     create: (input, o) => write('exercises', 'create', o, ({ db, me, audit }) => {
       const er = validateExercise(input, db.exercises, null, false);
       if (hasErrors(er)) throw invalid(er);
       const id = newId(input.slug, (x) => db.exercises.some((e) => e.id === x), 'exercise');
-      const ex = { ...cleanExercise(input, false), id, status: 'draft' as const, updated: TODAY, updated_by: me.userId, thumbnail: null, media: null, media_status: 'pending' };
+      const ex = { ...cleanExercise(input, false), id, status: 'draft' as const, updated: TODAY, updated_by: me.userId, thumbnail: null, media: pendingMedia(), media_status: 'pending' };
       db.exercises.push(ex);
       db.media[id] = pendingMedia();
       audit('exercise.create', { type: 'exercise', id });
@@ -103,7 +141,8 @@ export const contentApi: Pick<AdminApi, 'exercises' | 'muscles' | 'mapping' | 'p
   },
 
   muscles: {
-    list: (o) => read('muscles', o, ({ db }) => db.muscles),
+    list: (o) => read('muscles', o, ({ db }) => listOf([...db.muscles].sort((a, b) => a.id.localeCompare(b.id)), o, MUSCLES)),
+    all: (o) => read('muscles', o, ({ db }) => db.muscles),
     get: (id, o) => read('muscles', o, ({ db }) => must(db.muscles.find((m) => m.id === id))),
     update: (id, input, o) => write('muscles', 'edit', o, ({ db, audit }) => {
       const m = must(db.muscles.find((x) => x.id === id));
@@ -169,7 +208,8 @@ export const contentApi: Pick<AdminApi, 'exercises' | 'muscles' | 'mapping' | 'p
 
   programs: {
     // routines may only use exercises from the exercise list (checked on create, update and publish)
-    list: (o) => read('programs', o, ({ db }) => db.programs),
+    list: (o) => read('programs', o, ({ db }) => listOf(db.programs, o, PROGRAMS)),
+    all: (o) => read('programs', o, ({ db }) => db.programs),
     get: (id, o) => read('programs', o, ({ db }) => must(db.programs.find((p) => p.id === id))),
     create: (input, o) => write('programs', 'create', o, ({ db, audit }) => {
       const er = { ...validateProgram(input), ...unknownExercises(db, input.routines) };
@@ -212,7 +252,8 @@ export const contentApi: Pick<AdminApi, 'exercises' | 'muscles' | 'mapping' | 'p
   },
 
   foods: {
-    list: (o) => read('nutrition', o, ({ db }) => db.foods),
+    list: (o) => read('nutrition', o, ({ db }) => listOf(db.foods, o, FOODS)),
+    all: (o) => read('nutrition', o, ({ db }) => db.foods),
     get: (id, o) => read('nutrition', o, ({ db }) => must(db.foods.find((f) => f.id === id))),
     create: (input, o) => write('nutrition', 'create', o, ({ db, audit }) => {
       const er = validateFood(input, db.foods, null);
@@ -241,7 +282,7 @@ export const contentApi: Pick<AdminApi, 'exercises' | 'muscles' | 'mapping' | 'p
   },
 
   featured: {
-    list: (o) => read('featured', o, ({ db }) => db.featured),
+    all: (o) => read('featured', o, ({ db }) => db.featured),
     create: (input, o) => write('featured', 'create', o, ({ db, audit }) => {
       checkFeatured(db, input);
       db.seq += 1;

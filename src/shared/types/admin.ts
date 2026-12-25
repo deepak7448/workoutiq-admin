@@ -8,6 +8,8 @@ import type {
 export type ContentStatus = 'draft' | 'published';
 
 export interface AdminExercise extends Exercise {
+  /** Each slot's status (the list's Media column); the files themselves come from media.get. */
+  media: Record<MediaKind, { status: MediaStatus }>;
   status: ContentStatus;
   updated: string | null;
   updated_by: Id | null;

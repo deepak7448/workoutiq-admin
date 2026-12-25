@@ -1,0 +1,80 @@
+/* Tables, the table panel (TablePanel) and the pager. Tokens only. */
+
+/* ---- tables ---- */
+.count { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s2); color: var(--text-2); font-size: var(--fs-sm); font-weight: 500; font-variant-numeric: tabular-nums; }
+/* position: relative makes the wrap the containing block of .sr-only spans in cells, so they are clipped with the
+   table instead of widening the page (320 px reflow) */
+/* the dashboard card look (user mockup 2026-12-24): card radius, hairline ring, top highlight */
+.tbl-wrap { position: relative; overflow: auto; border-radius: var(--r-box); background: var(--card); box-shadow: inset 0 1px 0 var(--hl), 0 0 0 1px var(--line); }
+/* Dense rows (GCC): 13px text and 8px padding, about 40px a row, so a page of 25 scrolls far less. The row's
+   targets keep their own sizes (the name link is >= 24px, WCAG 2.5.8; controls in a row keep theirs). */
+.tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-dense); font-variant-numeric: tabular-nums; }
+.tbl th, .tbl td { padding: var(--s2) var(--s4); text-align: left; vertical-align: middle; border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent); }
+.tbl .avatar { width: 28px; height: 28px; font-size: 11px; }
+.tbl th:first-child, .tbl td:first-child { padding-left: var(--s5); }
+.tbl th:last-child, .tbl td:last-child { padding-right: var(--s5); }
+.tbl thead th { position: sticky; top: 0; z-index: 1; background: color-mix(in srgb, var(--card-2) 55%, var(--card)); border-bottom-color: var(--line); padding-block: 10px; font-size: var(--fs-cap); line-height: var(--lh-cap); font-weight: 500; color: var(--text-2); white-space: nowrap; }
+.tbl tbody th { font-weight: 600; color: var(--text); }
+.tbl tbody tr:last-child > * { border-bottom: 0; }
+.tbl tbody tr > * { transition: background-color var(--t-fast) var(--ease); }
+.tbl tbody tr:hover > * { background: color-mix(in srgb, var(--card-2) 65%, transparent); }
+/* a table inside a card sits flush, as the GCC cards (the card is the box; the header band keeps its rounded tint) */
+.card .tbl-wrap { background: none; box-shadow: none; }
+/* a link alone in its cell is clearly a link (bold, the row's name), so no underline (user 2026-12-24); hover turns
+   it accent, on the whole row when the row opens it too. Keyboard focus keeps the global --focus ring. */
+.tbl .lnk { gap: var(--s3); text-decoration: none; }
+.tbl .lnk:hover, .tbl tr.row-click:hover .lnk { color: var(--accent-text); }
+/* a number column is as wide as its header: the spare width goes to the text columns, not a gap before the digits */
+.tbl .num { width: 1%; text-align: right; }
+.tbl td.wrap { white-space: normal; min-width: 220px; }
+.tbl .nowrap { white-space: nowrap; }
+/* a row that previews on click: a mouse shortcut only; the row's own button is the keyboard / AT path */
+.tbl tr.row-click { cursor: pointer; }
+.tbl caption { text-align: left; padding: var(--s2) var(--s3); font-size: var(--fs-cap); color: var(--text-2); caption-side: bottom; }
+.tbl tr.sel > * { background: var(--card-2); }
+.tbl tr.sel > :first-child { box-shadow: inset 3px 0 0 var(--text); }
+.sort-btn { display: inline-flex; align-items: center; gap: var(--s1); min-height: 24px; border-radius: var(--r-pill); color: inherit; font-weight: inherit; }
+.sort-btn:hover { color: var(--text); }
+.sort-btn .ico { width: 14px; height: 14px; color: var(--text-3); }
+/* the sorted column says so twice: its header turns full-strength text and its arrow takes the accent */
+.tbl th[aria-sort="ascending"], .tbl th[aria-sort="descending"] { color: var(--text); }
+.tbl th[aria-sort="ascending"] .sort-btn .ico, .tbl th[aria-sort="descending"] .sort-btn .ico { color: var(--accent-text); }
+.th-num .sort-btn { flex-direction: row-reverse; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); margin-top: var(--s4); color: var(--text-2); font-size: var(--fs-dense); }
+.pager-info { display: flex; align-items: center; gap: var(--s2); font-variant-numeric: tabular-nums; }
+.pager-sep { color: var(--text-3); }
+.pager-ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); }
+/* Previous / Next of a server-paged table: a 44px target */
+.pager-ctrl .btn { min-height: var(--field-h); }
+
+/* ---- table panel (TablePanel): toolbar, table and pager in one card, as the GCC lists ---- */
+/* no overflow: hidden here, it would clip the filter menus; a table at the card's top or foot rounds itself */
+.tpanel { border-radius: var(--r-box); background: var(--card); box-shadow: inset 0 1px 0 var(--hl), 0 0 0 1px var(--line); }
+.tpanel-bar { align-items: center; gap: var(--s2); margin: 0; padding: var(--s4) var(--s5); border-bottom: 1px solid var(--line); }
+/* a label inside the panel's toolbar is visually hidden (still the field's <label>); the select shows it inside */
+.tpanel-bar .fld > label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.tpanel-bar .sel-wrap { min-width: 0; }
+.tpanel-bar .sel-btn { font-size: var(--fs-dense); }
+.tpanel-bar .sel-btn::before { content: attr(data-label); flex-shrink: 0; font-weight: 600; color: var(--text); }
+.tpanel-bar .in { font-size: var(--fs-dense); }
+/* everything below the toolbar sits flush in the card: no second box */
+.tpanel .tbl-wrap, .tpanel .empty { border-radius: 0; background: none; box-shadow: none; }
+.tpanel > div:first-child > .tbl-wrap:first-child { border-top-left-radius: var(--r-box); border-top-right-radius: var(--r-box); }
+.tpanel > div:last-child > .tbl-wrap { border-bottom-left-radius: var(--r-box); border-bottom-right-radius: var(--r-box); }
+/* a bounded table's row count is the panel's first line */
+.tpanel .count { margin: 0; padding: var(--s3) var(--s5); border-bottom: 1px solid var(--line); }
+.tpanel .pager { margin: 0; padding: var(--s3) var(--s5); border-top: 1px solid var(--line); }
+.tpanel > .st-load, .tpanel > .st-err { margin: var(--s4) var(--s5); }
+.pager-nums { display: inline-flex; align-items: center; gap: 3px; }
+.pager-btn {
+  display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0 var(--s2);
+  border-radius: var(--r-seg); font-size: var(--fs-cap); font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--text-2); transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+.pager-btn:hover { background: var(--card-2); color: var(--text); }
+.pager-btn[aria-current="page"] {
+  background: var(--accent-soft); color: var(--accent-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-edge) 50%, var(--line));
+}
+.pager-dots { display: inline-grid; place-items: center; width: 24px; height: 32px; color: var(--text-3); user-select: none; }
+.pager-size { width: auto; min-height: 30px; padding: 0 var(--s2); border-radius: var(--r-seg); font-size: var(--fs-cap); }

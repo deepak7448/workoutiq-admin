@@ -5,7 +5,7 @@ import { estMinutes, featuredClash, type ExerciseInput, type FieldErrors, type F
 import type { AdminProgram, Session } from '@/shared/types/admin';
 import type { Action, Area, AuditTarget, FeaturedItem, Id, StaffRole } from '@/shared/types/data';
 import { ApiError, type Msg } from '@/shared/lib/api/errors';
-import type { MediaRow, Page, PageOptions, RequestOptions } from '@/shared/lib/api/types';
+import type { ListQuery, MediaRow, Page, RequestOptions, SortOrder } from '@/shared/lib/api/types';
 import type { DbShape } from './types';
 import { simulateRequest } from './connection';
 import { ADMIN_DEMO, nowIst } from './data';
@@ -56,11 +56,53 @@ export function must<T>(v: T | undefined | null): T {
 }
 export const hasErrors = (e: FieldErrors) => Object.keys(e).length > 0;
 
-/** One page of a list, like the server's offset cursor (the cursor is the next row's index). */
-export function pageOf<T>(rows: T[], o: PageOptions = {}): Page<T> {
-  const start = Number(o.cursor ?? 0) || 0;
-  const end = start + (o.limit ?? 50);
-  return { items: rows.slice(start, end), next_cursor: end < rows.length ? String(end) : null, total: rows.length };
+/** How the server lists one resource (API.md §19 "Lists"): its filters, search and sort keys. */
+export interface ListSpec<T> {
+  filters?: Record<string, (row: T, value: string) => boolean>;
+  /** Whether a row matches the trimmed, lower-case search. */
+  search?: (row: T, q: string) => boolean;
+  sorts?: Record<string, (row: T) => string | number | null>;
+  defaultOrder?: SortOrder;
+}
+
+const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+const fieldInvalid = (field: string) => invalid({ [field]: { key: 'errors.field_invalid' } });
+
+function compare(a: string | number | null, b: string | number | null): number {
+  if (a == null || b == null) return a == null ? (b == null ? 0 : -1) : 1; // none first, like the server
+  return typeof a === 'number' && typeof b === 'number' ? a - b : collator.compare(String(a), String(b));
+}
+
+/** One page of a list, like the server: filters, q, sort and order, then a cursor that is only good for that exact
+    query (else 422 on `cursor`); unknown sort / order / filter is 422 on that field. `total` counts every match. */
+export function listOf<T>(rows: T[], o: ListQuery<unknown, string> = {}, spec: ListSpec<T> = {}): Page<T> {
+  const sortKeys = Object.keys(spec.sorts ?? {});
+  const sort = o.sort ?? sortKeys[0];
+  const order = o.order ?? spec.defaultOrder ?? 'asc';
+  if (o.sort != null && !sortKeys.includes(o.sort)) throw fieldInvalid('sort');
+  if (order !== 'asc' && order !== 'desc') throw fieldInvalid('order');
+  const limit = o.limit ?? 25;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 500) throw fieldInvalid('limit');
+
+  const filters = Object.entries((o.filters ?? {}) as Record<string, string | undefined>).filter(([, v]) => v);
+  for (const [k] of filters) if (!spec.filters?.[k]) throw fieldInvalid(k);
+  const q = o.q?.trim().toLowerCase() ?? '';
+  let out = rows.filter((r) => filters.every(([k, v]) => spec.filters![k](r, v!)) && (!q || !spec.search || spec.search(r, q)));
+  const key = sort ? spec.sorts![sort] : null;
+  if (key) {
+    const dir = order === 'asc' ? 1 : -1;
+    out = out.map((r) => [key(r), r] as const).sort((a, b) => dir * compare(a[0], b[0])).map((x) => x[1]);
+  }
+
+  const query = JSON.stringify({ filters, q, sort, order });
+  let start = 0;
+  if (o.cursor) {
+    const at = o.cursor.indexOf(':');
+    start = Number(o.cursor.slice(0, at));
+    if (at < 1 || o.cursor.slice(at + 1) !== query || !Number.isInteger(start)) throw fieldInvalid('cursor');
+  }
+  const end = start + limit;
+  return { items: out.slice(start, end), next_cursor: end < out.length ? `${end}:${query}` : null, total: out.length };
 }
 
 const r1 = (n: number) => Math.round(n * 10) / 10;

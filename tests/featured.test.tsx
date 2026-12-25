@@ -31,6 +31,24 @@ describe('featured list', () => {
     const slots = screen.getAllByRole('row').slice(1).map((r) => r.querySelector('td')?.textContent);
     expect(slots[0]).toBe(t('featured.slot_explore_exercise'));
   });
+  it('row actions are icon buttons: Edit then Remove, named and titled from copy, Remove in the danger outline', async () => {
+    show();
+    await screen.findByText(tn('common.rows_count', 4));
+    const buttons = within(row('Face pull')).getAllByRole('button');
+    const [edit, remove] = buttons;
+    expect(buttons).toHaveLength(2);
+    expect(edit).toHaveAccessibleName(t('featured.edit_item', { name: 'Face pull' }));
+    expect(edit).toHaveAttribute('title', t('featured.edit_item', { name: 'Face pull' }));
+    expect(remove).toHaveAccessibleName(/^Remove Face pull/);
+    expect(remove).toHaveAttribute('title', remove.getAttribute('aria-label'));
+    for (const b of buttons) {
+      expect(b).toHaveClass('icon-btn');
+      expect(b.textContent).toBe(''); // icon only: the name comes from aria-label
+    }
+    expect(edit).not.toHaveClass('danger');
+    expect(remove).toHaveClass('danger');
+    expect(edit.parentElement).toHaveClass('row-icons');
+  });
   it('offline: the error state with Retry', async () => {
     setMode('offline');
     show();
@@ -109,7 +127,7 @@ describe('schedule dialog', () => {
     setDate(/^End date/, '2026-12-20');
     await user.click(within(dlg).getByRole('button', { name: t('common.save') }));
     expect(await screen.findByText(t('featured.toast_saved'))).toBeInTheDocument();
-    expect((await getApi().featured.list()).find((f) => f.id === 'f_003')?.end).toBe('2026-12-20');
+    expect((await getApi().featured.all()).find((f) => f.id === 'f_003')?.end).toBe('2026-12-20');
   });
 });
 
@@ -137,7 +155,7 @@ describe('remove with Undo', () => {
     await getApi().featured.create({ slot: 'explore_exercise', item_id: 'flat_bench_press', start: '2026-12-05', end: '2026-12-06' });
     await user.click(screen.getByRole('button', { name: t('toast.undo') }));
     expect(await screen.findByText(t('toast.undo_clash', { name: 'Flat bench press' }))).toBeInTheDocument();
-    expect((await getApi().featured.list()).some((f) => f.id === 'f_003')).toBe(false);
+    expect((await getApi().featured.all()).some((f) => f.id === 'f_003')).toBe(false);
   });
   it('leaving the screen drops the Undo; the message stays', async () => {
     const user = userEvent.setup();

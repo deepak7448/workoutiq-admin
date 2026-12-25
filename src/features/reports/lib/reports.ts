@@ -1,7 +1,6 @@
-/* User reports: labels, filters and the status flow (pure). Open -> Start review -> In review -> Mark resolved
+/* User reports: labels, filter options and the status flow (pure). Open -> Start review -> In review -> Mark resolved
    (needs a note) -> Resolved -> Reopen -> Open. */
 import { t } from '@/shared/copy';
-import type { ReportView } from '@/shared/lib/api/types';
 import type { Area, ReportStatus, ReportType } from '@/shared/types/data';
 
 export const TYPES: readonly ReportType[] = ['content_error', 'bug', 'coach_answer'];
@@ -14,11 +13,6 @@ export const statusLabel = (v: ReportStatus) => t(STATUS_KEY[v]);
 
 export interface ReportFilters { type: '' | ReportType; status: '' | ReportStatus }
 export const NO_FILTERS: ReportFilters = { type: '', status: '' };
-
-export function filterReports(rows: ReportView[], f: ReportFilters): ReportView[] {
-  if (!f.type && !f.status) return rows;
-  return rows.filter((r) => (!f.type || r.type === f.type) && (!f.status || r.status === f.status));
-}
 
 /** The one next step from each status: its button copy, target status, toast and icon. */
 export const NEXT: Record<ReportStatus, {

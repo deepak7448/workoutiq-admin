@@ -1,0 +1,165 @@
+/* Fields, the custom dropdown, checks, switch, segmented control, tabs and chips. Tokens only. */
+
+/* ---- fields ---- */
+.toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3); margin-bottom: var(--s3); }
+/* a button in a filter row (Clear filters) stands as tall as the fields beside it */
+.toolbar .btn { min-height: var(--field-h); }
+.fld { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
+.fld-search { min-width: 260px; }
+/* a toolbar whose one picker holds long names (Muscle mapping's exercise): wide enough to read them, shrinks on narrow screens */
+.pick-bar .fld { flex: 0 1 30rem; }
+/* The one field look (user 2026-12-24, as the sign-in page): a 14px regular muted label over a 44px control
+   (--field-h, also a comfortable target), muted help, the error under the field with its icon. */
+.fld > label, .fld > .lbl, .fs > legend, .lbl { font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: 400; color: var(--text-2); }
+/* a fieldset that groups several fields (Config "Daily caps", Servings, Schedule) titles them like a small heading */
+.fs > legend.fs-title { font-weight: 600; color: var(--text); }
+.fld.full, .fs.full { grid-column: 1 / -1; }
+.req { color: var(--text-2); font-weight: 500; }
+.in {
+  min-height: var(--field-h); width: 100%; padding: 0 var(--s3); border-radius: var(--r-box);
+  background: var(--card); border: 1px solid color-mix(in srgb, var(--line-strong) 55%, var(--line));
+  color: var(--text); font-size: var(--fs-sm);
+  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+}
+textarea.in { padding: var(--s2) var(--s3); min-height: 80px; resize: vertical; line-height: var(--lh-sm); }
+select.in { padding-right: var(--s2); }
+.in::placeholder { color: var(--text-3); }
+.in:hover:not(:disabled):not([readonly]):not([aria-invalid="true"]) {
+  border-color: color-mix(in srgb, var(--accent-edge) 70%, var(--line-strong));
+  background: color-mix(in srgb, var(--card-2) 55%, var(--card));
+}
+.in:focus-visible {
+  outline: none;
+  border-color: var(--accent-edge);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.in:disabled, .in[readonly] { background: var(--bg-2); color: var(--text-2); cursor: not-allowed; }
+.in[aria-invalid="true"] { border-color: var(--error); }
+/* No white ring (user 2026-12-24): a field with an error keeps its red border and gets a soft red glow on focus */
+.in[aria-invalid="true"]:focus-visible { outline: none; border-color: var(--error); box-shadow: 0 0 0 3px color-mix(in srgb, var(--error) 22%, transparent); }
+input[type="search"].in { border-radius: var(--r-box); padding-left: var(--s4); }
+input[type="search"].in::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.search { position: relative; display: flex; align-items: center; }
+.search .ico { position: absolute; left: var(--s3); width: 16px; height: 16px; color: var(--text-3); pointer-events: none; transition: color var(--t-fast) var(--ease); }
+.search:focus-within .ico { color: var(--accent-text); }
+.search input[type="search"].in { padding-left: calc(var(--s3) + 24px); }
+
+/* ---- custom dropdown ---- */
+.sel-wrap { position: relative; width: 100%; }
+.toolbar .sel-wrap { min-width: 140px; }
+.sel-native { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.sel-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
+  text-align: left; cursor: pointer; user-select: none;
+}
+.sel-btn[data-disabled="true"] { background: var(--bg-2); color: var(--text-2); cursor: not-allowed; }
+.sel-wrap:has(.sel-native:focus-visible) .sel-btn,
+.sel-wrap[data-open="true"] .sel-btn {
+  border-color: var(--accent-edge);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.sel-val { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sel-chev { flex-shrink: 0; width: 16px; height: 16px; color: var(--text-2); transition: transform var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.sel-wrap[data-open="true"] .sel-chev { transform: rotate(180deg); color: var(--accent-text); }
+.sel-menu {
+  position: absolute; top: calc(100% + 6px); left: 0; min-width: max(100%, 180px); width: max-content; max-width: min(360px, 90vw);
+  max-height: 260px; overflow-y: auto; z-index: var(--z-sheet);
+  padding: 6px; border-radius: var(--r-box);
+  background: color-mix(in srgb, var(--card-2) 92%, transparent);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  box-shadow:
+    0 16px 40px -8px var(--scrim),
+    0 4px 12px -2px var(--scrim),
+    inset 0 1px 0 var(--hl),
+    0 0 0 1px color-mix(in srgb, var(--line-strong) 55%, var(--line));
+  animation: sel-in var(--t-fast) var(--ease);
+}
+@keyframes sel-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+.sel-group + .sel-group { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+.sel-grp-lbl { padding: 4px 10px; font-size: var(--fs-cap); font-weight: 600; color: var(--text-3); }
+.sel-opt {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
+  width: 100%; padding: 7px 10px; border-radius: 8px;
+  font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: 500;
+  color: var(--text); text-align: left;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.sel-opt:hover, .sel-opt:focus-visible { background: color-mix(in srgb, var(--text) 8%, transparent); outline: none; }
+.sel-opt.is-sel { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.sel-chk { font-size: var(--fs-cap); flex-shrink: 0; }
+.help { font-size: var(--fs-cap); line-height: var(--lh-cap); color: var(--text-2); }
+.field-err {
+  display: flex; align-items: flex-start; gap: var(--s1); margin-top: var(--s1);
+  font-size: var(--fs-cap); line-height: var(--lh-cap); font-weight: 500; color: var(--error-text);
+}
+.fe-ico { display: inline-flex; flex-shrink: 0; width: 16px; height: 16px; margin-top: 1px; }
+.fe-ico svg { width: 16px; height: 16px; }
+.field-warn { display: flex; align-items: flex-start; gap: var(--s1); margin-top: var(--s1); font-size: var(--fs-cap); line-height: var(--lh-cap); color: var(--text); }
+.field-warn .ico { width: 16px; height: 16px; color: var(--warning-text); }
+.fs { border: 0; min-width: 0; }
+.fs > legend { margin-bottom: var(--s2); }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4) var(--s5); }
+@media (max-width: 760px) { .form-grid { grid-template-columns: minmax(0, 1fr); } }
+.checks { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); }
+.checks.col { flex-direction: column; }
+.checks-scroll { max-height: 220px; overflow: auto; padding: var(--s2); border-radius: var(--r-box); background: var(--card); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 45%, var(--line)); }
+/* the whole row, label included, is the click target: as tall as a field (--field-h, 44px) */
+.ck { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--field-h); cursor: pointer; color: var(--text); }
+.ck input { width: 18px; height: 18px; accent-color: var(--text); }
+.ck input:disabled + span { color: var(--text-2); }
+.pw { position: relative; display: flex; }
+.pw .in { padding-right: 42px; }
+.pw .icon-btn { position: absolute; right: 2px; inset-block: 0; margin-block: auto; }
+dl.ro-fld, dd.ro-val { margin: 0; }
+.ro-val { min-height: 24px; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.char-count { font-size: var(--fs-cap); color: var(--text-2); }
+
+/* switch: a button with role="switch" (on/off with an icon + word, never colour alone). The knob stays neutral in
+   both states (prototype + design system: a setting's state is not the screen's one accent action). Its name is the
+   setting label + the visible On/Off word (WCAG 2.5.3). */
+.switch { gap: var(--s2); }
+
+/* segmented control: the selected segment is neutral (a view switch), not the accent */
+.seg { display: inline-flex; gap: 3px; padding: 3px; border-radius: var(--r-box); background: var(--bg-2); box-shadow: 0 0 0 1px var(--line); }
+.seg button { min-height: 30px; padding: 0 var(--s3); border-radius: 9px; font-weight: 500; color: var(--text-2); transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.seg button:hover { color: var(--text); }
+.seg button[aria-pressed="true"], .seg button[aria-selected="true"] {
+  background: var(--card-2); color: var(--text); font-weight: 600; box-shadow: inset 0 1px 0 var(--hl), 0 0 0 1px color-mix(in srgb, var(--line-strong) 45%, var(--line));
+}
+.seg button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* tabs (switch between content panels or routes): underline tabs on a hairline, as the GCC dashboards. 44px tall
+   hit areas; inside a card head the tablist drops onto the head's divider (the selected line covers it). */
+.tabs { display: flex; flex-wrap: wrap; gap: 0 28px; max-width: 100%; margin-bottom: var(--s4); border-bottom: 1px solid var(--line); }
+.tab {
+  display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; margin-bottom: -1px; padding: var(--s1) 0 0;
+  border-bottom: 2px solid transparent; color: var(--text-2); font-size: var(--fs-sm); font-weight: 500; text-decoration: none;
+  transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"], .tab[aria-current="page"] { border-bottom-color: var(--accent-edge); color: var(--text); font-weight: 600; }
+.tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-seg) var(--r-seg) 0 0; }
+.card-head:has(.tabs) { align-items: flex-end; }
+.card-head .tabs { margin-bottom: calc(-1 * var(--s4) - 1px); border-bottom: 0; }
+
+/* filter chips: a content choice, so the selected chip gets the accent ring (selection grammar v1.0) */
+.fchips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.fchip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 var(--s3); border-radius: var(--r-seg);
+  background: var(--card); color: var(--text-2); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 55%, var(--line)); font-weight: 500;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+.fchip:hover { color: var(--text); background: var(--card-2); }
+.fchip[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 1.5px var(--accent-edge); font-weight: 600; }
+
+/* picked items (muscles, meshes) */
+.chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.pchip {
+  display: inline-flex; align-items: center; gap: var(--s1); min-height: 30px; padding: 0 var(--s1) 0 var(--s3);
+  border-radius: 8px; background: var(--card-2); box-shadow: 0 0 0 1px color-mix(in srgb, var(--line-strong) 40%, var(--line)); color: var(--text); font-weight: 500;
+}
+.pchip.ro { padding-right: var(--s3); }
+/* small read-only chips in dense table cells (mesh names), as the prototype's mesh table */
+.pchip.sm { min-height: 24px; padding: 0 var(--s2); font-size: var(--fs-cap); line-height: var(--lh-cap); }
+.pchip .icon-btn { width: 28px; height: 28px; }

@@ -38,7 +38,7 @@ export function seedVersion(): string {
 }
 
 export function freshDb(): DbShape {
-  const exercises = clone(EXERCISES).map((e) => ({ ...e, status: 'published' as const, updated: null, updated_by: null }));
+  const exercises = clone(EXERCISES).map((e) => ({ ...e, media: pendingMedia(), status: 'published' as const, updated: null, updated_by: null }));
   return {
     seed: seedVersion(),
     exercises,

@@ -169,7 +169,7 @@ function ConfigForm({ c }: { c: AdminConfig }) {
       <SettingCard id="cfg-limits" title={t('config.limits_title')} saveLabel={t('config.save_limits')} edit={edit} onSubmit={save('limits')}>
         {LIMIT_GROUPS.map((g) => (
           <fieldset key={g.title} className="fs">
-            <legend>{t(g.title)}</legend>
+            <legend className="fs-title">{t(g.title)}</legend>
             <div className="form-grid">{g.fields.map((f) => numberField(f))}</div>
           </fieldset>
         ))}

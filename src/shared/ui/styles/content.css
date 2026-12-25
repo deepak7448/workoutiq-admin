@@ -30,4 +30,5 @@
 .portion-row { display: flex; gap: var(--s3); align-items: flex-start; }
 .portion-row > .fld { flex: 1; }
 .portion-row > .fld:nth-child(2) { flex: 0 0 140px; }
-.portion-rm { margin-top: 22px; }
+/* lines the 32px remove button up with the field beside it: below the label, centred on the control */
+.portion-rm { margin-top: calc(var(--fs-sm) * var(--lh-sm) + var(--s1) + (var(--field-h) - 32px) / 2); }

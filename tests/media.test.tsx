@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MediaDetail } from '@/features/media/components/MediaDetail';
 import { MediaScreen } from '@/features/media/components/MediaScreen';
-import { t, tn } from '@/shared/copy';
+import { t } from '@/shared/copy';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { Providers } from '@/shared/layout/Providers';
 import { getApi } from '@/shared/lib/api';
@@ -17,6 +17,7 @@ import { mediaTestFile } from './fake-api/scenarios';
 import { EXERCISES } from './fake-api/data';
 import { nav } from './helpers/next';
 import { chooseFile } from './helpers/upload';
+import { rangeText } from './helpers/pages';
 
 // jsdom can't read a video's length: a test can say what the browser found in the chosen file
 const probe = vi.hoisted(() => ({ facts: null as FileFacts | null }));
@@ -42,7 +43,7 @@ describe('media list', () => {
   it('every exercise starts as Media pending; status filter + search', async () => {
     const user = userEvent.setup();
     show('/media', <MediaScreen />);
-    expect(await screen.findByText(tn('common.rows_count', EXERCISES.length))).toBeInTheDocument();
+    expect(await screen.findByText(rangeText(EXERCISES.length))).toBeInTheDocument();
     expect(screen.getByRole('main')).toHaveTextContent(t('media.pending_note'));
     await user.selectOptions(screen.getByLabelText(t('media.filter_status')), 'ready');
     expect(await screen.findByText(t('media.empty_title'))).toBeInTheDocument();

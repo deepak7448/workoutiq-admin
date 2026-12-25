@@ -97,7 +97,7 @@ export function FoodForm({ food, others, categories, dietOptions }: Props) {
           {errors.macros && <div className="full"><FieldError id={`${fid('macros')}-e`}>{errors.macros}</FieldError></div>}
 
           <fieldset className="fs full" id={fid('portions')} tabIndex={-1}>
-            <legend>{t('nutrition.fields.portions')}</legend>
+            <legend className="fs-title">{t('nutrition.fields.portions')}</legend>
             <div className="portions">
               {d.portions.map((p, i) => (
                 <div className="portion-row" key={p.key}>
@@ -121,7 +121,7 @@ export function FoodForm({ food, others, categories, dietOptions }: Props) {
             onChange={(v) => dispatch({ type: 'diet', value: dietOptions.map((o) => o.value).filter((x) => v.includes(x)) as Food['diet_tags'] })} />
           <TextAreaField id={fid('source')} label={t('nutrition.fields.source')} required help={t('nutrition.fields.source_helper')} value={d.source} onChange={set('source')} error={errors.source} maxLength={600} />
         </div>
-        <SaveBar status={save.statusSlot}>
+        <SaveBar status={save.statusSlot} dirty={state.dirty}>
           <Button variant="quiet" onClick={() => leave('/nutrition')}>{t('common.cancel')}</Button>
           <Button type="submit" variant="primary" icon="save" {...save.buttonProps}>{t('common.save')}</Button>
         </SaveBar>

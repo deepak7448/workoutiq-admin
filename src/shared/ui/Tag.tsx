@@ -3,10 +3,12 @@ import { t } from '@/shared/copy';
 import type { ContentStatus } from '@/shared/types/admin';
 import { Icon, type IconName } from './Icon';
 
-export type TagTone = 'neutral' | 'ok' | 'bad' | 'warn' | 'strong';
+/** accent / violet / gold: a category tint (the dashboard's change kinds, plans, staff roles), not a status. */
+export type TagTone = 'neutral' | 'ok' | 'bad' | 'warn' | 'strong' | 'accent' | 'violet' | 'gold';
+const TINTS: ReadonlySet<TagTone> = new Set(['accent', 'violet', 'gold']);
 
 export function Tag({ children, icon, tone = 'neutral', fill }: { children: string; icon?: IconName; tone?: TagTone; fill?: boolean }) {
-  const cls = tone === 'neutral' ? 'tag' : tone === 'strong' ? 'tag tag-strong' : `tag tag-${tone}`;
+  const cls = tone === 'neutral' ? 'tag' : TINTS.has(tone) ? `tag tag-tint tone-${tone}` : `tag tag-${tone}`;
   return <span className={cls}>{icon && <Icon name={icon} fill={fill} />}<span>{children}</span></span>;
 }
 

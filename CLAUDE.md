@@ -29,7 +29,7 @@ In the UI the mark is `shared/ui/LogoMark` (single colour `currentColor`, aria-h
   files: `(admin)/layout.tsx` (signed-in shell), `(admin)/loading.tsx`, `(admin)/error.tsx`, `not-found.tsx`.
 - `src/features/<area>/{components,lib}` one folder per admin area (see FEATURES.md). Features import from `shared`,
   never from each other (except `features/auth` for `useSession`, `Can`, `useCan`).
-- `src/shared/ui` the only place controls and styles live (`ui.css`). `src/shared/layout` shell. `src/shared/lib`
+- `src/shared/ui` the only place controls and styles live (`ui/styles/*.css`, imported in order by `app/layout.tsx`). `src/shared/layout` shell. `src/shared/lib`
   pure helpers, RBAC, the API (`lib/api`), domain rules (`lib/domain`). `src/shared/store` app-wide client state
   (toasts, announcements, unsaved-changes guard). `src/shared/hooks`, `src/shared/storage`, `src/shared/types`,
   `src/shared/copy` (`t()`), `src/shared/anatomy` (3D).
@@ -41,7 +41,7 @@ In the UI the mark is `shared/ui/LogoMark` (single colour `currentColor`, aria-h
   `ssr: false`; the API client loads on first call (`getApi()` is a lazy proxy).
 - No bundled records: every record comes from the backend. `src/data/` holds only UI copy, the 3D body manifest and
   the RBAC matrix (`npm run sync`). No mock mode in the app; tests use the fake backend in `tests/fake-api/`.
-- `next/font/local` only (Space Grotesk is bundled); no external requests of any kind (CSP is self-only).
+- `next/font/local` only (Open Sans is bundled in `src/fonts/`); no external requests of any kind (CSP is self-only).
 - Every route exports `metadata` (title from copy).
 - Keep shared first-load JS lean. Run `npm run size` after a build and report before/after when you
   add dependencies or optimise. Baseline (phase 1): ~238 kB gzip per admin route, of which ~169 kB is the shared
@@ -50,7 +50,8 @@ In the UI the mark is `shared/ui/LogoMark` (single colour `currentColor`, aria-h
 **Performance**
 - No O(n²) in render paths: index data by id once (`useMemo(() => new Map(...), [rows])`), memoise derived lists on
   their inputs, never `.find` inside a row render.
-- Long lists paginate (`DataTable` pageSize 25) or virtualise; search is debounced (`useDebounced`).
+- Backend lists page, search, filter and sort on the server (`usePages` + `DataTable server` + `Pager`, 25 rows a
+  page; FEATURES.md rule 8); bounded local data may page in `DataTable` (pageSize 25). Search is debounced.
 - Async work is cancellable: pass the `signal` you get from `useQuery` / `useAction`; ignore stale results.
 - Dispose what you create: three.js viewers (`dispose()`), listeners, timers, object URLs.
 

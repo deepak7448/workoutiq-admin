@@ -32,7 +32,7 @@ const crumbs = (title: string): Crumb[] => [{ label: t('muscles.title'), href: '
 
 const load = (id: string) => async (api: AdminApi, signal: AbortSignal) => {
   const o = { signal };
-  const [muscle, muscles, groups] = await Promise.all([api.muscles.get(id, o), api.muscles.list(o), api.muscles.groups(o)]);
+  const [muscle, muscles, groups] = await Promise.all([api.muscles.get(id, o), api.muscles.all(o), api.muscles.groups(o)]);
   return { muscle, muscles, groups, meshes: meshesOf(id) };
 };
 type Data = Awaited<ReturnType<ReturnType<typeof load>>>;
@@ -134,7 +134,7 @@ function Body({ id, data }: { id: string; data: Data }) {
             <TextAreaField id={fid('secondary_function')} label={t('muscles.fields.secondary_function')} value={d.secondary_function} onChange={(e) => form.set('secondary_function', e.target.value)} />
             <CheckboxGroup id={fid('related')} legend={t('muscles.fields.related')} options={relatedOpts} value={d.related} error={form.errors.related} scroll onChange={(v) => form.set('related', v)} />
           </div>
-          <SaveBar status={act.statusSlot}>
+          <SaveBar status={act.statusSlot} dirty={form.dirty}>
             <Button variant="quiet" onClick={() => go('/muscles')}>{t('common.cancel')}</Button>
             <Button type="submit" variant="primary" icon="save" {...act.buttonProps}>{t('common.save')}</Button>
           </SaveBar>

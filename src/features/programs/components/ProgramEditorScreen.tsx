@@ -28,7 +28,7 @@ export function ProgramEditorScreen({ id }: { id: string | null }) {
   const q = useQuery<EditorData>(blocked ? null : `programs:editor:${id ?? '+new'}`, async (api, signal) => {
     const [program, exercises, lookups] = await Promise.all([
       id ? api.programs.get(id, { signal }) : Promise.resolve(null),
-      api.exercises.list({ signal }),
+      api.exercises.all({ signal }),
       api.lookups({ signal }),
     ]);
     return { program, exercises: exercises.map(toExerciseLite), categories: lookups.workoutCategories.map((c) => ({ value: c.id, label: c.name })) };
@@ -56,15 +56,22 @@ export function ProgramEditorScreen({ id }: { id: string | null }) {
   const p = q.data?.program ?? null;
   const title = !id ? t('programs.new_title') : !p ? t('programs.title') : canEdit ? t('programs.edit_title', { name: p.name }) : p.name;
   const tags = q.data && (p ? <><StatusTag status={p.status} /><AccessTag access={p.access} /></> : <StatusTag status="draft" />);
+  const header = { title, crumbs: [listCrumb(), { label: title }], tags };
+  // The form owns the header once loaded, so its status actions sit in the header next to the title.
+  if (q.status === 'ok' && q.data && (!q.data.program || canEdit)) {
+    return (
+      <div className="screen">
+        <ProgramForm key={id ?? 'new'} header={header} program={q.data.program} exById={exById} exOptions={exOptions} categories={q.data.categories} levelOptions={LEVEL_OPTIONS} />
+      </div>
+    );
+  }
   return (
     <div className="screen">
-      <PageHeader title={title} crumbs={[listCrumb(), { label: title }]} tags={tags} />
+      <PageHeader {...header} />
       <LoadState q={q} area="programs" shape="form">
-        {(data) => {
-          const categoryName = data.categories.find((c) => c.value === data.program?.category_id)?.label ?? '';
-          if (data.program && !canEdit) return <ProgramReadOnly program={data.program} exById={exById} categoryName={categoryName} />;
-          return <ProgramForm key={id ?? 'new'} program={data.program} exById={exById} exOptions={exOptions} categories={data.categories} levelOptions={LEVEL_OPTIONS} />;
-        }}
+        {(data) => data.program && (
+          <ProgramReadOnly program={data.program} exById={exById} categoryName={data.categories.find((c) => c.value === data.program?.category_id)?.label ?? ''} />
+        )}
       </LoadState>
     </div>
   );

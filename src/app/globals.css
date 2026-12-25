@@ -3,15 +3,18 @@
    tests/tokens.test.ts fails on a hex value outside tokens.css. Dark only, like the admin frames. */
 
 /* next/font/local renames the family it loads, so the font tokens point at its variable instead of the literal
-   'Space Grotesk' name. Same family, same fallbacks. */
+   'Open Sans' name. Same family, same fallbacks. */
 :root {
-  --font-display: var(--font-jakarta), 'Plus Jakarta Sans', system-ui, sans-serif;
-  --font-ui: var(--font-jakarta), 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-open-sans), 'Open Sans', system-ui, sans-serif;
+  --font-ui: var(--font-open-sans), 'Open Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   /* admin layout sizes (not colours) */
   --nav-w: 232px;
   --nav-w-collapsed: 64px;
   --top-h: 56px;
   --save-bar-h: 64px;
+  --field-h: 44px;
+  /* dense text of tables, toolbars and page leads (GCC lists: 13px cells, 12px headers) */
+  --fs-dense: 13px;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -48,6 +51,9 @@ a { color: inherit; }
 }
 ::-webkit-scrollbar-thumb:hover { background: var(--line-strong); border: 2px solid transparent; background-clip: content-box; }
 ::-webkit-scrollbar-corner { background: transparent; }
+
+/* One corner radius for cards, inputs, tiles and rows: 10px (user 2026-12-24). Pills and round avatars stay round. */
+:root { --r-box: 10px; }
 
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;

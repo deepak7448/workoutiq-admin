@@ -1,7 +1,8 @@
 /* Shared-component styles of the anatomy screens (tokens only, no hex). */
 .ana-bar { gap: var(--s5); }
-/* LinkTabs in the toolbar: no tab-strip margin, so it lines up with the other controls */
-.ana-bar nav > .seg { display: flex; width: max-content; max-width: 100%; margin-bottom: 0; }
+/* LinkTabs in the toolbar: the tab line runs the full width, as page tabs */
+.ana-bar nav { flex: 1; }
+.ana-bar .tabs { margin-bottom: 0; }
 .ana-gap { margin-bottom: var(--s4); }
 .card .ana-gap { margin-bottom: var(--s3); }
 .ana-top-sm { margin-top: var(--s2); }

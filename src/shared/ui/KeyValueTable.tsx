@@ -6,7 +6,7 @@ export interface KeyValueRow { id: string; label: string; value: ReactNode }
 
 export function KeyValueTable({ rows, label }: { rows: KeyValueRow[]; label?: string }) {
   return (
-    <div className="tbl-wrap">
+    <div className="tbl-wrap kv-wrap">
       <table className="tbl kv" aria-label={label}>
         <tbody>
           {rows.map((r) => (

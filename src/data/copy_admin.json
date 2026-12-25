@@ -78,7 +78,9 @@
     "never": "Never",
     "system": "System",
     "no_person": "System or a closed account",
-    "unnamed_staff": "Staff member (no name set)"
+    "unnamed_staff": "Staff member (no name set)",
+    "open_card": "Open {title}",
+    "unsaved_changes": "Unsaved changes"
   },
   "discard": {
     "title": "Discard changes?",
@@ -103,7 +105,8 @@
     "subscriptions": "Subscriptions",
     "config": "App config",
     "collapsed_hint": "Hover or focus an icon to see its name.",
-    "current_sr": "current page"
+    "current_sr": "current page",
+    "open_reports_sr": "{n} open"
   },
   "top_bar": {
     "signed_in_as": "Signed in as {name}",
@@ -130,7 +133,6 @@
   "sign_in": {
     "title": "Admin sign in",
     "lead": "Access the workoutIQ management dashboard.",
-    "console_name": "Admin console",
     "staff_tag": "Staff only",
     "footer": "Authorized staff access only",
     "mock_tag": "Prototype mock: no real sign-in",
@@ -158,6 +160,8 @@
   },
   "dashboard": {
     "title": "Dashboard",
+    "lead": "Overview of your workoutIQ app.",
+    "updated_at": "Updated {time}",
     "kpi_users": "Users",
     "kpi_active_this_week": "Active this week",
     "kpi_premium": "Premium",
@@ -168,10 +172,14 @@
     "chart_axis_date": "Date",
     "chart_axis_users": "Users",
     "chart_axis_workouts": "Workouts",
-    "chart_table_toggle": "Show as table",
-    "chart_chart_toggle": "Show as chart",
+    "chart_view_label": "Show {title} as",
+    "chart_tab_chart": "Chart",
+    "chart_tab_table": "Table",
     "chart_point_sr": "{date}: {value}",
+    "chart_dau_empty": "No active users in the last 14 days",
+    "chart_workouts_empty": "No workouts logged in the last 14 days",
     "recent_changes_title": "Recent changes",
+    "recent_changes_lead": "Latest updates to app content and configuration.",
     "recent_changes_view_all": "View all changes",
     "recent_changes_empty": "No changes yet.",
     "audit_line": "{name} ({role}) {action} {target}",
@@ -217,7 +225,7 @@
       "program.delete": "deleted",
       "user.view": "viewed",
       "report.note": "added a note to",
-      "staff.create": "added staff account",
+      "staff.create": "added",
       "password.change": "changed the password of",
       "password.reset": "reset the password of",
       "email.change": "changed the email of",
@@ -227,15 +235,42 @@
     "loading": "Loading the dashboard",
     "error_offline": "You're offline. The dashboard needs a connection. Connect, then click Retry.",
     "error_server": "The dashboard couldn't load. Something went wrong on our side. Click Retry.",
-    "audit_target_user": "an app user"
+    "audit_target_user": "an app user",
+    "audit_target_staff": "a staff account",
+    "audit_app_user": "An app user",
+    "audit_line_self": "{name} {action}",
+    "audit_kinds": {
+      "staff": "Staff",
+      "user": "User",
+      "config": "Config",
+      "content": "Content",
+      "report": "Report",
+      "anatomy": "3D body"
+    },
+    "audit_self_actions": {
+      "google.link": "linked a Google account",
+      "password.change": "changed their password",
+      "password.reset": "reset their password",
+      "email.change": "changed their email",
+      "account.delete": "closed their account"
+    }
   },
   "users": {
     "title": "Users",
+    "lead": "Everyone using the app, and staff accounts.",
+    "count": "{n} users",
+    "count_one": "1 user",
     "search_placeholder": "Search by name or email",
     "search_label": "Search users",
     "filter_plan": "Plan",
     "filter_status": "Status",
     "filter_role": "Role",
+    "filter_last_active": "Last active",
+    "last_active_any": "Any time",
+    "last_active_7d": "Last 7 days",
+    "last_active_30d": "Last 30 days",
+    "last_active_over_30d": "Over 30 days ago",
+    "last_active_never": "Never",
     "plan_free": "Free",
     "plan_premium": "Premium",
     "status_active": "Active",
@@ -281,7 +316,13 @@
     "back_to_list": "Back to Users",
     "staff_admin_only": "Only an admin can suspend or restore a staff account.",
     "staff_admin_only_note": "This is a staff account. Only an admin can suspend or restore it.",
-    "last_admin": "This is the only active admin. Restore or add another admin first, so someone can still manage staff."
+    "last_admin": "This is the only active admin. Restore or add another admin first, so someone can still manage staff.",
+    "joined_on": "Joined {date}",
+    "last_active_label": "Last active",
+    "never_active": "Never active",
+    "card_account": "Account",
+    "card_activity": "Activity",
+    "card_activity_lead": "When they joined and how much they train."
   },
   "exercises": {
     "title": "Exercises",
@@ -1332,6 +1373,9 @@
     "staff_accounts_note": "Staff emails for the sign-in form. Password: the demo password from demo.json.",
     "demo_password_line": "Demo password: {pw}",
     "sample_note": "Users, analytics, reports, subscribers and the audit log are sample data.",
+    "look_note": "Dark, in Open Sans, drawn as the live admin (workoutiq-admin): the same tokens, Lucide icons, filter menus and chart bubbles.",
+    "link_original_admin": "Original admin (look A)",
+    "link_phone": "Phone prototype",
     "upload_scenario_renamed": "Renamed meshes",
     "upload_scenario_note_web": "Picks what Use test file returns in 3D body. A .glb you choose yourself is read in this browser for its object names instead.",
     "sign_in_as_suspended": "{role} (suspended)"
@@ -1366,10 +1410,12 @@
     "breadcrumb_label": "Breadcrumb",
     "menu_open": "Open menu",
     "menu_close": "Close menu",
+    "nav_collapse": "Collapse sidebar",
+    "nav_expand": "Expand sidebar",
     "demo_tag": "Demo",
     "demo_note": "Demo build. Records are sample data kept in this browser. Nothing is sent anywhere.",
     "brand_name": "workoutIQ",
-    "brand_suffix": "Admin"
+    "console_name": "Admin console"
   },
   "pagination": {
     "label": "Pages",

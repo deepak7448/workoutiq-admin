@@ -28,7 +28,7 @@ interface ToastItem extends ToastOptions { id: number; type: ToastType; text: st
 
 export const TOAST_MS: Record<ToastType, number> = { success: 8000, info: 8000, warning: 10000, error: 10000 };
 export const TOAST_MAX = 3;
-/** The slide-out before a toast is removed (matches .toast[data-leaving] in ui.css). */
+/** The slide-out before a toast is removed (matches .toast[data-leaving] in styles/overlays.css). */
 const TOAST_LEAVE_MS = 200;
 
 interface ToastApi {

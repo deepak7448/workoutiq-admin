@@ -1,16 +1,24 @@
-/* The workoutIQ mark + wordmark with the small "Admin" suffix (prototype .brand: the inline mark, the display face and
-   a caption-size suffix). One accessible name, "workoutIQ Admin": the mark is aria-hidden next to the text, and in the
-   collapsed nav rail (1024 px) the text is visually hidden, not removed. Never uppercase the wordmark: the brand is
-   spelled "workoutIQ". */
+/* The workoutIQ brand block, in the nav and on the sign-in card (user pictures 2026-12-24): the mark in a --card tile,
+   the wordmark with "IQ" in --accent-text, and "Admin console" under it. One accessible text: the mark is
+   aria-hidden next to the words, and in the collapsed nav rail the words are visually hidden, not removed. Never
+   uppercase the wordmark: the brand is spelled "workoutIQ". */
 import { t } from '@/shared/copy';
 import { LogoMark } from '@/shared/ui/LogoMark';
+
+/** "workout" + "IQ" in the accent, as the phone's wordmarkSpan; read as one word. */
+function wordmark(name: string) {
+  const iq = name.lastIndexOf('IQ');
+  return iq < 0 ? name : <>{name.slice(0, iq)}<span className="iq">{name.slice(iq)}</span></>;
+}
 
 export function Brand() {
   return (
     <div className="brand">
-      <LogoMark />
-      <span>{t('shell.brand_name')}</span>
-      <small>{t('shell.brand_suffix')}</small>
+      <span className="brand-tile"><LogoMark /></span>
+      <span className="brand-text">
+        <span className="brand-name">{wordmark(t('shell.brand_name'))}</span>
+        <small>{t('shell.console_name')}</small>
+      </span>
     </div>
   );
 }

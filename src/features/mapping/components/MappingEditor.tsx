@@ -23,7 +23,7 @@ import { RoleCard } from './RoleCard';
 
 const load = (id: string) => async (api: AdminApi, signal: AbortSignal) => {
   const o = { signal };
-  const [mapping, muscles, groups] = await Promise.all([api.mapping.get(id, o), api.muscles.list(o), api.muscles.groups(o)]);
+  const [mapping, muscles, groups] = await Promise.all([api.mapping.get(id, o), api.muscles.all(o), api.muscles.groups(o)]);
   return { mapping, muscles, groups };
 };
 type Data = Awaited<ReturnType<ReturnType<typeof load>>>;
@@ -88,7 +88,7 @@ function Editor({ id, data }: { id: string; data: Data }) {
               error={form.errors[role]} onAdd={add(role)} onRemove={remove(role)} />
           ))}
           {!readOnly && (
-            <SaveBar status={act.statusSlot}>
+            <SaveBar status={act.statusSlot} dirty={form.dirty}>
               <Button variant="primary" icon="save" onClick={save} {...act.buttonProps}>{t('common.save')}</Button>
             </SaveBar>
           )}

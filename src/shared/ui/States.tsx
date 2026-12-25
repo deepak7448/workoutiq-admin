@@ -11,16 +11,42 @@ import { hasCopy, t, tk } from '@/shared/copy';
 import type { QueryResult } from '@/shared/lib/api/query';
 import { useAnnounce } from '@/shared/store/announce';
 import { Button } from './Button';
-import { Icon, type IconName } from './Icon';
+import { Icon, IconTile, type IconName } from './Icon';
 import { LinkButton } from './LinkButton';
 
 export type SkeletonShape = 'list' | 'tiles' | 'cards' | 'form';
 
+/** `n` grey bars of one kind (keys are positions: the bars never reorder). */
+const bars = (n: number, kind: string) => Array.from({ length: n }, (_, i) => <i key={i} className={`sk ${kind}`} />);
+
+/** A card's outline while it loads: the head (title + lead) on its divider, then `children` (lines by default). */
+export function SkeletonCard({ children = bars(4, 'sk-line') }: { children?: ReactNode }) {
+  return (
+    <div className="card sk-card">
+      <div className="card-head"><div><i className="sk sk-title" /><i className="sk sk-lead" /></div></div>
+      {children}
+    </div>
+  );
+}
+
+/** One skeleton per content shape, laid out like the real content: KPI tiles + chart cards (dashboard), a table
+    (lists), cards (detail screens) or a form card. Bars shimmer; under reduced motion they are static. */
 export function Skeleton({ shape = 'list' }: { shape?: SkeletonShape }) {
-  if (shape === 'tiles') return <><div className="sk-tiles"><i className="sk" /><i className="sk" /><i className="sk" /><i className="sk" /></div><i className="sk sk-block" /></>;
-  if (shape === 'cards') return <><i className="sk sk-block" /><i className="sk sk-block" /></>;
-  if (shape === 'form') return <>{Array.from({ length: 6 }, (_, i) => <i key={i} className="sk sk-row" />)}</>;
-  return <><i className="sk sk-head" />{Array.from({ length: 8 }, (_, i) => <i key={i} className="sk sk-row" />)}</>;
+  if (shape === 'tiles') return (
+    <>
+      <div className="tiles">
+        {Array.from({ length: 4 }, (_, i) => <div key={i} className="card sk-tile"><i className="sk sk-ico" /><div>{bars(1, 'sk-num')}{bars(1, 'sk-lead')}</div></div>)}
+      </div>
+      <div className="cols sec"><SkeletonCard>{bars(1, 'sk-chart')}</SkeletonCard><SkeletonCard>{bars(1, 'sk-chart')}</SkeletonCard></div>
+    </>
+  );
+  if (shape === 'cards') return <><SkeletonCard /><SkeletonCard /></>;
+  if (shape === 'form') return <SkeletonCard><div className="form-grid">{Array.from({ length: 6 }, (_, i) => <div key={i} className="fld">{bars(1, 'sk-label')}{bars(1, 'sk-field')}</div>)}</div></SkeletonCard>;
+  return (
+    <div className="tbl-wrap sk-table">
+      {Array.from({ length: 9 }, (_, i) => <div key={i} className="sk-tr">{bars(4, 'sk-cell')}</div>)}
+    </div>
+  );
 }
 
 export const loadingText = (area: string) => (hasCopy(`${area}.loading`) ? tk(`${area}.loading`) : t('common.loading'));
@@ -64,9 +90,14 @@ export function LoadState<T>({ q, area, shape = 'list', back, children }: { q: Q
   );
 }
 
-/** One line saying what goes here + at most one action. */
-export function EmptyState({ text, action, icon }: { text: string; action?: ReactNode; icon?: IconName }) {
-  return <div className="empty">{icon && <Icon name={icon} />}<p>{text}</p>{action}</div>;
+/** The one empty state for lists: an icon, one line saying what goes here, at most one real action. */
+export function EmptyState({ text, action, icon = 'inbox' }: { text: string; action?: ReactNode; icon?: IconName }) {
+  return <div className="empty"><IconTile name={icon} tone="neutral" /><p>{text}</p>{action}</div>;
+}
+
+/** The empty state of a filtered list: the search icon, one line, and the one way out (clear the filters). */
+export function NoMatchState({ text, clearLabel, onClear }: { text: string; clearLabel: string; onClear: () => void }) {
+  return <EmptyState icon="search" text={text} action={<Button onClick={onClear}>{clearLabel}</Button>} />;
 }
 
 export function NoteBox({ icon = 'info', children }: { icon?: IconName; children: ReactNode }) {

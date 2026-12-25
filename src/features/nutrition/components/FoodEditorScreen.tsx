@@ -42,7 +42,7 @@ export function FoodEditorScreen({ id }: { id: string | null }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [blockedMsg, setBlockedMsg] = useState('');
   const q = useQuery<EditorData>(blocked ? null : `nutrition:editor:${id ?? '+new'}`, async (api, signal) => {
-    const [foods, lookups, featured] = await Promise.all([api.foods.list({ signal }), api.lookups({ signal }), id ? api.featured.list({ signal }) : Promise.resolve([])]);
+    const [foods, lookups, featured] = await Promise.all([api.foods.all({ signal }), api.lookups({ signal }), id ? api.featured.all({ signal }) : Promise.resolve([])]);
     const food = id ? await api.foods.get(id, { signal }) : null;
     return {
       food,

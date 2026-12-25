@@ -18,7 +18,7 @@ import { MeshPreviewCard } from './MeshPreviewCard';
 import { MeshTable } from './MeshTable';
 
 export function AnatomyScreen() {
-  const q = useQuery('muscles', (api, signal) => api.muscles.list({ signal }));
+  const q = useQuery('muscles', (api, signal) => api.muscles.all({ signal }));
   return (
     <div className="screen">
       <PageHeader title={t('anatomy.title')} />

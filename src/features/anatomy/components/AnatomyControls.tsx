@@ -12,10 +12,7 @@ export function AnatomyControls({ tab }: { tab: AnatomyTab }) {
   ]), []);
   return (
     <div className="toolbar ana-bar">
-      <div className="fld">
-        <span className="lbl" aria-hidden="true">{t('anatomy.ana_tabs_label')}</span>
-        <LinkTabs label={t('anatomy.ana_tabs_label')} tabs={tabs} current={tab} />
-      </div>
+      <LinkTabs label={t('anatomy.ana_tabs_label')} tabs={tabs} current={tab} />
     </div>
   );
 }

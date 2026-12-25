@@ -1,6 +1,5 @@
-/* Exercise media helpers: status tags, filters, the slot's hint and its version list. Pure. */
+/* Exercise media helpers: status tags, the status filter's options, the slot's hint and its version list. Pure. */
 import { t } from '@/shared/copy';
-import type { MediaRow } from '@/shared/lib/api/types';
 import type { MediaFileVersion, MediaKind, MediaSlot, MediaStatus } from '@/shared/types/admin';
 import type { UploadLimit } from '@/shared/types/data';
 import type { IconName } from '@/shared/ui/Icon';
@@ -17,11 +16,6 @@ const TAGS: Record<SlotShown, { icon: IconName; tone: TagTone }> = {
   failed: { icon: 'error', tone: 'bad' },
 };
 export const statusTag = (s: SlotShown) => ({ ...TAGS[s], text: t(`media.status_${s}`) });
-
-export function filterMedia(rows: MediaRow[], q: string, status: string): MediaRow[] {
-  const s = q.trim().toLowerCase();
-  return rows.filter((r) => (!s || r.name.toLowerCase().includes(s)) && (!status || MEDIA_KINDS.some((k) => r.media[k].status === status)));
-}
 
 export function slotHint(kind: MediaKind, lim: UploadLimit): string {
   const types = lim.extensions.join(', ');

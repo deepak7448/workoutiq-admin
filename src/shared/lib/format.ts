@@ -12,6 +12,24 @@ export function fmtDate(s: string | null | undefined): string {
   return `${d} ${MONTHS[m - 1]} ${y}`;
 }
 
+const IST_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }); // en-CA writes YYYY-MM-DD
+const RELATIVE = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+const DAY_MS = 86_400_000;
+
+/** Today's date in IST (the server's dates are IST), as YYYY-MM-DD. */
+export const todayIst = (): string => IST_DAY.format(new Date());
+
+/** How long ago a date was, counted in whole IST days: "today", "yesterday", "5 days ago", "3 weeks ago",
+    "2 months ago", "last year". Pass `today` to compare against a fixed day (a list formats many rows at once). */
+export function fmtAgo(s: string, today: string = todayIst()): string {
+  const days = Math.round((Date.parse(today.slice(0, 10)) - Date.parse(s.slice(0, 10))) / DAY_MS);
+  if (Number.isNaN(days)) return fmtDate(s);
+  if (days < 7) return RELATIVE.format(-days, 'day');
+  if (days < 30) return RELATIVE.format(-Math.floor(days / 7), 'week');
+  if (days < 365) return RELATIVE.format(-Math.floor(days / 30), 'month');
+  return RELATIVE.format(-Math.floor(days / 365), 'year');
+}
+
 /** "2026-12-05T20:14:00+05:30" -> "20:14" (the local IST time as written). */
 export function fmtTime(s: string | null | undefined): string {
   return String(s || '').slice(11, 16);
@@ -20,6 +38,21 @@ export function fmtTime(s: string | null | undefined): string {
 /** Date and time, as in the audit log. */
 export function fmtWhen(s: string): string {
   return t('dashboard.audit_when', { date: fmtDate(s), time: fmtTime(s) });
+}
+
+const CLOCK = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+/** A moment on this computer's clock -> "20:14" (when the page last read its data). */
+export const fmtClock = (d: Date): string => CLOCK.format(d);
+
+const NUMBER = new Intl.NumberFormat('en-GB');
+
+/** 1248 -> "1,248" (KPI tiles and charts). */
+export const fmtNum = (n: number): string => NUMBER.format(n);
+
+/** "Deepak Kumar" -> "DK", "deepak" -> "D": avatars show initials, never a photo (none is stored). */
+export function initials(name: string): string {
+  return name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
 }
 
 /** snake_case id -> "Sentence case" label, for ids that have no display name in the data (categories, levels). */

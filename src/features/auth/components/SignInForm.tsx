@@ -9,6 +9,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { t, type CopyKey } from '@/shared/copy';
 import { useAction } from '@/shared/hooks/useAction';
+import { Brand } from '@/shared/layout/Brand';
 import { getApi } from '@/shared/lib/api';
 import type { Msg } from '@/shared/lib/api/errors';
 import { fieldTexts, msgText } from '@/shared/lib/api/msg';
@@ -21,7 +22,6 @@ import { safeNext } from '@/shared/lib/nav';
 import { Button, IconButton } from '@/shared/ui/Button';
 import { FieldError } from '@/shared/ui/Field';
 import { Icon, type IconName } from '@/shared/ui/Icon';
-import { LogoMark } from '@/shared/ui/LogoMark';
 import { AlertBox, NoteBox } from '@/shared/ui/States';
 import { Tag } from '@/shared/ui/Tag';
 import { useAnnounce } from '@/shared/store/announce';
@@ -34,12 +34,6 @@ const REFUSALS: Record<string, { title: CopyKey; icon: IconName }> = {
   'errors.rate_limited': { title: 'sign_in.rate_limited_title', icon: 'schedule' },
 };
 const DEFAULT_REFUSAL = { title: 'sign_in.error_title', icon: 'error' } as const;
-
-/** "workout" + "IQ" in the accent, as the phone's wordmarkSpan; read as one word. */
-function wordmark(name: string) {
-  const iq = name.lastIndexOf('IQ');
-  return iq < 0 ? name : <>{name.slice(0, iq)}<span className="iq">{name.slice(iq)}</span></>;
-}
 
 export function SignInForm() {
   const router = useRouter();
@@ -102,13 +96,7 @@ export function SignInForm() {
   return (
     <div className="card signin stack">
       <header className="signin-head">
-        <div className="signin-brand">
-          <span className="signin-tile"><LogoMark /></span>
-          <div>
-            <span className="signin-name">{wordmark(t('shell.brand_name'))}</span>
-            <small>{t('sign_in.console_name')}</small>
-          </div>
-        </div>
+        <Brand />
         <Tag icon="shield_check" tone="strong">{t('sign_in.staff_tag')}</Tag>
       </header>
       <h1 className="title" tabIndex={-1} data-page-title>{t('sign_in.title')}</h1>

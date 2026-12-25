@@ -14,7 +14,7 @@ import { MappingEditor } from './MappingEditor';
 import { MappingPreview } from './MappingPreview';
 
 const NONE: string[] = [];
-const loadExercises = (api: AdminApi, signal: AbortSignal) => api.exercises.list({ signal });
+const loadExercises = (api: AdminApi, signal: AbortSignal) => api.exercises.all({ signal });
 
 export function MappingScreen({ exerciseId }: { exerciseId: string | null }) {
   const q = useQuery('mapping:exercises', loadExercises);
@@ -29,7 +29,7 @@ export function MappingScreen({ exerciseId }: { exerciseId: string | null }) {
       <LoadState q={q} area="mapping" shape="cards">
         {() => (
           <>
-            <div className="toolbar">
+            <div className="toolbar pick-bar">
               <SelectField id="map-ex" label={t('mapping.choose_exercise')} placeholder={t('mapping.choose_exercise')} options={options} value={id && known.has(id) ? id : ''}
                 onChange={(e) => go(e.target.value ? `/mapping/${encodeURIComponent(e.target.value)}` : '/mapping')} />
             </div>

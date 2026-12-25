@@ -15,10 +15,12 @@ import type { FeaturedState } from '@/shared/lib/domain/content';
 import { fmtDate } from '@/shared/lib/format';
 import { focusPageTitle } from '@/shared/lib/focus';
 import { useToast } from '@/shared/store/toast';
-import { Button } from '@/shared/ui/Button';
+import { Button, IconButton } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { DataTable, type Column } from '@/shared/ui/DataTable';
+import { NoValue } from '@/shared/ui/NoValue';
 import { EmptyState, LoadState } from '@/shared/ui/States';
+import { TablePanel } from '@/shared/ui/TablePanel';
 import { Tag } from '@/shared/ui/Tag';
 import type { FeaturedItem } from '@/shared/types/data';
 import { buildIndex, featuredRows, type FeaturedRow, type ItemLite, type NameIndex, type SlotDef, type SourceId } from '../lib/featured';
@@ -37,7 +39,7 @@ function StateTag({ state }: { state: FeaturedState }) {
 export function FeaturedScreen() {
   const q = useQuery<ScreenData>('featured:screen', async (api, signal) => {
     const [items, programs, exercises, foods, lookups] = await Promise.all([
-      api.featured.list({ signal }), api.programs.list({ signal }), api.exercises.list({ signal }), api.foods.list({ signal }), api.lookups({ signal }),
+      api.featured.all({ signal }), api.programs.all({ signal }), api.exercises.all({ signal }), api.foods.all({ signal }), api.lookups({ signal }),
     ]);
     return {
       items, today: lookups.today, slots: lookups.featuredSlots,
@@ -94,15 +96,18 @@ function FeaturedTable({ data, canCreate, onAdd, onEdit, dialog, closeDialog }: 
     { id: 'end', header: t('featured.col_end'), cell: (f) => fmtDate(f.end) },
     { id: 'state', header: t('featured.col_state'), cell: (f) => <StateTag state={f.state} /> },
     {
-      id: 'actions', header: t('common.col_actions'), cell: (f) => (canEdit || canDelete ? (
-        <div className="row-x">
-          {canEdit && <Button size="sm" icon="edit" aria-label={t('featured.edit_item', { name: f.name })} onClick={() => onEdit(f)}>{t('common.edit')}</Button>}
-          {canDelete && (
-            <Button size="sm" variant="danger" icon="close" aria-label={t('featured.remove_item', { name: f.name, slot: tk(`featured.slot_${f.slot}`) })}
-              onClick={() => setRemoving(f)}>{t('featured.remove_confirm')}</Button>
-          )}
-        </div>
-      ) : <><span aria-hidden="true">—</span><span className="sr-only">{t('common.none')}</span></>),
+      id: 'actions', header: t('common.col_actions'), cell: (f) => {
+        if (!canEdit && !canDelete) return <NoValue />;
+        // the label doubles as the tooltip (title) for mouse users
+        const editLabel = t('featured.edit_item', { name: f.name });
+        const removeLabel = t('featured.remove_item', { name: f.name, slot: tk(`featured.slot_${f.slot}`) });
+        return (
+          <div className="row-icons">
+            {canEdit && <IconButton icon="edit" label={editLabel} title={editLabel} onClick={() => onEdit(f)} />}
+            {canDelete && <IconButton icon="close" danger label={removeLabel} title={removeLabel} onClick={() => setRemoving(f)} />}
+          </div>
+        );
+      },
     },
   ], [canEdit, canDelete, onEdit]);
 
@@ -124,9 +129,11 @@ function FeaturedTable({ data, canCreate, onAdd, onEdit, dialog, closeDialog }: 
 
   return (
     <>
-      {rows.length
-        ? <DataTable rows={rows} columns={columns} rowKey={(f) => f.id} label={t('featured.title')} />
-        : <EmptyState text={t('featured.empty_title')} action={canCreate ? <Button onClick={onAdd}>{t('featured.empty_action')}</Button> : undefined} />}
+      <TablePanel>
+        {rows.length
+          ? <DataTable rows={rows} columns={columns} rowKey={(f) => f.id} label={t('featured.title')} />
+          : <EmptyState text={t('featured.empty_title')} action={canCreate ? <Button onClick={onAdd}>{t('featured.empty_action')}</Button> : undefined} />}
+      </TablePanel>
       {undoAct.statusSlot}
 
       {dialog && (

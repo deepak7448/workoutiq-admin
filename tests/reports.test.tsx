@@ -6,6 +6,7 @@ import { ReportDetailScreen } from '@/features/reports/components/ReportDetailSc
 import { ReportsScreen } from '@/features/reports/components/ReportsScreen';
 import { NEXT } from '@/features/reports/lib/reports';
 import { devSignInAs } from './fake-api/server';
+import { rangeText } from './helpers/pages';
 import { db, expectToast, renderScreen } from './helpers/people';
 
 describe('reports list', () => {
@@ -25,9 +26,9 @@ describe('reports list', () => {
     renderScreen(<ReportsScreen />);
     await screen.findByRole('table', { name: t('reports.title') });
     await user.selectOptions(screen.getByLabelText(t('reports.filter_type')), 'bug');
-    expect(await screen.findByText(t('common.showing_filtered', { n: 3, total: 10 }))).toBeInTheDocument();
+    expect(await screen.findByText(rangeText(3))).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: t('common.clear_filters') }));
-    expect(await screen.findByText(t('common.rows_count', { n: 10 }))).toBeInTheDocument();
+    expect(await screen.findByText(rangeText(10))).toBeInTheDocument();
   });
   it('"Open" with no open reports says so and offers Show all', async () => {
     const user = userEvent.setup();

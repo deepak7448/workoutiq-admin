@@ -1,21 +1,20 @@
 'use client';
 /* 12 Subscriptions: the Premium plan's store products, what Premium unlocks, and every subscription as the stores
-   report it (a page at a time). Read only: purchases and refunds happen in Google Play and the App Store, so there is
+   report it (sorted and paged by the server, 25 rows a page). Read only: purchases and refunds happen in Google Play and the App Store, so there is
    no refund button, and no prices (the stores own them). */
 import { useMemo } from 'react';
 import { t } from '@/shared/copy';
-import { usePages } from '@/shared/hooks/usePages';
+import { usePages, type Pages } from '@/shared/hooks/usePages';
 import { PageHeader } from '@/shared/layout/PageHeader';
-import { getApi } from '@/shared/lib/api';
-import { useQuery } from '@/shared/lib/api/query';
-import type { SubscriptionsData } from '@/shared/lib/api/types';
+import type { AdminApi } from '@/shared/lib/api';
+import type { ListQuery, SubscriberSort, SubscriptionsData } from '@/shared/lib/api/types';
 import { fmtDate } from '@/shared/lib/format';
 import type { StoreProduct, StoreStatus, Subscriber } from '@/shared/types/data';
 import { CardTitle } from '@/shared/ui/Card';
 import { DataTable, type Column } from '@/shared/ui/DataTable';
 import { Icon } from '@/shared/ui/Icon';
-import { LoadMore } from '@/shared/ui/LoadMore';
-import { LoadState, NoteBox } from '@/shared/ui/States';
+import { Pager } from '@/shared/ui/Pager';
+import { EmptyState, LoadState, NoteBox } from '@/shared/ui/States';
 import { SampleTag, Tag } from '@/shared/ui/Tag';
 
 const STORE = { google_play: 'subscriptions.store_google_play', app_store: 'subscriptions.store_app_store' } as const;
@@ -34,18 +33,18 @@ const NOT_SET = t('subscriptions.product_id_not_set');
 
 const COLUMNS: Column<Subscriber>[] = [
   {
-    id: 'user', header: t('subscriptions.col_user'), rowHeader: true, sortValue: (s) => s.display_name,
+    id: 'user', header: t('subscriptions.col_user'), rowHeader: true, sortable: true,
     cell: (s) => <>{s.display_name}{s.sandbox && <> <Tag icon="science">{t('subscriptions.sandbox_tag')}</Tag></>}</>,
   },
-  { id: 'product', header: t('subscriptions.col_product'), cell: (s) => <span className="mono">{s.product_key}</span>, sortValue: (s) => s.product_key },
-  { id: 'store', header: t('subscriptions.col_store'), cell: (s) => t(STORE[s.store]), sortValue: (s) => s.store },
-  { id: 'started', header: t('subscriptions.col_started'), cell: (s) => fmtDate(s.started_at), sortValue: (s) => s.started_at },
+  { id: 'product', header: t('subscriptions.col_product'), cell: (s) => <span className="mono">{s.product_key}</span>, sortable: true },
+  { id: 'store', header: t('subscriptions.col_store'), cell: (s) => t(STORE[s.store]), sortable: true },
+  { id: 'started', header: t('subscriptions.col_started'), cell: (s) => fmtDate(s.started_at), sortable: true },
   {
-    id: 'renews', header: t('subscriptions.col_renews'), sortValue: (s) => s.renews_on ?? s.access_until ?? '',
+    id: 'renews', header: t('subscriptions.col_renews'), sortable: true,
     cell: (s) => (s.renews_on ? fmtDate(s.renews_on) : s.access_until ? t('subscriptions.access_until', { date: fmtDate(s.access_until) }) : t('common.none')),
   },
   {
-    id: 'status', header: t('subscriptions.col_status'), sortValue: (s) => s.status,
+    id: 'status', header: t('subscriptions.col_status'), sortable: true,
     cell: (s) => <Tag icon={STATUS[s.status].ok ? 'check_circle' : 'cancel'} tone={STATUS[s.status].ok ? 'ok' : undefined}>{t(STATUS[s.status].key)}</Tag>,
   },
 ];
@@ -77,11 +76,15 @@ function Products({ products }: { products: StoreProduct[] }) {
   );
 }
 
-const moreSubscribers = async (cursor: string, signal: AbortSignal) => (await getApi().subscriptions.get({ cursor, signal })).subscribers;
+// The plans and programs come with every page of subscribers, so one request serves the whole screen.
+const loadSubscribers = async (api: AdminApi, o: ListQuery<object, SubscriberSort>) => {
+  const d = await api.subscriptions.get(o);
+  return { ...d.subscribers, d };
+};
+const NO_FILTERS = {};
 
-function Body({ d }: { d: SubscriptionsData }) {
+function Body({ d, list }: { d: SubscriptionsData; list: Pages }) {
   const programList = useMemo(() => d.premiumPrograms.map((p) => p.name).join(', '), [d.premiumPrograms]);
-  const pages = usePages(d.subscribers, moreSubscribers);
   const products = useMemo(() => d.plans.flatMap((p) => p.products), [d.plans]);
   return (
     <>
@@ -102,21 +105,23 @@ function Body({ d }: { d: SubscriptionsData }) {
           <CardTitle id="subs-t">{t('subscriptions.subscribers_title')}</CardTitle>
           {d.sample && <SampleTag />}
         </div>
-        {pages.items.length
-          ? <DataTable label={t('subscriptions.subscribers_title')} rows={pages.items} rowKey={(s) => s.user_id} columns={COLUMNS} />
-          : <p className="muted">{t('subscriptions.empty_title')}</p>}
-        <LoadMore pages={pages} />
+        {d.subscribers.items.length
+          ? <DataTable label={t('subscriptions.subscribers_title')} rows={d.subscribers.items} rowKey={(s) => s.user_id} columns={COLUMNS}
+            server={{ sort: list.sort, onSort: list.sortBy, busy: list.busy }} />
+          : <EmptyState text={t('subscriptions.empty_title')} />}
+        <Pager pager={list.pager} />
       </section>
     </>
   );
 }
 
 export function SubscriptionsScreen() {
-  const q = useQuery('subscriptions', (api, signal) => api.subscriptions.get({ signal }));
+  const list = usePages('subscriptions', loadSubscribers, NO_FILTERS, { initialSort: { sort: 'started', order: 'desc' } });
+  const q = list.query;
   return (
     <div className="screen">
-      <PageHeader title={t('subscriptions.title')} tags={q.data?.sample && <SampleTag />} />
-      <LoadState q={q} area="subscriptions" shape="cards">{(d) => <Body d={d} />}</LoadState>
+      <PageHeader title={t('subscriptions.title')} tags={q.data?.d.sample && <SampleTag />} />
+      <LoadState q={q} area="subscriptions" shape="cards">{(page) => <Body d={page.d} list={list} />}</LoadState>
     </div>
   );
 }

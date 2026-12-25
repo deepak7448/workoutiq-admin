@@ -12,8 +12,8 @@ import { ApiError } from '../errors';
 import { onSessionEnd } from '../sessionEnd';
 import { readSession, subscribeSession, writeSession } from '../sessionStore';
 import { checkSignIn } from '../signIn';
-import type { AdminApi, UploadOptions } from '../types';
-import { allPages, mutate, pageQuery, putToStorage, request, type RequestInit } from './client';
+import type { AdminApi, ListQuery, Page, UploadOptions } from '../types';
+import { allPages, listQuery, mutate, putToStorage, request, type RequestInit } from './client';
 
 /** Video checks can take a minute or more (API.md §19); poll this often until ready / rejected. */
 const POLL_MS = 1000;
@@ -22,6 +22,9 @@ const POLL_MS = 1000;
 const CHECK_DEADLINE_MS = 10 * 60_000;
 
 const get = <T,>(path: string, init?: RequestInit) => request<T>('GET', path, init);
+/** A server-paged list (API.md §19 "Lists"). */
+const list = <T, F, S extends string>(path: string) => (o: ListQuery<F, S> = {}) =>
+  get<Page<T>>(path, { query: listQuery(o), signal: o.signal });
 
 /* ---- auth ----------------------------------------------------------------------------------------------------- */
 
@@ -140,17 +143,18 @@ export function createHttpApi(): AdminApi {
 
     lookups: (o) => get(E.lookups, { signal: o?.signal }),
     dashboard: { get: (o) => get(E.dashboard, { signal: o?.signal }) },
-    audit: { list: (o) => get(E.audit, { query: pageQuery(o), signal: o?.signal }) },
+    audit: { list: list(E.audit) },
 
     users: {
-      list: (o = {}) => get(E.users.list, { query: { ...pageQuery(o), q: o.q?.trim(), plan: o.plan, status: o.status, role: o.role }, signal: o.signal }),
+      list: list(E.users.list),
       get: (id, o) => get(E.users.one(id), { signal: o?.signal }),
       setStatus: (id, status, o) => mutate('PATCH', E.users.status(id), { json: { status }, signal: o?.signal }),
       delete: (id, typedEmail, o) => mutate('DELETE', E.users.one(id), { json: { typed_email: typedEmail.trim() }, signal: o?.signal }),
     },
 
     exercises: {
-      list: (o) => allPages(E.exercises.list, o?.signal),
+      list: list(E.exercises.list),
+      all: (o) => allPages(E.exercises.list, o?.signal),
       get: (id, o) => get(E.exercises.one(id), { signal: o?.signal }),
       usage: (id, o) => get(E.exercises.usage(id), { signal: o?.signal }),
       create: (input, o) => mutate('POST', E.exercises.list, { json: input, signal: o?.signal }),
@@ -161,7 +165,8 @@ export function createHttpApi(): AdminApi {
     },
 
     muscles: {
-      list: (o) => allPages(E.muscles.list, o?.signal),
+      list: list(E.muscles.list),
+      all: (o) => allPages(E.muscles.list, o?.signal),
       get: (id, o) => get(E.muscles.one(id), { signal: o?.signal }),
       update: (id, input, o) => mutate('PUT', E.muscles.one(id), { json: input, signal: o?.signal }),
       groups: (o) => get(E.muscleGroups.list, { signal: o?.signal }),
@@ -178,7 +183,7 @@ export function createHttpApi(): AdminApi {
     },
 
     media: {
-      list: (o) => allPages(E.media.list, o?.signal),
+      list: list(E.media.list),
       get: (exerciseId, o) => get(E.media.one(exerciseId), { signal: o?.signal }),
       async upload(exerciseId, kind, input, o = {}) {
         await (kind === 'video' ? uploadVideo : uploadImage)(exerciseId, input.file, o);
@@ -189,7 +194,8 @@ export function createHttpApi(): AdminApi {
     },
 
     programs: {
-      list: (o) => allPages(E.programs.list, o?.signal),
+      list: list(E.programs.list),
+      all: (o) => allPages(E.programs.list, o?.signal),
       get: (id, o) => get(E.programs.one(id), { signal: o?.signal }),
       create: (input, o) => mutate('POST', E.programs.list, { json: input, signal: o?.signal }),
       update: (id, input, o) => mutate('PUT', E.programs.one(id), { json: input, signal: o?.signal }),
@@ -199,7 +205,8 @@ export function createHttpApi(): AdminApi {
     },
 
     foods: {
-      list: (o) => allPages(E.foods.list, o?.signal),
+      list: list(E.foods.list),
+      all: (o) => allPages(E.foods.list, o?.signal),
       get: (id, o) => get(E.foods.one(id), { signal: o?.signal }),
       create: (input, o) => mutate('POST', E.foods.list, { json: foodBody(input), signal: o?.signal }),
       update: (id, input, o) => mutate('PUT', E.foods.one(id), { json: foodBody(input), signal: o?.signal }),
@@ -207,7 +214,7 @@ export function createHttpApi(): AdminApi {
     },
 
     featured: {
-      list: (o) => allPages(E.featured.list, o?.signal),
+      all: (o) => allPages(E.featured.list, o?.signal),
       create: (input, o) => mutate('POST', E.featured.list, { json: input, signal: o?.signal }),
       update: (id, input, o) => mutate('PUT', E.featured.one(id), { json: input, signal: o?.signal }),
       remove: (id, o) => mutate('DELETE', E.featured.one(id), { signal: o?.signal }),
@@ -215,13 +222,13 @@ export function createHttpApi(): AdminApi {
     },
 
     reports: {
-      list: (o = {}) => get(E.reports.list, { query: { ...pageQuery(o), status: o.status }, signal: o.signal }),
+      list: list(E.reports.list),
       get: (id, o) => get(E.reports.one(id), { signal: o?.signal }),
       setStatus: (id, status, note, o) => mutate('PATCH', E.reports.status(id), { json: { status, note }, signal: o?.signal }),
       saveNote: (id, note, o) => mutate('PUT', E.reports.note(id), { json: { note }, signal: o?.signal }),
     },
 
-    subscriptions: { get: (o) => get(E.subscriptions, { query: pageQuery(o), signal: o?.signal }) },
+    subscriptions: { get: (o = {}) => get(E.subscriptions, { query: listQuery(o), signal: o.signal }) },
 
     config: {
       get: (o) => get(E.config.get, { signal: o?.signal }),

@@ -7,12 +7,12 @@
    - messages are copy keys (Msg), never display strings. */
 import type { FieldErrors, ExerciseInput, FoodInput, MappingInput, MuscleInput, ProgramInput, ExerciseUsage, FileFacts } from '@/shared/lib/domain/content';
 import type {
-  AdminExercise, AdminProgram, AdminUser, AuditEntry, Equipment, ExerciseMedia, FeaturedItem, Food, MediaKind,
+  AdminExercise, AdminProgram, AdminUser, AuditEntry, Equipment, ExerciseMedia, FeaturedItem, Food, MediaKind, MediaStatus,
   Muscle, MuscleGroup, Report, Session, Subscriber,
 } from '@/shared/types/admin';
 import type {
   ClientNames, CoachLimits, FeaturedSlotId, GrievanceContact, Id, ImageSizes, LimitRanges, Limits, OwnItems, Plan, Plans, Retention, Uploads,
-  ReportStatus, SeriesPoint, SubscriptionPlan, UploadLimits, UserRole, UserStatus, WorkoutCategory,
+  ReportStatus, ReportType, SeriesPoint, SubscriptionPlan, UploadLimits, UserRole, UserStatus, WorkoutCategory,
 } from '@/shared/types/data';
 
 export type { FieldErrors };
@@ -51,8 +51,36 @@ export interface AdminConfig {
 export interface RequestOptions { signal?: AbortSignal }
 /** One page of a list (API.md §19): follow next_cursor for more; total counts every matching row. */
 export interface Page<T> { items: T[]; next_cursor: string | null; total: number }
-export interface PageOptions extends RequestOptions { cursor?: string | null; limit?: number }
-export interface UserFilters { q?: string; plan?: Plan | ''; status?: UserStatus | ''; role?: UserRole | '' }
+export type SortOrder = 'asc' | 'desc';
+/** One request for a server-paged list (API.md §19 "Lists"): the server filters, searches, sorts and pages. A cursor
+    is only good for the exact filters / q / sort / order it came from. '' in a filter means "any". */
+export interface ListQuery<F = object, S extends string = never> extends RequestOptions {
+  filters?: F;
+  q?: string;
+  sort?: S;
+  order?: SortOrder;
+  cursor?: string | null;
+  limit?: number;
+}
+
+// Each list's filters and sort keys, exactly the server's (API.md §19 "Lists").
+/** Last seen within 7 / 30 days, more than 30 days ago (never included, as the server), or never. */
+export type LastActive = '7d' | '30d' | 'over_30d' | 'never';
+export interface UserFilters { plan?: Plan | ''; status?: UserStatus | ''; role?: UserRole | ''; last_active?: LastActive | '' }
+export type UserSort = 'joined' | 'name' | 'email' | 'plan' | 'status' | 'role' | 'last_active' | 'workouts';
+export type AuditSort = 'when' | 'who' | 'role';
+export interface ReportFilters { status?: ReportStatus | ''; type?: ReportType | '' }
+export type ReportSort = 'created' | 'type' | 'about' | 'status' | 'assigned';
+export type SubscriberSort = 'started' | 'user' | 'product' | 'store' | 'renews' | 'status';
+export interface ExerciseFilters { category?: string; equipment?: string; difficulty?: string; status?: string; muscle?: string }
+export type ExerciseSort = 'name' | 'category' | 'difficulty' | 'status' | 'updated';
+export interface MuscleFilters { group?: string }
+export interface MediaFilters { status?: MediaStatus | '' }
+export type MediaSort = 'name' | 'image' | 'video';
+export interface ProgramFilters { level?: string; access?: string; status?: string }
+export type ProgramSort = 'name' | 'days' | 'level' | 'access' | 'routines' | 'status';
+export interface FoodFilters { category?: string; diet?: string }
+export type FoodSort = 'name' | 'category' | 'kcal' | 'protein' | 'carbs' | 'fat';
 export interface UploadOptions extends RequestOptions {
   onProgress?: (pct: number) => void;
   /** The transfer passed the slow threshold (show "Still working"). */
@@ -111,7 +139,7 @@ export interface SubscriptionsData {
   sample: boolean;
   plans: SubscriptionPlan[];
   premiumPrograms: { id: Id; name: string }[];
-  /** Newest first; page with subscriptions.get({ cursor }). */
+  /** One page of subscribers (sort, order and cursor of subscriptions.get). */
   subscribers: Page<Subscriber>;
 }
 
@@ -131,9 +159,9 @@ export interface AdminApi {
   };
   lookups(o?: RequestOptions): Promise<Lookups>;
   dashboard: { get(o?: RequestOptions): Promise<DashboardData> };
-  audit: { list(o?: PageOptions): Promise<Page<AuditRow>> };
+  audit: { list(o?: ListQuery<object, AuditSort>): Promise<Page<AuditRow>> };
   users: {
-    list(o?: PageOptions & UserFilters): Promise<Page<AdminUser>>;
+    list(o?: ListQuery<UserFilters, UserSort>): Promise<Page<AdminUser>>;
     get(id: Id, o?: RequestOptions): Promise<AdminUser>;
     /** Suspend / restore. Not your own account. */
     setStatus(id: Id, status: UserStatus, o?: RequestOptions): Promise<AdminUser>;
@@ -141,7 +169,9 @@ export interface AdminApi {
     delete(id: Id, typedEmail: string, o?: RequestOptions): Promise<void>;
   };
   exercises: {
-    list(o?: RequestOptions): Promise<AdminExercise[]>;
+    list(o?: ListQuery<ExerciseFilters, ExerciseSort>): Promise<Page<AdminExercise>>;
+    /** Every exercise (pickers): all pages of the list. */
+    all(o?: RequestOptions): Promise<AdminExercise[]>;
     get(id: Id, o?: RequestOptions): Promise<AdminExercise>;
     usage(id: Id, o?: RequestOptions): Promise<ExerciseUsage>;
     /** New exercises start as drafts (name, category, difficulty and type needed). */
@@ -156,7 +186,10 @@ export interface AdminApi {
     delete(id: Id, o?: RequestOptions): Promise<void>;
   };
   muscles: {
-    list(o?: RequestOptions): Promise<Muscle[]>;
+    /** Id order (the server has no other sort). */
+    list(o?: ListQuery<MuscleFilters>): Promise<Page<Muscle>>;
+    /** Every muscle (pickers, the 3D body, group counts): all pages of the list. */
+    all(o?: RequestOptions): Promise<Muscle[]>;
     get(id: Id, o?: RequestOptions): Promise<Muscle>;
     update(id: Id, input: MuscleInput, o?: RequestOptions): Promise<Muscle>;
     /** custom: created in the admin (the spec §6 groups the app ships with are not). */
@@ -177,7 +210,7 @@ export interface AdminApi {
     exercisesFor(muscleId: Id, o?: RequestOptions): Promise<{ muscle: { id: Id; display_name: string }; exercise_ids: Id[] }>;
   };
   media: {
-    list(o?: RequestOptions): Promise<MediaRow[]>;
+    list(o?: ListQuery<MediaFilters, MediaSort>): Promise<Page<MediaRow>>;
     get(exerciseId: Id, o?: RequestOptions): Promise<MediaRow>;
     /** Validation (type, size, pixels, length) before transfer; the server checks again. An image is one request; a
         video goes start -> PUT to storage -> complete -> poll (API.md §19). A refused file marks an empty slot failed. */
@@ -186,7 +219,9 @@ export interface AdminApi {
     remove(exerciseId: Id, kind: MediaKind, o?: RequestOptions): Promise<MediaRow>;
   };
   programs: {
-    list(o?: RequestOptions): Promise<AdminProgram[]>;
+    list(o?: ListQuery<ProgramFilters, ProgramSort>): Promise<Page<AdminProgram>>;
+    /** Every program (the featured picker). */
+    all(o?: RequestOptions): Promise<AdminProgram[]>;
     get(id: Id, o?: RequestOptions): Promise<AdminProgram>;
     create(input: ProgramInput, o?: RequestOptions): Promise<AdminProgram>;
     update(id: Id, input: ProgramInput, o?: RequestOptions): Promise<AdminProgram>;
@@ -198,7 +233,9 @@ export interface AdminApi {
     delete(id: Id, o?: RequestOptions): Promise<void>;
   };
   foods: {
-    list(o?: RequestOptions): Promise<Food[]>;
+    list(o?: ListQuery<FoodFilters, FoodSort>): Promise<Page<Food>>;
+    /** Every food (the featured picker, the name check). */
+    all(o?: RequestOptions): Promise<Food[]>;
     get(id: Id, o?: RequestOptions): Promise<Food>;
     create(input: FoodInput, o?: RequestOptions): Promise<Food>;
     update(id: Id, input: FoodInput, o?: RequestOptions): Promise<Food>;
@@ -206,7 +243,8 @@ export interface AdminApi {
     delete(id: Id, o?: RequestOptions): Promise<void>;
   };
   featured: {
-    list(o?: RequestOptions): Promise<FeaturedItem[]>;
+    /** Every entry, by slot (a short list; the schedule dialog checks overlaps against all of them). */
+    all(o?: RequestOptions): Promise<FeaturedItem[]>;
     /** No overlap in a slot; drafts can't be featured. */
     create(input: Omit<FeaturedItem, 'id'>, o?: RequestOptions): Promise<FeaturedItem>;
     update(id: Id, input: Omit<FeaturedItem, 'id'>, o?: RequestOptions): Promise<FeaturedItem>;
@@ -215,13 +253,13 @@ export interface AdminApi {
     restore(item: FeaturedItem, o?: RequestOptions): Promise<FeaturedItem>;
   };
   reports: {
-    list(o?: PageOptions & { status?: ReportStatus | '' }): Promise<Page<ReportView>>;
+    list(o?: ListQuery<ReportFilters, ReportSort>): Promise<Page<ReportView>>;
     get(id: Id, o?: RequestOptions): Promise<ReportView>;
     /** Resolving needs a note. Start review assigns it to you when unassigned. */
     setStatus(id: Id, status: ReportStatus, note: string, o?: RequestOptions): Promise<ReportView>;
     saveNote(id: Id, note: string, o?: RequestOptions): Promise<ReportView>;
   };
-  subscriptions: { get(o?: PageOptions): Promise<SubscriptionsData> };
+  subscriptions: { get(o?: ListQuery<object, SubscriberSort>): Promise<SubscriptionsData> };
   config: {
     get(o?: RequestOptions): Promise<AdminConfig>;
     /** One setting per call, with the key's whole value; each change is written to the audit log. */

@@ -1,12 +1,13 @@
 'use client';
 /* Form fields with the one inline error pattern (look B admin): label (with a visible * and a hidden "required"),
    optional help line, and an error line right under the field (icon + text, .field-err). The control gets
-   aria-invalid and aria-describedby = help + error ids. Fields and selects keep radius 16 (only search is a pill).
+   aria-invalid and aria-describedby = help + error ids. Fields, selects and search share the 10px corner.
    Error and help strings come from the caller (t() / msgText()). */
 import { forwardRef, useEffect, useId, useRef, useState, type ChangeEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { t } from '@/shared/copy';
 import { ToastIcon } from '@/shared/store/toast';
 import { Icon } from './Icon';
+import { NoValue } from './NoValue';
 
 export interface FieldBase {
   label: string;
@@ -153,6 +154,7 @@ export const SelectField = forwardRef<HTMLSelectElement, SelectProps>(function S
         <div
           aria-hidden="true"
           className={`in sel-btn ${className ?? ''}`}
+          data-label={label}
           data-disabled={rest.disabled || undefined}
           aria-invalid={ids.aria['aria-invalid']}
           onClick={() => {
@@ -223,7 +225,7 @@ export function ReadOnlyField({ label, children, full }: { label: string; childr
   return (
     <dl className={`fld ro-fld${full ? ' full' : ''}`}>
       <dt className="lbl">{label}</dt>
-      <dd className="ro-val">{empty ? <><span aria-hidden="true">—</span><span className="sr-only">{t('common.none')}</span></> : children}</dd>
+      <dd className="ro-val">{empty ? <NoValue /> : children}</dd>
     </dl>
   );
 }

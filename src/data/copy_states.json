@@ -705,7 +705,7 @@
       "entry_toast_error": "Message: error (save profile, Server error)",
       "entry_toast_offline": "Message: offline (save profile, Offline)",
       "entry_toast_info": "Message: info with Undo (remove a favourite)",
-      "entry_form_errors": "Form errors: inline, plus a summary message"
+      "entry_form_errors": "Form errors: shown when you leave a field (sample typing)"
     }
   },
   "errors": {

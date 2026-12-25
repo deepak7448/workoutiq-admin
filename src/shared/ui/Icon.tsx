@@ -6,9 +6,9 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
+  ArrowUpRight,
   Award,
   Ban,
-  BarChart3,
   Bot,
   Box,
   Bug,
@@ -29,6 +29,8 @@ import {
   Clock,
   CloudCheck,
   CloudOff,
+  CreditCard,
+  Crown,
   Dumbbell,
   Eye,
   EyeOff,
@@ -41,6 +43,7 @@ import {
   Hourglass,
   IdCard,
   Image as ImageIcon,
+  Inbox,
   Images,
   Info,
   LayoutDashboard,
@@ -62,18 +65,20 @@ import {
   Save,
   Search,
   ShieldAlert,
+  Settings,
   ShieldCheck,
-  SlidersHorizontal,
   Star,
-  Table,
   ToggleLeft,
   ToggleRight,
   Trash2,
   TriangleAlert,
   Undo2,
   Upload,
+  User,
+  UserPlus,
   Users,
   Utensils,
+  Workflow,
   Wrench,
   X,
   type LucideIcon,
@@ -86,8 +91,8 @@ const ICONS = {
   arrow_back: ArrowLeft,
   arrow_downward: ArrowDown,
   arrow_upward: ArrowUp,
+  arrow_up_right: ArrowUpRight,
   badge: IdCard,
-  bar_chart: BarChart3,
   block: Ban,
   bug_report: Bug,
   calendar_month: Calendar,
@@ -99,6 +104,8 @@ const ICONS = {
   close: X,
   cloud_done: CloudCheck,
   cloud_off: CloudOff,
+  credit_card: CreditCard,
+  crown: Crown,
   construction: Wrench,
   delete: Trash2,
   edit: Pencil,
@@ -114,6 +121,7 @@ const ICONS = {
   hourglass_empty: Hourglass,
   hourglass_top: Hourglass,
   image: ImageIcon,
+  inbox: Inbox,
   info: Info,
   link: LinkIcon,
   lock: Lock,
@@ -126,6 +134,8 @@ const ICONS = {
   panel_left_open: PanelLeftOpen,
   pending: CircleEllipsis,
   perm_media: Images,
+  person: User,
+  person_add: UserPlus,
   play_arrow: Play,
   publish: Upload,
   radio_button_checked: CircleDot,
@@ -139,17 +149,16 @@ const ICONS = {
   schedule: Clock,
   science: FlaskConical,
   search: Search,
+  settings: Settings,
   settings_backup_restore: RotateCcw,
   shield_alert: ShieldAlert,
   shield_check: ShieldCheck,
   smart_toy: Bot,
   space_dashboard: LayoutDashboard,
   star: Star,
-  table: Table,
   task_alt: CircleCheck,
   toggle_off: ToggleLeft,
   toggle_on: ToggleRight,
-  tune: SlidersHorizontal,
   undo: Undo2,
   unfold_more: ChevronsUpDown,
   unpublished: EyeOff,
@@ -158,6 +167,7 @@ const ICONS = {
   visibility: Eye,
   visibility_off: EyeOff,
   warning: TriangleAlert,
+  workflow: Workflow,
   workspace_premium: Award,
 } satisfies Record<string, LucideIcon>;
 
@@ -177,4 +187,12 @@ export function Icon({ name, fill = false, size = 'md', className, label }: Prop
       {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
     />
   );
+}
+
+/** The colour of an IconTile, a chart or a tinted tag (styles/controls.css .tone-*). */
+export type Tone = 'accent' | 'violet' | 'gold' | 'neutral';
+
+/** A decorative icon in a rounded tinted square (dashboard KPI tiles and card heads, user mockup 2026-12-24). */
+export function IconTile({ name, tone = 'accent' }: { name: IconName; tone?: Tone }) {
+  return <span className={`ico-tile tone-${tone}`}><Icon name={name} /></span>;
 }

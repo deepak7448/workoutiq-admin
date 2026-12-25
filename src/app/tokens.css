@@ -46,8 +46,11 @@
   --macro-protein:#8FC7C9;
   --macro-carbs:#D6BC8A;
   --macro-fat:#C9A2C6;
-  --font-display:'Space Grotesk',system-ui,sans-serif;
-  --font-ui:'Space Grotesk',system-ui,sans-serif;
+  /* second data colour of the admin dashboard (user mockup 2026-12-24): the workouts chart, its KPI tile and the Config tag */
+  --viz-violet:#9B7BFF;
+  --viz-violet-soft:#9B7BFF29;
+  --font-display:'Open Sans',system-ui,sans-serif;
+  --font-ui:'Open Sans',system-ui,sans-serif;
 
   --fs-timer:64px;   --lh-timer:1;
   --fs-display:40px; --lh-display:1.05;
@@ -104,5 +107,7 @@
   --macro-protein:#3A6B80;
   --macro-carbs:#7D6633;
   --macro-fat:#8C5A76;
+  --viz-violet:#6A4BD6;
+  --viz-violet-soft:#6A4BD61F;
   /* anatomy tokens intentionally NOT overridden: --stage stays dark (navy) */
 }

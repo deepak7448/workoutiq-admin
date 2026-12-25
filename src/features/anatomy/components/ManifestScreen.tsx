@@ -17,7 +17,7 @@ import { AnatomyControls } from './AnatomyControls';
 const layerLabel = (l: ManifestStructure['layer']) => (l === 'deep' ? EXPLORE_STRINGS.layer_deep : EXPLORE_STRINGS.layer_surface) ?? l;
 
 export function ManifestScreen() {
-  const q = useQuery('muscles', (api, signal) => api.muscles.list({ signal }));
+  const q = useQuery('muscles', (api, signal) => api.muscles.all({ signal }));
   return (
     <div className="screen">
       <PageHeader title={t('anatomy.title')} />

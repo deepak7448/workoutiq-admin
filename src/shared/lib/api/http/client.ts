@@ -7,7 +7,7 @@
 import { hasCopy, type CopyKey, type CopyParams } from '@/shared/copy';
 import { notifyChange } from '../changes';
 import { ApiError, type ApiErrorKind, type Msg } from '../errors';
-import type { Page, PageOptions } from '../types';
+import type { ListQuery, Page } from '../types';
 
 const API_BASE = '/api/v1';
 const TIMEOUT_MS = 30_000;
@@ -105,10 +105,21 @@ export async function mutate<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', pat
 
 /** The server's page size cap (API.md §19). */
 const MAX_LIMIT = 500;
-/** ?limit=&cursor= for one page of a growing list (users, audit, reports, subscribers). */
-export const pageQuery = (o: PageOptions = {}) => ({ limit: o.limit ?? 50, cursor: o.cursor ?? undefined });
+/** The server refuses a longer search (API.md §19 "Lists": q is 1-80 characters). */
+const MAX_Q = 80;
+/** One page of a server-paged list: filters, search, sort and cursor as query parameters ('' and null are left out). */
+export function listQuery(o: ListQuery<unknown, string>): RequestInit['query'] {
+  return {
+    ...(o.filters as Record<string, string | undefined>),
+    q: o.q?.trim().slice(0, MAX_Q),
+    sort: o.sort,
+    order: o.order,
+    cursor: o.cursor,
+    limit: o.limit,
+  };
+}
 
-/** A bounded catalogue list (exercises, foods …: a few hundred rows): every page, in order. */
+/** A whole bounded catalogue list for pickers (exercises, foods …: a few hundred rows): every page, in order. */
 export async function allPages<T>(path: string, signal?: AbortSignal): Promise<T[]> {
   const items: T[] = [];
   let cursor: string | null = null;

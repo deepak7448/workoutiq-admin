@@ -22,6 +22,7 @@ import { devSignInAs } from './fake-api/server';
 import { getDb } from './fake-api/store';
 import { EXERCISES } from './fake-api/data';
 import { nav } from './helpers/next';
+import { rangeText } from './helpers/pages';
 
 const preview = vi.hoisted(() => ({ props: null as null | { meshes?: string[] | null } }));
 vi.mock('@/shared/anatomy/AnatomyPreview', () => ({
@@ -211,7 +212,7 @@ describe('exercises ?muscle= filter', () => {
     await loaded(t('exercises.title'));
     const { exercise_ids: ids } = await getApi().mapping.exercisesFor('pectoralis_major_sternal');
     expect(screen.getByText(t('exercises.filter_muscle', { name: 'Pectoralis major (sternocostal part)' }))).toBeInTheDocument();
-    expect(screen.getByText(t('common.showing_filtered', { n: ids.length, total: EXERCISES.length }))).toBeInTheDocument();
+    expect(screen.getByText(rangeText(ids.length))).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Flat bench press' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: t('exercises.filter_muscle_clear') }));
     expect(nav.replace).toHaveBeenCalledWith('/exercises');
@@ -220,7 +221,7 @@ describe('exercises ?muscle= filter', () => {
     show(`/exercises?muscle=${encodeURIComponent(m)}`, <ExercisesScreen />, 'support');
     await loaded(t('exercises.title'));
     expect(screen.getByText(t('exercises.filter_muscle_unknown'))).toBeInTheDocument();
-    expect(screen.getByText(tn('common.rows_count', EXERCISES.length))).toBeInTheDocument();
+    expect(screen.getByText(rangeText(EXERCISES.length))).toBeInTheDocument();
   });
 });
 
