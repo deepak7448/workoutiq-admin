@@ -96,8 +96,9 @@ function wire() {
   });
 }
 
-/** `key` names the data (include ids: `exercise:${id}`). `null` key = don't load yet. */
-export function useQuery<T>(key: string | null, fetcher: Fetcher<T>): QueryResult<T> {
+/** `key` names the data (include ids: `exercise:${id}`). `null` key = don't load yet.
+    `fresh`: re-read from the server every time the screen part opens (old data stays shown meanwhile), e.g. a tab. */
+export function useQuery<T>(key: string | null, fetcher: Fetcher<T>, { fresh = false }: { fresh?: boolean } = {}): QueryResult<T> {
   wire();
   const fref = useRef(fetcher);
   useEffect(() => { fref.current = fetcher; });
@@ -108,11 +109,12 @@ export function useQuery<T>(key: string | null, fetcher: Fetcher<T>): QueryResul
     const e = entry(key, stable);
     e.listeners.add(l);
     if (e.state.status !== 'ok' && e.ctrl === null) start(e);
+    else if (fresh && e.state.status === 'ok' && e.listeners.size === 1) start(e, true);
     return () => {
       e.listeners.delete(l);
       if (!e.listeners.size && e.state.status !== 'ok') { e.ctrl?.abort(); e.ctrl = null; cache.delete(key); }
     };
-  }, [key, stable]);
+  }, [key, stable, fresh]);
   const snap = useCallback(() => (key ? entry(key, stable).state : INITIAL) as QueryState<T>, [key, stable]);
   const state = useSyncExternalStore(subscribe, snap, () => INITIAL as QueryState<T>);
   const retry = useCallback(() => { if (key) start(entry(key, stable)); }, [key, stable]);

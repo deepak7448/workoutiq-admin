@@ -24,6 +24,10 @@ export const mediaApi: Pick<AdminApi, 'media'> = {
   media: {
     list: (o) => read('media', o, ({ db }) => listOf(db.exercises.map((e) => mediaRow(db, e.id)), o, MEDIA)),
     get: (id, o) => read('media', o, ({ db }) => mediaRow(db, id)),
+    summary: (o) => read('media', o, ({ db }) => {
+      const rows = db.exercises.map((e) => mediaRow(db, e.id).media);
+      return { total: rows.length, images_ready: rows.filter((m) => m.image.status === 'ready').length, videos_ready: rows.filter((m) => m.video.status === 'ready').length };
+    }),
     async upload(exerciseId, kind, input, o: UploadOptions = {}) {
       const db0 = getDb();
       guard(caller(db0).role, 'media', 'create');
@@ -45,6 +49,7 @@ export const mediaApi: Pick<AdminApi, 'media'> = {
         if (slot.current) slot.history.unshift(slot.current);
         slot.current = { version, file_name: storedName(exerciseId, kind, version), size_mb: input.facts.size_mb, uploaded: nowIst(), by: me.userId };
         slot.status = 'ready';
+        if (kind === 'video') { db.seq += 1; db.videoChecks.push({ id: `vc_${db.seq}`, exercise_id: exerciseId, by: me.userId, at: nowIst(), reason: null }); }
         audit('media.upload', { type: 'media', id: exerciseId });
         return mediaRow(db, exerciseId);
       });

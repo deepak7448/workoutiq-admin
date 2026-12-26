@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { SignInForm } from '@/features/auth/components/SignInForm';
@@ -162,6 +162,26 @@ describe('query states', () => {
     expect(document.querySelector('.st-err')).toBeNull();
     await act(async () => { await vi.advanceTimersByTimeAsync(1600); });
     expect(document.querySelector('.st-err')).toHaveTextContent(t('users.error_server'));
+  });
+  it('a failed load looks like the error page: badge, title, the area line, Retry and the Dashboard', async () => {
+    devSignInAs('admin');
+    nav.path = '/users';
+    setMode('offline');
+    render(<Providers><UsersCount /></Providers>);
+    const box = await screen.findByRole('region', { name: t('common.load_error_title_offline') });
+    expect(box).toHaveClass('err-page');
+    expect(within(box).getByRole('heading', { level: 2 })).toHaveTextContent(t('common.load_error_title_offline'));
+    expect(box).toHaveTextContent(t('users.error_offline'));
+    expect(within(box).getByRole('link', { name: t('access.go_dashboard') })).toHaveAttribute('href', '/dashboard');
+  });
+  it('inline keeps the small box (one card of a page): no title, no Dashboard link', async () => {
+    devSignInAs('admin');
+    setMode('offline');
+    const Inline = () => <LoadState q={useQuery('users:inline', (api, signal) => api.users.list({ signal }))} area="users" inline>{() => null}</LoadState>;
+    render(<Providers><Inline /></Providers>);
+    expect(await screen.findByRole('button', { name: t('common.retry') })).toBeInTheDocument();
+    expect(document.querySelector('.st-err')).not.toHaveClass('err-page');
+    expect(screen.queryByRole('link', { name: t('access.go_dashboard') })).toBeNull();
   });
   it('sign-out drops loaded data: the next person never sees it, even for a moment (S8)', async () => {
     devSignInAs('admin');

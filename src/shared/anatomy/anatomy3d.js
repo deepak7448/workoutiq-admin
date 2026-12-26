@@ -63,6 +63,17 @@
 //                                 frames the muscle together with its body region (e.g. deltoid +
 //                                 shoulder + upper torso); 'muscle' is the old close-up.
 //                                 Result adds framing, regionFraction.
+//   focusMuscle(id, null, {framing: 'region', straight, both, fill, insetTop, insetBottom})
+//                                 2026-12-26, for the admin's Edit muscle preview (all optional):
+//                                 straight: true  face the nearest straight view (front/back/left/
+//                                   right) to the muscle's focus angle, level, and end exactly on it,
+//                                   so fitzone:view-settled reports {view, exact: true}.
+//                                 both: true  frame the muscle on both sides (<id>__l and __r), at
+//                                   least 0.4 m each way so a small muscle keeps its surroundings.
+//                                   Both sides only show together from the front or back, so with
+//                                   straight the view is front or back. Region framing only.
+//                                 fill = 0.9  share of the free height (after the insets) the region
+//                                   fills, centred in it. Region framing only.
 //
 // 2026-12-15 body rework (no API change): new geometry; muscles are open domes; turns, focus
 //   and reset ease in and out over TURN_MS (reduced motion: instant); the body is darker in the
@@ -950,14 +961,18 @@ function createViewer(container, opts) {
     dirty = true;
   }
 
+  // Degrees between two directions around the body, 0..180.
+  function angleGap(a, b) {
+    return Math.abs(Math.atan2(Math.sin((a - b) * D2R), Math.cos((a - b) * D2R))) / D2R;
+  }
   function nearestView() {
     const az = currentSpherical().theta / D2R;
     let best = 'front', bd = Infinity;
     for (const [v, a] of Object.entries(VIEWS)) {
-      const d = Math.abs(Math.atan2(Math.sin((az - a) * D2R), Math.cos((az - a) * D2R)));
+      const d = angleGap(az, a);
       if (d < bd) { bd = d; best = v; }
     }
-    return { view: best, exact: bd < 8 * D2R };
+    return { view: best, exact: bd < 8 };
   }
   function afterCameraSettled() {
     gliding = false;
@@ -1283,14 +1298,17 @@ function createViewer(container, opts) {
   // grown by REGION.grow, at least REGION.minH x REGION.minW metres, nudged towards the body
   // midline so torso context shows. It fills <= 86% of the visible band height and <= 90% of
   // the width, is centred in the band, and never zooms out past the home framing.
-  const REGION = { grow: 1.5, minH: 0.8, minW: 0.56, midline: 0.45, fillH: 0.9, fillW: 0.94, maxDrop: 0.12, minDiam: 40 };
-  function planRegion(mesh, az, polar, visTop, visBottom, scale = 1) {
+  // With `both` (the admin preview) the region is the muscle on both sides, ungrown, at least
+  // REGION.minBoth metres each way: both groups together would span the whole figure.
+  const REGION = { grow: 1.5, minH: 0.8, minW: 0.56, minBoth: 0.4, midline: 0.45, fillH: 0.9, fillW: 0.94, maxDrop: 0.12, minDiam: 40 };
+  function planRegion(mesh, az, polar, visTop, visBottom, scale = 1, both = false, fill = REGION.fillH) {
     const visH = visBottom - visTop, visW = freeWidth();
     const tanH = Math.tan((camera.fov * D2R) / 2);
     const box = new THREE.Box3();
+    const inRegion = (m) => both ? m.userData.id === mesh.userData.id
+      : m.userData.group === mesh.userData.group && m.userData.side === mesh.userData.side;
     for (const m of muscleMeshes) {
-      if (m.userData.group !== mesh.userData.group || m.userData.side !== mesh.userData.side) continue;
-      if (!m.visible || !isActive(m)) continue;
+      if (!inRegion(m) || !m.visible || !isActive(m)) continue;
       box.union(m.geometry.boundingBox);
     }
     box.union(mesh.geometry.boundingBox);
@@ -1298,8 +1316,9 @@ function createViewer(container, opts) {
     const mb = mesh.geometry.boundingBox, ms = mb.getSize(new THREE.Vector3()), mc = mb.getCenter(new THREE.Vector3());
     // scale < 1 (short visible band): a tighter region, and less margin round the muscle (1.3x it
     // at scale 1, down to its own size) so a long thin real muscle can still get wide enough to tap
-    const h = Math.max(Math.max(sz.y * REGION.grow, REGION.minH) * scale, ms.y * (1 + 0.3 * scale));
-    const w = Math.max(Math.max(Math.max(sz.x, sz.z) * REGION.grow, REGION.minW) * scale, Math.max(ms.x, ms.z) * (1 + 0.3 * scale));
+    const [grow, minH, minW] = both ? [1, REGION.minBoth, REGION.minBoth] : [REGION.grow, REGION.minH, REGION.minW];
+    const h = Math.max(Math.max(sz.y * grow, minH) * scale, ms.y * (1 + 0.3 * scale));
+    const w = Math.max(Math.max(Math.max(sz.x, sz.z) * grow, minW) * scale, Math.max(ms.x, ms.z) * (1 + 0.3 * scale));
     const dpt = Math.max(sz.z, 0.1);
     c.x *= REGION.midline;
     c.lerp(mc, 1 - scale); // tighter region -> centred closer to the muscle
@@ -1322,7 +1341,7 @@ function createViewer(container, opts) {
     for (let k = 0; k < 4; k++) {
       placeCamera(az, polar, dist, target);
       const bb = pxBox();
-      const f = Math.max(bb.h / (REGION.fillH * visH), bb.w / (REGION.fillW * visW));
+      const f = Math.max(bb.h / (fill * visH), bb.w / (REGION.fillW * visW));
       const next = clampD(dist * f);
       if (Math.abs(next - dist) < 1e-3) break;
       dist = next;
@@ -1341,7 +1360,15 @@ function createViewer(container, opts) {
     return { dist, target, regionFraction: Math.round((Math.min(bb.b, visBottom) - Math.max(bb.t, visTop)) / visH * 1000) / 1000 };
   }
 
-  function planFocus(mesh, insetTop, insetBottom, framing = 'region') {
+  // Straight view for focusMuscle({straight}): the one nearest the muscle's focus angle.
+  function straightAz(az, both) {
+    const views = both ? [VIEWS.front, VIEWS.back] : Object.values(VIEWS);
+    let best = views[0];
+    for (const v of views) if (angleGap(az, v) < angleGap(az, best)) best = v;
+    return best;
+  }
+
+  function planFocus(mesh, insetTop, insetBottom, framing = 'region', { straight = false, both = false, fill } = {}) {
     const band = bandOf(); // the placeholder pill and frameInsets stay clear here too
     insetTop = Math.max(insetTop, band.top);
     insetBottom = Math.max(insetBottom, band.bottom);
@@ -1352,17 +1379,19 @@ function createViewer(container, opts) {
     const tanH = Math.tan((camera.fov * D2R) / 2);
     let target = mesh.userData.anchor.clone();
     const [leftAz, polarDeg] = FOCUS_ANGLES[mesh.userData.id];
-    const az = mesh.userData.side === 'r' ? -leftAz : leftAz, polar = polarDeg * D2R;
+    const sideAz = mesh.userData.side === 'r' ? -leftAz : leftAz;
+    const az = straight ? straightAz(sideAz, both) : sideAz, polar = (straight ? 90 : polarDeg) * D2R;
     if (framing === 'region') {
-      let rp = planRegion(mesh, az, polar, visTop, visBottom), rm = inscribedDiameter(mesh);
+      let rp = planRegion(mesh, az, polar, visTop, visBottom, 1, both, fill), rm = inscribedDiameter(mesh);
       // Floor: when the free band is short (e.g. a sheet covers half the stage), tighten the
       // region until the muscle is >= REGION.minDiam px wide, keeping as much context as fits.
       // Measuring stalls the GPU, so the diameter at the new distance is worked out in between.
-      if (rm.diam > 0 && rm.diam < REGION.minDiam) {
+      // Not with `both`: tightening centres on one side, and both sides must stay in view.
+      if (!both && rm.diam > 0 && rm.diam < REGION.minDiam) {
         const size1 = rm.diam * rp.dist; // px wide at 1 m
         for (let k = 0, sc = 1; k < 3 && size1 / rp.dist < REGION.minDiam; k++) {
           sc = Math.max(0.25, sc * size1 / rp.dist / (REGION.minDiam + 2));
-          rp = planRegion(mesh, az, polar, visTop, visBottom, sc);
+          rp = planRegion(mesh, az, polar, visTop, visBottom, sc, both, fill);
         }
         rm = inscribedDiameter(mesh);
       }
@@ -1882,7 +1911,9 @@ function createViewer(container, opts) {
       if (!sized) focusWhenSized = [id, side, fo];
       flushDamping();
       if (!preFocus) preFocus = camTween ? { ...camTween.end, target: camTween.end.target.clone() } : currentFraming();
-      const plan = planFocus(mesh, Number(fo.insetTop) || 0, Number(fo.insetBottom) || 0, fo.framing === 'muscle' ? 'muscle' : 'region');
+      const fill = Number(fo.fill) > 0 ? Math.min(Number(fo.fill), 1) : undefined;
+      const plan = planFocus(mesh, Number(fo.insetTop) || 0, Number(fo.insetBottom) || 0, fo.framing === 'muscle' ? 'muscle' : 'region',
+        { straight: fo.straight === true, both: fo.both === true, fill });
       animateCamera({ az: plan.az * D2R, polar: plan.polar, dist: plan.dist, target: plan.target }, TURN_MS);
       return { id, side: mesh.userData.side, diameterPx: plan.diameterPx, heightFraction: plan.heightFraction,
         meetsMinSize: plan.meetsMinSize, withinCap: plan.withinCap,

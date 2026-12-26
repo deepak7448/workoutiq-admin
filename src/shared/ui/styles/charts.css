@@ -1,14 +1,19 @@
 /* ---- charts (AreaChart, user mockup 2026-12-24): --tone comes from the card's .tone-* class ---- */
 .chart { display: flex; flex-direction: column; gap: var(--s2); }
 /* only the plot itself scales with the card: icons inside the card (the head's tile) keep their .ico size */
+.chart .chart-plot { align-self: end; min-width: 0; }
 .chart .chart-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart .axis-txt { fill: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
-.chart .grid-line { stroke: color-mix(in srgb, var(--line) 75%, transparent); stroke-width: 1; stroke-dasharray: 3 3; }
-.chart .fill-top { stop-color: var(--tone); stop-opacity: .42; }
-.chart .fill-bottom { stop-color: var(--tone); stop-opacity: 0; }
-.chart .area { animation: chart-fade 600ms var(--ease) backwards; }
+.chart .grid-line { stroke: var(--line); stroke-width: 1; }
+/* a flat, faint wash of the tone under the line (no gradient, user 2026-12-26) */
+.chart .area { fill: var(--tone); fill-opacity: .14; }
+.chart .area { animation: chart-rise 700ms var(--ease) backwards; transform-box: fill-box; transform-origin: bottom; }
+/* a new range morphs the line, the fill and the dots instead of jumping (same point count; Chromium animates d) */
+.chart .area, .chart .line { transition: d 500ms var(--ease); }
+.chart .dot, .chart .dot-ring, .chart .dot-on { transition: cx 500ms var(--ease), cy 500ms var(--ease); }
+.chart .dot { animation: chart-fade 400ms var(--ease) 500ms backwards; }
 .chart .line { fill: none; stroke: var(--tone); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: line-draw 800ms var(--ease) backwards; }
-.chart .dot { fill: var(--card); stroke: var(--tone); stroke-width: 2; }
+.chart .dot { fill: var(--card); stroke: var(--tone); stroke-width: 1.5; }
 .chart .hit { fill: transparent; }
 .chart .dot-ring { fill: var(--tone-soft); }
 .chart .dot-on { fill: var(--tone); stroke: var(--text); stroke-width: 1.5; }
@@ -18,3 +23,4 @@
 .chart .chart-empty { fill: var(--text-2); font-size: var(--fs-sm); }
 @keyframes line-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes chart-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes chart-rise { from { opacity: 0; transform: scaleY(.6); } to { opacity: 1; transform: none; } }

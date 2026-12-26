@@ -35,3 +35,13 @@ export async function probeFile(file: File, kind: 'image' | 'video'): Promise<Fi
   if (kind === 'video' && file.type.startsWith('video/')) facts.seconds = await videoSeconds(file);
   return facts;
 }
+
+/** Saves a file the server sent (the exercises CSV) under `name`; the object URL is released afterwards. */
+export function downloadBlob(blob: Blob, name: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}

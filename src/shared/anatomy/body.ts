@@ -13,3 +13,13 @@ export const BODY_MESHES: ReadonlyMap<Id, string[]> = BODY_MODEL.structures.redu
 }, new Map<Id, string[]>());
 
 export const meshesOf = (muscleId: Id): string[] => BODY_MESHES.get(muscleId) ?? [];
+
+/** Muscle id -> its name in the 3D body's manifest. The 3D body is the fixed set of muscles the apps ship (their ids
+    are the contract with the meshes), so pickers check picked ids against it and chips name saved ids from it
+    without loading every muscle from the server. */
+export const BODY_NAMES: ReadonlyMap<Id, string> = new Map(BODY_MODEL.structures.map((s) => [s.structure_id, s.display_name]));
+
+export const muscleName = (id: Id): string => BODY_NAMES.get(id) ?? id;
+
+/** The same names as the 3D viewer takes them (its `names` option). */
+export const BODY_NAME_RECORD: Readonly<Record<Id, string>> = Object.fromEntries(BODY_NAMES);

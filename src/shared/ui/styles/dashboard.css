@@ -1,0 +1,103 @@
+/* Dashboard (user mockup 2026-12-25). Compact cards (user 2026-12-24: "make them small"); rows of cards that fill
+   the width and collapse to one column on narrow screens. Tokens only. */
+.dash { padding-bottom: var(--s4); }
+.dash .sec { margin-top: var(--s4); }
+.dash .card { padding: var(--s4); }
+.dash .tile, .list-tiles .tile, .tile-inset { gap: var(--s3); padding-bottom: var(--s3); }
+.dash .tile .ico-tile, .list-tiles .tile .ico-tile, .tile-inset .ico-tile { width: 44px; height: 44px; border-radius: var(--r-box); }
+.dash .tile .ico-tile .ico, .list-tiles .tile .ico-tile .ico, .tile-inset .ico-tile .ico { width: 22px; height: 22px; }
+.dash .tile .big, .list-tiles .tile .big, .tile-inset .big { font-size: var(--fs-h1); line-height: 1.1; }
+.dash .tile-text, .list-tiles .tile-text, .tile-inset .tile-text { gap: 2px; }
+.dash .card > .card-head { padding-bottom: var(--s3); margin-bottom: var(--s3); }
+.dash .feed { gap: 6px; }
+.dash .feed li { min-height: 46px; padding: 5px var(--s3); }
+.dash .ph { margin-bottom: var(--s4); }
+.dash .ph-l { gap: 2px; }
+.dash .ph-r { gap: var(--s3); }
+
+/* header: the range select with a calendar icon; its label stays the select's label but is visually hidden */
+.dash-range { position: relative; min-width: 168px; }
+.dash-range > .ico { position: absolute; left: var(--s3); top: 50%; z-index: 1; transform: translateY(-50%); color: var(--text-2); pointer-events: none; }
+.dash-range .fld > label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.dash-range .selm-btn { padding-left: calc(var(--s3) + 24px); }
+
+/* rows of cards: as many columns as fit (3 charts + changes, 2 cards, …), one column on narrow screens */
+.dash-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--s4); align-items: stretch; }
+.dash-foot { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+@media (max-width: 1100px) { .dash-foot { grid-template-columns: minmax(0, 1fr); } }
+
+/* KPI tile as a link: the whole tile opens its page, with a › at its end */
+.tile-link { color: inherit; text-decoration: none; transition: box-shadow var(--t-fast) var(--ease); }
+.tile-link:hover { box-shadow: inset 0 1px 0 var(--hl), 0 0 0 1px var(--line-strong); }
+.tile-link .tile-text { flex: 1; }
+.tile-chev { align-self: center; color: var(--text-2); }
+
+/* trend: arrow + signed % (never colour alone), the comparison under it */
+.trend { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-cap); line-height: var(--lh-cap); }
+.trend-pct { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.trend-up .trend-pct { color: var(--success-text); }
+.trend-down .trend-pct { color: var(--error-text); }
+.trend-flat .trend-pct { color: var(--text-2); }
+.trend-note { color: var(--text-2); }
+
+/* Quick actions: big tiles, icon over label */
+.quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); list-style: none; }
+@media (max-width: 520px) { .quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.quick-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s2); height: 100%;
+  min-height: 96px; padding: var(--s3); border-radius: var(--r-box); text-align: center; text-decoration: none;
+  color: var(--text); font-size: var(--fs-sm); font-weight: 600;
+  background: var(--inset); box-shadow: inset 0 0 0 1px var(--line);
+  transition: box-shadow var(--t-fast) var(--ease);
+}
+.quick-tile:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+/* Needs attention rows */
+.attn-list { display: flex; flex-direction: column; gap: var(--s2); list-style: none; }
+.attn-list li {
+  display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s3); border-radius: var(--r-box);
+  background: var(--inset); box-shadow: inset 0 0 0 1px var(--line);
+}
+.attn-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.attn-text b { font-weight: 600; color: var(--text); }
+.attn-text span, .feed-sub { color: var(--text-2); font-size: var(--fs-sm); }
+.feed-text:has(.feed-sub) { display: flex; flex-direction: column; }
+
+/* chart cards (user mockup 2026-12-25), identical in both: head (title + lead left, total + trend right) and the
+   plot, with no divider between them. The cards of a row share its two row tracks (subgrid), so a lead that wraps in
+   one card still starts both plots at the same y; every card in the row spans the two tracks. */
+.dash-row:has(> .chart) > * { grid-row: span 2; }
+.dash-row > .chart { display: grid; grid-template-rows: subgrid; row-gap: 0; }
+.chart .card-head { align-items: flex-start; flex-wrap: nowrap; border-bottom: 0; margin-bottom: 0; }
+.chart .card-head-l { flex: 1; }
+.chart-sum { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.chart-sum .count-up { align-self: flex-end; justify-items: end; }
+.chart-sum .big { font-weight: 700; font-size: var(--fs-h1); line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--text); }
+.chart-sum .trend { align-items: flex-end; }
+
+.card-link { text-decoration: none; color: var(--accent-text); }
+
+/* Content overview: five small counts */
+.mini-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s3); list-style: none; }
+@media (max-width: 1100px) { .mini-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .mini-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mini-stats li {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); padding: var(--s3); border-radius: var(--r-box);
+  background: var(--inset); box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-2); font-size: var(--fs-sm);
+}
+.mini-num { font-weight: 700; font-size: var(--fs-h2); line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tile-link, .quick-tile { transition: none; }
+}
+
+/* colour pass (user 2026-12-25, "fix or improve color"): icon tiles use the shared tone recipe (controls.css), a faint flat wash of each KPI's colour (no gradient, user 2026-12-26),
+   white inner tiles and rows (not grey), accent hover on Quick actions and an accent Review link. Tokens only. */
+.dash .tile[class*="tone-"] {
+  background: color-mix(in srgb, var(--tone) 5%, var(--card));
+  box-shadow: inset 0 1px 0 var(--hl), inset 0 0 0 1px color-mix(in srgb, var(--tone) 24%, var(--line));
+}
+.dash :is(.quick-tile, .attn-list li, .feed li, .mini-stats li) { background: var(--card); }
+.dash .quick-tile:hover { background: color-mix(in srgb, var(--accent) 6%, var(--card)); box-shadow: inset 0 0 0 1px var(--accent-edge); }
+.attn-list .btn { color: var(--accent-text); background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }

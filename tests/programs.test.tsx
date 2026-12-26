@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ProgramEditorScreen } from '@/features/programs/components/ProgramEditorScreen';
 import { ProgramsScreen } from '@/features/programs/components/ProgramsScreen';
 import { editorReducer, initEditor, routineMinutes, toInput, validateDraft } from '@/features/programs/lib/draft';
-import { t } from '@/shared/copy';
+import { t, tn } from '@/shared/copy';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { Providers } from '@/shared/layout/Providers';
 import { getApi } from '@/shared/lib/api';
@@ -13,6 +13,8 @@ import type { StaffRole } from '@/shared/types/data';
 import { setMode } from './fake-api/connection';
 import { devSignInAs } from './fake-api/server';
 import { nav } from './helpers/next';
+import { choose } from './helpers/choose';
+import { pickOption } from './helpers/picker';
 import { rangeText } from './helpers/pages';
 
 const N_PROGRAMS = 13;
@@ -54,7 +56,7 @@ describe('programs list', () => {
     const user = userEvent.setup();
     show('/programs', <ProgramsScreen />);
     await screen.findByText(rangeText(N_PROGRAMS + 1));
-    await user.selectOptions(screen.getByLabelText(t('programs.filter_status')), 'draft');
+    await choose(user, screen.getByRole('combobox', { name: t('programs.filter_status') }), t('common.draft_tag'));
     expect(await screen.findByText(rangeText(1))).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Test plan' })).toBeInTheDocument();
   });
@@ -99,18 +101,15 @@ describe('program editor', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/fields need attention/));
     expect(name).toHaveFocus();
 
-    // Add with nothing chosen says what to do
-    await user.click(screen.getByRole('button', { name: t('programs.fields.add_exercise_to', { name: '1' }) }));
-    expect(screen.getAllByText(t('programs.validation.choose_exercise')).length).toBeGreaterThan(0);
-
     await user.type(name, 'My new plan');
-    await user.selectOptions(screen.getByLabelText(/^Level/), 'beginner');
+    await choose(user, screen.getByRole('combobox', { name: /^Level/ }), 'Beginner');
     const days = screen.getByLabelText(/^Days a week/);
     await user.clear(days);
     await user.type(days, '1');
     await user.type(screen.getByLabelText(/^Routine name/), 'Day A');
-    await user.selectOptions(screen.getByLabelText(t('programs.fields.add_exercise')), 'flat_bench_press');
-    await user.click(screen.getByRole('button', { name: t('programs.fields.add_exercise_to', { name: 'Day A' }) }));
+    // Add exercise shows the picker, which searches the server; a pick adds the row with the exercise's recommended numbers
+    await user.click(screen.getByRole('button', { name: t('programs.fields.add_exercise') }));
+    await pickOption(user, screen.getByRole('combobox', { name: t('programs.fields.add_exercise_to', { name: 'Day A' }) }), 'bench', 'Flat bench press');
     expect(screen.getByRole('rowheader', { name: 'Flat bench press' })).toBeInTheDocument();
     // out-of-range sets are caught before sending
     const sets = screen.getByLabelText(`${t('programs.fields.sets')}, Flat bench press`);
@@ -119,7 +118,7 @@ describe('program editor', () => {
     expect(await screen.findAllByText(t('programs.validation.sets_range'))).not.toHaveLength(0);
     await user.clear(sets);
     await user.type(sets, '4');
-    await user.selectOptions(screen.getByLabelText(t('programs.fields.day_mon')), 'r1');
+    await choose(user, screen.getByRole('combobox', { name: t('programs.fields.day_name_mon') }), 'Day A');
     await user.click(screen.getByRole('button', { name: t('common.save_draft') }));
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith('/programs/my_new_plan'));
     expect(await screen.findByText(t('programs.toast_saved'))).toBeInTheDocument();
@@ -131,8 +130,8 @@ describe('program editor', () => {
     const user = userEvent.setup();
     show('/programs/full_body_3day', <ProgramEditorScreen id="full_body_3day" />);
     await screen.findByRole('heading', { level: 1, name: t('programs.edit_title', { name: 'Full body, 3 days' }) });
-    await user.selectOptions(screen.getByLabelText(t('programs.fields.day_mon')), '');
-    await user.click(screen.getByRole('button', { name: t('common.save') }));
+    await choose(user, screen.getByRole('combobox', { name: t('programs.fields.day_name_mon') }), t('programs.fields.rest_day'));
+    await user.click(screen.getByRole('button', { name: t('common.save_changes') }));
     expect(await screen.findAllByText(t('programs.validation.schedule_mismatch', { n: 2, days: 3 }))).not.toHaveLength(0);
   });
   it('Move to draft and Delete sit in the page header, level with the title', async () => {
@@ -160,8 +159,10 @@ describe('program editor', () => {
     const p = await draftProgram(ex.id);
     const user = userEvent.setup();
     show(`/programs/${p.id}`, <ProgramEditorScreen id={p.id} />);
+    // the server refuses it (409 draft_exercise); the reason is the line above the form
     await user.click(await screen.findByRole('button', { name: t('common.publish') }));
-    expect(screen.getByText(t('programs.validation.draft_exercise', { name: 'Draft move' })).closest('[role="alert"]')).not.toBeNull();
+    await user.click(await screen.findByRole('button', { name: t('programs.publish_confirm') }));
+    expect((await screen.findByText(t('programs.validation.draft_exercise', { name: 'Draft move' }))).closest('[role="alert"]')).not.toBeNull();
     await user.type(screen.getByLabelText(/^Name/), ' 2');
     await user.click(screen.getByRole('button', { name: t('common.publish') }));
     expect(screen.getByText(t('common.publish_save_first'))).toBeInTheDocument();
@@ -172,13 +173,135 @@ describe('program editor', () => {
     const name = await screen.findByLabelText(/^Name/);
     await user.type(name, ' X');
     setMode('offline');
-    await user.click(screen.getByRole('button', { name: t('common.save') }));
+    await user.click(screen.getByRole('button', { name: t('common.save_changes') }));
     expect(await screen.findByText(t('toast.save_error_offline'))).toBeInTheDocument();
     expect(name).toHaveValue('Full body, 3 days X');
   });
 });
 
+describe('program editor layout (user mockup 2026-12-26)', () => {
+  const openEditor = async () => {
+    show('/programs/full_body_3day', <ProgramEditorScreen id="full_body_3day" />);
+    await screen.findByRole('heading', { level: 1, name: t('programs.edit_title', { name: 'Full body, 3 days' }) });
+  };
+  const toggle = (name: string) => screen.getByRole('button', { name });
+
+  it('a schedule tile sets the day: highlighted with a routine, plain on Rest, and saved', async () => {
+    const user = userEvent.setup();
+    await openEditor();
+    expect(screen.getByText(t('programs.edit_lead'))).toBeInTheDocument();
+    const tue = screen.getByRole('combobox', { name: t('programs.fields.day_name_tue') });
+    expect(tue).toHaveTextContent(t('programs.fields.rest_day'));
+    expect(tue).not.toHaveClass('is-on');
+    await choose(user, tue, 'Full body B');
+    expect(tue).toHaveTextContent('Full body B');
+    expect(tue).toHaveClass('is-on');
+    // four training days now: match Days a week, then save
+    const days = screen.getByLabelText(/^Days a week/);
+    await user.clear(days);
+    await user.type(days, '4');
+    await user.click(screen.getByRole('button', { name: t('common.save_changes') }));
+    expect(await screen.findByText(t('programs.toast_saved'))).toBeInTheDocument();
+    expect((await getApi().programs.get('full_body_3day')).schedule[1]).toEqual({ day: 'tue', routine_id: 'fb_b' });
+  });
+
+  it('routines are an accordion: the first open, the others closed with their exercise count', async () => {
+    const user = userEvent.setup();
+    await openEditor();
+    expect(toggle('Full body A')).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle('Full body B')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText(tn('programs.fields.exercise_count', 6), { selector: '[data-routine="1"] span' })).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Full body B' })).toBeNull();
+    await user.click(toggle('Full body B'));
+    expect(toggle('Full body B')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('table', { name: 'Full body B' })).toBeInTheDocument();
+    await user.click(toggle('Full body A'));
+    expect(toggle('Full body A')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('table', { name: 'Full body A' })).toBeNull();
+    // the name stays editable in the closed row's head
+    expect(document.getElementById('f-routines-0-name')).toHaveAccessibleName(t('programs.fields.routine_name'));
+    // the minutes are labelled an estimate on every row (screen-reader text and tooltip)
+    for (const sr of screen.getAllByText(t('programs.fields.minutes_estimate_sr', { n: 40 }))) expect(sr).toHaveClass('sr-only');
+    expect(screen.getByText(t('programs.fields.minutes_estimate', { n: 40 }), { selector: '[data-routine="0"] span' }).parentElement)
+      .toHaveAttribute('title', t('programs.fields.routine_minutes_helper'));
+    expect(screen.getAllByText(/^Estimated \d+ min$/)).toHaveLength(3);
+  });
+
+  it('rows show the exercise names, not ids; Remove deletes the row', async () => {
+    const user = userEvent.setup();
+    await openEditor();
+    const table = screen.getByRole('table', { name: 'Full body A' });
+    expect(within(table).getByRole('rowheader', { name: 'Barbell squat' })).toBeInTheDocument();
+    expect(within(table).queryByText('barbell_squat')).toBeNull();
+    expect(screen.getByRole('heading', { level: 4, name: t('programs.fields.exercises_heading', { n: 5 }) })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: t('programs.fields.remove_exercise', { name: 'Barbell squat' }) }));
+    expect(within(table).queryByRole('rowheader', { name: 'Barbell squat' })).toBeNull();
+    expect(screen.getByRole('heading', { level: 4, name: t('programs.fields.exercises_heading', { n: 4 }) })).toBeInTheDocument();
+  });
+
+  it('Duplicate routine adds an open copy after it, with its exercises, and it saves', async () => {
+    const user = userEvent.setup();
+    await openEditor();
+    await user.click(screen.getByRole('button', { name: t('programs.fields.duplicate_routine', { name: 'Full body A' }) }));
+    const copyName = t('programs.fields.routine_copy_name', { name: 'Full body A' });
+    const name = document.getElementById('f-routines-1-name');
+    expect(name).toHaveValue(copyName);
+    expect(name).toHaveFocus();
+    expect(toggle(copyName)).toHaveAttribute('aria-expanded', 'true');
+    expect(within(screen.getByRole('table', { name: copyName })).getAllByRole('rowheader').map((h) => h.textContent))
+      .toEqual(['Barbell squat', 'Flat bench press', 'Barbell row', 'Lateral raise', 'Plank']);
+    await user.click(screen.getByRole('button', { name: t('common.save_changes') }));
+    expect(await screen.findByText(t('programs.toast_saved'))).toBeInTheDocument();
+    const saved = await getApi().programs.get('full_body_3day');
+    expect(saved.routines.map((r) => r.name)).toEqual(['Full body A', copyName, 'Full body B', 'Full body C']);
+    expect(saved.routines[1].exercises.map((e) => e.exercise_id)).toEqual(saved.routines[0].exercises.map((e) => e.exercise_id));
+  });
+
+  it('the name is edited in the head, even closed; its error sits under the head and Save focuses it', async () => {
+    const user = userEvent.setup();
+    await openEditor();
+    expect(toggle('Full body B')).toHaveAttribute('aria-expanded', 'false');
+    const name = document.getElementById('f-routines-1-name');
+    if (!name) throw new Error('no routine name field');
+    await user.clear(name);
+    await user.click(screen.getByRole('button', { name: t('common.save_changes') }));
+    expect(name).toHaveFocus();
+    expect(name).toHaveAccessibleDescription(t('programs.validation.routine_name_required'));
+    expect(toggle('2')).toHaveAttribute('aria-expanded', 'false'); // a name error alone doesn't open the row
+  });
+
+  it('Add exercise shows and focuses the picker; Escape hides it and returns focus', async () => {
+    const user = userEvent.setup();
+    await openEditor();
+    const add = screen.getByRole('button', { name: t('programs.fields.add_exercise') });
+    expect(screen.queryByRole('combobox', { name: t('programs.fields.add_exercise_to', { name: 'Full body A' }) })).toBeNull();
+    await user.click(add);
+    expect(add).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('combobox', { name: t('programs.fields.add_exercise_to', { name: 'Full body A' }) })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('combobox', { name: t('programs.fields.add_exercise_to', { name: 'Full body A' }) })).toBeNull();
+    expect(add).toHaveFocus();
+  });
+
+  it('the page is compact: no visible required legend (kept for screen readers)', async () => {
+    await openEditor();
+    expect(screen.getByText(t('common.required_legend'))).toHaveClass('sr-only');
+  });
+});
+
 describe('program draft rules', () => {
+  it('the save payload keeps its shape: ids only, no names, new routines by place', async () => {
+    devSignInAs('admin');
+    const p = await getApi().programs.get('full_body_3day');
+    let s = initEditor(p);
+    s = editorReducer(s, { type: 'duplicate_routine', ri: 0, name: 'Copy' });
+    const input = toInput(s.draft);
+    expect(Object.keys(input).sort()).toEqual(['access', 'category_id', 'days_per_week', 'description', 'level', 'name', 'routines', 'schedule', 'weeks']);
+    expect(Object.keys(input.routines[0]).sort()).toEqual(['estimated_minutes', 'exercises', 'focus', 'id', 'name']);
+    expect(Object.keys(input.routines[0].exercises[0]).sort()).toEqual(['exercise_id', 'notes', 'reps', 'rest_s', 'sets']);
+    expect(input.routines[1]).toMatchObject({ id: null, name: 'Copy' });
+    expect(input.schedule[0]).toEqual({ day: 'mon', routine_id: 'fb_a' });
+  });
   it('removing a routine clears its schedule days; numbers are validated (NaN, ranges)', () => {
     let s = initEditor(null);
     s = editorReducer(s, { type: 'add_routine' });
@@ -186,7 +309,7 @@ describe('program draft rules', () => {
     s = editorReducer(s, { type: 'remove_routine', ri: 1 });
     expect(s.draft.schedule[0].routine_id).toBeNull();
     expect(s.dirty).toBe(true);
-    s = editorReducer(s, { type: 'add_exercise', ri: 0, ex: { id: 'x', name: 'X', draft: false, sets: 3, reps: '8', rest: 60 } });
+    s = editorReducer(s, { type: 'add_exercise', ri: 0, ex: { id: 'x', name: 'X', sets: 3, reps: '8', rest: 60 } });
     s = editorReducer(s, { type: 'row', ri: 0, ei: 0, field: 'rest_s', value: 'abc' });
     s = editorReducer(s, { type: 'set', field: 'weeks', value: '99' });
     const er = validateDraft(s.draft);

@@ -9,10 +9,13 @@ import { Avatar } from '@/shared/ui/Avatar';
 import { Button, IconButton } from '@/shared/ui/Button';
 import { useSignOut } from '@/features/auth/lib/session';
 import { Breadcrumbs } from './Breadcrumbs';
+import { GlobalSearch } from './GlobalSearch';
+import { NotificationsBell } from './NotificationsBell';
+import { ThemeMenu } from './ThemeMenu';
 import { useTrail } from './PageTrail';
 
 /** Left: the current page (its name, or the breadcrumb trail on a detail page; the h1 below names it for screen
-    readers, so a lone page name is hidden from them). Right: account block (initials, name, role; "Signed in as" is
+    readers, so a lone page name is hidden from them). Middle: Search (⌘K / Ctrl+K). Right: the theme switch · the notifications bell · account block (initials, name, role; "Signed in as" is
     read out) · divider · Sign out (asks first when a form has unsaved changes). Menu opens the nav drawer on narrow screens. Under 480 px (320 px reflow, WCAG 1.4.10) the name
     and the Sign out word are visually hidden (still read out): the initials and the Sign out icon stay. */
 export function TopBar({ me, onMenu, menuOpen, navHidden, onToggleNav }: {
@@ -42,6 +45,10 @@ export function TopBar({ me, onMenu, menuOpen, navHidden, onToggleNav }: {
         ? <Breadcrumbs items={trail} label={t('shell.breadcrumb_label')} />
         : <p className="atop-page" aria-hidden="true">{trail[0]?.label}</p>}
       <span className="sp" />
+      <GlobalSearch />
+      <span className="sp" />
+      <ThemeMenu />
+      <NotificationsBell />
       <div className="acct">
         <Avatar name={me.name} />
         <p className="acct-txt">

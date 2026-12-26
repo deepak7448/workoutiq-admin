@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { ExerciseEditor } from '@/features/exercises/components/ExerciseEditor';
 import { ExercisesScreen } from '@/features/exercises/components/ExercisesScreen';
-import { hasMedia, mediaSummary, typeOptions } from '@/features/exercises/lib/options';
+import { mediaSummary, typeOptions } from '@/features/exercises/lib/options';
 import { sortedErrors } from '@/features/exercises/lib/form';
 import { t, tn } from '@/shared/copy';
 import { EXERCISE_TYPES, exerciseToInput, validateExercise } from '@/shared/lib/domain/content';
@@ -14,9 +14,11 @@ import { getApi } from '@/shared/lib/api';
 import type { StaffRole } from '@/shared/types/data';
 import { setMode } from './fake-api/connection';
 import { devSignInAs } from './fake-api/server';
+import { getDb } from './fake-api/store';
 import { EXERCISES } from './fake-api/data';
 import { nav } from './helpers/next';
 import { rangeText } from './helpers/pages';
+import { choose } from './helpers/choose';
 
 const N = EXERCISES.length;
 const show = (path: string, ui: ReactNode, role: StaffRole = 'admin') => {
@@ -31,6 +33,21 @@ const toasts = () => document.querySelector('.toasts') as HTMLElement;
 const title = (text: string) => waitFor(() => { expect(screen.getByRole('heading', { level: 1, name: text })).toBeInTheDocument(); expect(document.querySelector('.st-load')).toBeNull(); });
 
 describe('exercises list', () => {
+  it('?status=draft (the dashboard\'s Needs attention) starts with the Draft filter; another value is ignored', async () => {
+    getDb().exercises.slice(0, 2).forEach((e) => { e.status = 'draft'; });
+    try {
+      nav.search = new URLSearchParams('status=draft');
+      const { unmount } = show('/exercises', <ExercisesScreen />);
+      expect(await screen.findByText(rangeText(2))).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: t('exercises.filter_status') })).toHaveTextContent(t('exercises.status_draft'));
+      unmount();
+      nav.search = new URLSearchParams('status=everything');
+      show('/exercises', <ExercisesScreen />);
+      expect(await screen.findByText(rangeText(N))).toBeInTheDocument();
+    } finally {
+      nav.search = new URLSearchParams();
+    }
+  });
   it('rows, search filters (debounced), empty state clears filters', async () => {
     const user = userEvent.setup();
     show('/exercises', <ExercisesScreen />);
@@ -53,19 +70,18 @@ describe('exercises list', () => {
     expect(bench.total).toBeGreaterThan(0);
     expect(bench.items.every((e) => /bench/i.test(e.name))).toBe(true);
     expect(mediaSummary(undefined)).toBe(t('media.status_pending'));
-    expect(hasMedia(undefined)).toBe(false);
   });
-  it('the list sits in one panel; "Media pending" is muted and a missing Updated date is a dash, not "None"', async () => {
+  it('the list sits in one panel; media without a file is a muted, labelled icon and a missing Updated date is a dash, not "None"', async () => {
     show('/exercises', <ExercisesScreen />);
     const table = await screen.findByRole('table', { name: t('exercises.title') });
     expect(table.closest('.tpanel')!.querySelector('.tpanel-bar')).toContainElement(screen.getByLabelText(t('exercises.search_label')));
     const row = within(table).getAllByRole('row')[1]; // the seed has no uploaded media and no Updated dates
-    expect(within(row).getByText(t('media.status_pending'))).toHaveClass('muted');
+    const image = within(row).getByRole('img', { name: t('exercises.media_slot', { slot: t('media.slot_image'), status: t('media.status_pending') }) });
+    expect(image.parentElement).toHaveClass('muted');
     expect(within(row).queryByText(t('common.none'), { selector: ':not(.sr-only)' })).toBeNull();
   });
   it('every library exercise passes the form checks, stretching and cardio included; the Type field offers all four', async () => {
-    devSignInAs('admin');
-    const rows = await getApi().exercises.all();
+    const rows = getDb().exercises; // the whole seed library, as the fake backend stores it
     expect(new Set(rows.map((e) => e.exercise_type))).toEqual(new Set(EXERCISE_TYPES));
     for (const e of rows) expect([e.id, validateExercise(exerciseToInput(e), rows, e.id, true)]).toEqual([e.id, {}]);
     expect(typeOptions().map((o) => o.label)).toEqual(['Compound', 'Isolation', 'Stretching', 'Cardio']);
@@ -112,10 +128,10 @@ describe('new exercise', () => {
     // slug follows the name; a taken name comes back from the API
     await u.type(screen.getByLabelText(/^Name/), 'Flat bench press');
     expect(screen.getByLabelText(/^Slug/)).toHaveValue('flat-bench-press');
-    await u.selectOptions(screen.getByLabelText(/^Category/), 'chest');
+    await choose(u, screen.getByRole('combobox', { name: /^Category/ }), 'Chest');
     // like the server, a draft also needs its difficulty and type
-    await u.selectOptions(screen.getByLabelText(/^Difficulty/), 'beginner');
-    await u.selectOptions(screen.getByLabelText(/^Type/), 'compound');
+    await choose(u, screen.getByRole('combobox', { name: /^Difficulty/ }), 'Beginner');
+    await choose(u, screen.getByRole('combobox', { name: /^Type/ }), 'Compound');
     await u.click(screen.getByRole('button', { name: t('common.save_draft') }));
     expect(await screen.findByText(t('exercises.validation.name_taken', { name: 'Flat bench press' }), { selector: '.field-err span' })).toBeInTheDocument();
     await u.clear(screen.getByLabelText(/^Name/));

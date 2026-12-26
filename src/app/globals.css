@@ -25,6 +25,7 @@ html {
   scroll-padding-top: calc(var(--top-h) + var(--s2));
   scroll-padding-bottom: calc(var(--save-bar-h) + var(--s8));
 }
+html[data-theme="light"] { color-scheme: light; }
 body {
   min-height: 100vh;
   background: var(--bg);
@@ -54,6 +55,21 @@ a { color: inherit; }
 
 /* One corner radius for cards, inputs, tiles and rows: 10px (user 2026-12-24). Pills and round avatars stay round. */
 :root { --r-box: 10px; }
+
+/* Surface hierarchy (colour pass 2026-12-26), built from tokens only: page (--bg) < section (--bg-2) < card
+   (--card + hairline + a soft lift so it separates from the page, mostly visible in light) < raised (menus,
+   popovers, toasts: --card-2 in dark where shadows don't show, --card in light where they do). Hover is a neutral
+   wash of the text colour; accent tints are kept for selection and actions. */
+:root {
+  --surface-shadow: inset 0 1px 0 var(--hl), 0 0 0 1px var(--line), 0 1px 2px color-mix(in srgb, var(--scrim) 12%, transparent), 0 4px 14px -6px color-mix(in srgb, var(--scrim) 22%, transparent);
+  --raised: var(--card-2);
+  --raised-shadow: 0 16px 40px -8px var(--scrim), inset 0 1px 0 var(--hl), 0 0 0 1px color-mix(in srgb, var(--line-strong) 45%, var(--line));
+  --hover: color-mix(in srgb, var(--text) 6%, transparent);
+  --selected: var(--accent-soft);
+  /* a section inside a card (table heads, group rows, inner rows and tiles): one faint step off the card */
+  --inset: color-mix(in srgb, var(--card-2) 50%, var(--card));
+}
+[data-theme="light"] { --raised: var(--card); }
 
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;

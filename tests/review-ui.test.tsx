@@ -30,8 +30,8 @@ const wrap = (ui: React.ReactNode) => render(<Providers><div data-app-root>{ui}<
 
 describe('dashboard area chart', () => {
   const points = [{ date: '2026-12-01', value: 3 }, { date: '2026-12-02', value: 1250 }];
-  it('only the plot svg scales; the head icon keeps its .ico size; the latest point has the value / date bubble', () => {
-    wrap(<AreaChart id="c" title="Daily active users" axisLabel="Users" emptyText="No active users" icon="group" tone="accent" points={points} />);
+  it('only the plot svg scales; the head icon keeps its .ico size; no bubble until a day is hovered', () => {
+    wrap(<AreaChart id="c" title="Daily active users" emptyText="No active users" icon="group" tone="accent" points={points} />);
     const plot = screen.getByRole('img', { name: /Daily active users/ });
     expect(plot).toHaveClass('chart-svg');
     expect(plot).toHaveAccessibleName('Daily active users. 1 Dec 2026: 3, 2 Dec 2026: 1,250');
@@ -43,34 +43,18 @@ describe('dashboard area chart', () => {
     expect(css).not.toMatch(/\.chart\s+svg\b/);
     expect(css).toMatch(/\.chart \.chart-svg \{[^}]*width: 100%/);
     expect(screen.getByRole('heading', { level: 2, name: 'Daily active users' })).toHaveClass('card-title');
-    expect(plot.querySelector('.bubble')).toHaveTextContent('1,2502 Dec');
-    expect(plot.querySelectorAll('.dot')).toHaveLength(1); // the latest point is drawn by the bubble instead
+    expect(plot.querySelector('.bubble')).toBeNull();
+    expect(plot.querySelectorAll('.dot')).toHaveLength(2);
   });
-  it('the bubble follows the hovered point and goes back to the latest one', async () => {
+  it('the bubble follows the hovered point and goes away when the pointer leaves', async () => {
     const user = userEvent.setup();
-    wrap(<AreaChart id="c" title="Workouts" axisLabel="Workouts" emptyText="No workouts logged" icon="fitness_center" tone="violet" points={points} />);
+    wrap(<AreaChart id="c" title="Workouts" emptyText="No workouts logged" icon="fitness_center" tone="violet" points={points} />);
     const plot = screen.getByRole('img', { name: /Workouts/ });
     expect(plot.closest('.card')).toHaveClass('chart', 'tone-violet');
     await user.hover(plot.querySelectorAll('.hit')[0]);
     expect(plot.querySelector('.bubble')).toHaveTextContent('31 Dec');
     await user.unhover(plot);
-    expect(plot.querySelector('.bubble')).toHaveTextContent('1,2502 Dec');
-  });
-  it('Chart | Table are tabs (tablist, aria-selected, arrow keys) and Table shows the same numbers in a table', async () => {
-    const user = userEvent.setup();
-    wrap(<AreaChart id="c" title="Daily active users" axisLabel="Users" emptyText="No active users" icon="group" tone="accent" points={points} />);
-    const list = screen.getByRole('tablist', { name: t('dashboard.chart_view_label', { title: 'Daily active users' }) });
-    const [chart, table] = within(list).getAllByRole('tab');
-    expect(chart).toHaveAccessibleName(t('dashboard.chart_tab_chart'));
-    expect(chart).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', chart.id);
-    chart.focus();
-    await user.keyboard('{ArrowRight}');
-    expect(table).toHaveFocus();
-    expect(table).toHaveAttribute('aria-selected', 'true');
-    const tbl = screen.getByRole('table', { name: 'Daily active users' });
-    expect(tbl).toHaveTextContent('1,250');
-    expect(screen.queryByRole('img', { name: /Daily active users/ })).toBeNull();
+    expect(plot.querySelector('.bubble')).toBeNull();
   });
   it('axis ticks: five whole numbers that reach the max; all-zero data reads 0, 5, 10', () => {
     expect(axisTicks(842)).toEqual([0, 250, 500, 750, 1000]);
@@ -81,16 +65,16 @@ describe('dashboard area chart', () => {
   });
   it('an all-zero fortnight still draws a flat line on the baseline, with one line saying so (also read out)', () => {
     const zeros = Array.from({ length: 14 }, (_, i) => ({ date: `2026-12-${String(i + 10).padStart(2, '0')}`, value: 0 }));
-    wrap(<AreaChart id="z" title="Workouts" axisLabel="Workouts" emptyText="No workouts logged" icon="fitness_center" tone="violet" points={zeros} />);
+    wrap(<AreaChart id="z" title="Workouts" emptyText="No workouts logged" icon="fitness_center" tone="violet" points={zeros} />);
     const plot = screen.getByRole('img', { name: /Workouts/ });
     const ys = new Set([...plot.querySelectorAll('.dot')].map((c) => c.getAttribute('cy')));
     expect(ys.size).toBe(1);
-    expect(plot.querySelector('.bubble')).toHaveTextContent('023 Dec');
+    expect(plot.querySelector('.bubble')).toBeNull();
     expect(plot.querySelector('.chart-empty')).toHaveTextContent('No workouts logged');
     expect(plot.getAttribute('aria-label')).toContain('No workouts logged');
   });
   it('a series with any real value has no empty line', () => {
-    wrap(<AreaChart id="c" title="Workouts" axisLabel="Workouts" emptyText="No workouts logged" icon="fitness_center" tone="violet" points={points} />);
+    wrap(<AreaChart id="c" title="Workouts" emptyText="No workouts logged" icon="fitness_center" tone="violet" points={points} />);
     expect(document.querySelector('.chart-empty')).toBeNull();
   });
 });
@@ -121,8 +105,7 @@ describe('cards', () => {
       else if (p.endsWith('.tsx') && /<h2 className="h[23]"/.test(readFileSync(p, 'utf8'))) offenders.push(p);
     });
     walk(join(ROOT, 'src/features'));
-    // the program form's "Routines" is a section heading inside the form, not a card title
-    expect(offenders.map((p) => p.replace(ROOT, ''))).toEqual(['/src/features/programs/components/ProgramForm.tsx']);
+    expect(offenders.map((p) => p.replace(ROOT, ''))).toEqual([]);
   });
 });
 
@@ -137,12 +120,23 @@ describe('sign-in', () => {
     await user.click(screen.getByRole('button', { name: t('sign_in.submit') }));
     await waitFor(() => expect(nav.replace).toHaveBeenCalledWith('/dashboard'));
   });
-  it('sent by the page gate for an idle session: says why, signs that session out, and does not bounce back', async () => {
+  it('no Remember me box: every staff sign-in lasts the standard time', () => {
+    render(<Providers><SignInForm /></Providers>);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+  it('mockup layout: brand panel with a decorative picture; no "Forgot password?" link', () => {
+    const { container } = render(<Providers><SignInForm /></Providers>);
+    expect(screen.getByText(t('sign_in.hero_title'))).toBeInTheDocument();
+    expect(container.querySelector('svg.signin-art')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('link', { name: /forgot/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /forgot/i })).toBeNull();
+  });
+  it('sent by the page gate for an expired session: says why, signs that session out, and does not bounce back', async () => {
     devSignInAs('admin');
-    nav.search = new URLSearchParams('next=%2Fusers&ended=session_idle');
+    nav.search = new URLSearchParams('next=%2Fusers&ended=session_expired');
     try {
       render(<Providers><SignInForm /></Providers>);
-      expect(screen.getByText(t('errors.session_idle', { minutes: 30 }))).toBeInTheDocument();
+      expect(screen.getByText(t('errors.session_expired', { hours: 12 }))).toBeInTheDocument();
       await waitFor(() => expect(readSession()).toBeNull());
       expect(nav.replace).not.toHaveBeenCalled();
     } finally {
@@ -174,7 +168,7 @@ describe('pagination keeps focus at the last page (WCAG 2.4.3)', () => {
     expect(next).toHaveAttribute('aria-disabled', 'true');
     expect(next).not.toBeDisabled();
     await user.click(next);
-    expect(screen.getByText(t('pagination.page_of', { page: 2, pages: 2 }))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t('pagination.page_n', { page: 2 }) })).toHaveAttribute('aria-current', 'page');
   });
 });
 
@@ -295,9 +289,23 @@ describe('copy and assets', () => {
     expect(existsSync(join(ROOT, 'src/app/favicon.ico'))).toBe(true);
     expect(existsSync(join(ROOT, 'src/app/apple-icon.png'))).toBe(true);
   });
-  it('the mapping role card stretches its pick list (shared pick-row)', () => {
-    const css = readFileSync(join(ROOT, 'src/shared/ui/styles/catalog.css'), 'utf8');
-    expect(css).toMatch(/\.pick-row > \.fld \{ flex: 1; \}/);
+  it('no gradient colours in the admin (user 2026-12-26); only the hatched "pending" plate pattern', () => {
+    const dirs = ['src/shared/ui/styles', 'src/shared/layout', 'src/app'];
+    const css = dirs.flatMap((d) => readdirSync(join(ROOT, d)).filter((f) => f.endsWith('.css') && f !== 'tokens.css').map((f) => readFileSync(join(ROOT, d, f), 'utf8')));
+    const found = css.flatMap((c) => c.match(/[a-z-]*gradient\(/g) ?? []);
+    expect(found).toEqual(['repeating-linear-gradient(']);
+    // SVG gradients too (the dashboard charts had one): the components draw flat fills only
+    const svgGradients: string[] = [];
+    const walk = (d: string) => readdirSync(d).forEach((f) => {
+      const p = join(d, f);
+      if (statSync(p).isDirectory()) return walk(p);
+      if (p.endsWith('.tsx') && /<(linear|radial)Gradient/.test(readFileSync(p, 'utf8'))) svgGradients.push(p);
+    });
+    walk(join(ROOT, 'src'));
+    expect(svgGradients).toEqual([]);
+  });
+  it('the selected 3D view is a solid accent pill on every 3D body', () => {
+    expect(readFileSync(join(ROOT, 'src/shared/ui/styles/preview.css'), 'utf8')).toMatch(/\.pv-seg button\[aria-pressed="true"\] \{ background: var\(--accent\); color: var\(--on-accent\)/);
     // mesh-name chips in the mapping table are the small size, so Preview + Edit meshes fit beside them at 1440
     expect(readFileSync(join(ROOT, 'src/shared/ui/styles/forms.css'), 'utf8')).toMatch(/\.pchip\.sm \{[^}]*font-size: var\(--fs-cap\)/);
   });

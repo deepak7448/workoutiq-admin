@@ -5,6 +5,9 @@ export type MeshSide = 'l' | 'r';
 
 export interface MeshInfo { mesh_name: string; id: string; side: MeshSide; layer: 'superficial' | 'deep'; group: string }
 export interface HighlightMeshResult { found: string[]; unknown: string[] }
+/** fitzone:view-settled: the camera came to rest (drag, setView, focus); view is the nearest of the four. */
+export interface ViewSettledDetail { view: BodyView; exact: boolean }
+
 export interface MuscleSelectedDetail {
   id: string; side: MeshSide; mesh: string; nearby: string[]; pick: 'hit' | 'nearest'; distance: number;
 }
@@ -26,6 +29,11 @@ export interface AnatomyViewer {
   listMeshes(): MeshInfo[];
   resetCamera(): void;
   setFrameInsets(o: { top?: number; bottom?: number }): void;
+  /** Frames a muscle with its body region. straight: end on the nearest of the four views; both: both sides in frame;
+      fill: share of the free height (between the insets) the region fills. null when the muscle isn't visible. */
+  focusMuscle(id: string, side: string | null | undefined, o?: {
+    insetTop?: number; insetBottom?: number; framing?: 'region' | 'muscle'; straight?: boolean; both?: boolean; fill?: number;
+  }): { framing: 'region' | 'muscle'; regionFraction: number } | null;
   setNames(names: Record<string, string>): void;
   dispose(): void;
 }

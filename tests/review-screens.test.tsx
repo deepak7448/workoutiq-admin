@@ -1,7 +1,7 @@
 /* Screen-level checks for the review round: Programs Move to draft / Delete, Muscles exercise-count link + group
    rename / delete + no-delete note, Exercises ?muscle= filter, exercise read-only (ID, numbered lists), mesh
    mapping rows (side-by-side actions, row click previews), anatomy versions table (no row count, one-line cells),
-   mapping role card layout. The 3D preview is stubbed (jsdom has no WebGL). */
+   mapping role section layout. The 3D preview is stubbed (jsdom has no WebGL). */
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
@@ -114,6 +114,11 @@ describe('programs: Move to draft and Delete on the editor', () => {
   });
 });
 
+// the groups card is the second tab of Muscles & groups
+const openGroupsTab = async () => {
+  await userEvent.click(screen.getByRole('tab', { name: t('muscles.groups_title') }));
+  await screen.findByRole('region', { name: t('muscles.groups_title') });
+};
 describe('muscles: exercise counts link to Exercises; groups card; no muscle delete', () => {
   it('the count is a link to /exercises?muscle=<id> with a full name', async () => {
     show('/muscles', <MusclesScreen />, 'support');
@@ -129,6 +134,7 @@ describe('muscles: exercise counts link to Exercises; groups card; no muscle del
     await getApi().muscles.createGroup('Grip', 99);
     show('/muscles', <MusclesScreen />);
     await loaded(t('muscles.title'));
+    await openGroupsTab();
     const card = screen.getByRole('region', { name: t('muscles.groups_title') });
     expect(within(card).getByRole('button', { name: t('muscles.rename_group_for', { name: 'Chest' }) })).toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: t('muscles.delete_group_for', { name: 'Chest' }) })).toBeNull();
@@ -143,6 +149,7 @@ describe('muscles: exercise counts link to Exercises; groups card; no muscle del
     await getApi().muscles.createGroup('Grip', 99);
     show('/muscles', <MusclesScreen />);
     await loaded(t('muscles.title'));
+    await openGroupsTab();
     await user.click(screen.getByRole('button', { name: t('muscles.delete_group_for', { name: 'Grip' }) }));
     const dlg = screen.getByRole('alertdialog', { name: t('muscles.delete_group_title', { name: 'Grip' }) });
     expect(dlg).toHaveAccessibleDescription(t('muscles.delete_group_body', { name: 'Grip' }));
@@ -154,6 +161,7 @@ describe('muscles: exercise counts link to Exercises; groups card; no muscle del
     const grip = await getApi().muscles.createGroup('Grip', 99);
     show('/muscles', <MusclesScreen />);
     await loaded(t('muscles.title'));
+    await openGroupsTab();
     getDb().muscles[0].group = grip.id;
     await user.click(screen.getByRole('button', { name: t('muscles.delete_group_for', { name: 'Grip' }) }));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: t('muscles.delete_group_confirm') }));
@@ -167,6 +175,7 @@ describe('muscles: exercise counts link to Exercises; groups card; no muscle del
     const grip = await getApi().muscles.createGroup('Grip', 99);
     show('/muscles', <MusclesScreen />);
     await loaded(t('muscles.title'));
+    await openGroupsTab();
     getDb().groups = getDb().groups.filter((g) => g.id !== grip.id);
     await user.click(screen.getByRole('button', { name: t('muscles.delete_group_for', { name: 'Grip' }) }));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: t('muscles.delete_group_confirm') }));
@@ -177,6 +186,7 @@ describe('muscles: exercise counts link to Exercises; groups card; no muscle del
     const user = userEvent.setup();
     show('/muscles', <MusclesScreen />, 'content_editor');
     await loaded(t('muscles.title'));
+    await openGroupsTab();
     const card = screen.getByRole('region', { name: t('muscles.groups_title') });
     await user.click(within(card).getByRole('button', { name: t('muscles.rename_group_for', { name: 'Chest' }) }));
     const dlg = screen.getByRole('dialog', { name: t('muscles.rename_title', { name: 'Chest' }) });
@@ -194,6 +204,7 @@ describe('muscles: exercise counts link to Exercises; groups card; no muscle del
   it('support sees the groups but no Rename / Delete', async () => {
     show('/muscles', <MusclesScreen />, 'support');
     await loaded(t('muscles.title'));
+    await openGroupsTab();
     const card = screen.getByRole('region', { name: t('muscles.groups_title') });
     expect(within(card).queryByRole('button')).toBeNull();
   });
@@ -210,9 +221,9 @@ describe('exercises ?muscle= filter', () => {
     const user = userEvent.setup();
     show('/exercises?muscle=pectoralis_major_sternal', <ExercisesScreen />, 'support');
     await loaded(t('exercises.title'));
-    const { exercise_ids: ids } = await getApi().mapping.exercisesFor('pectoralis_major_sternal');
+    const mapped = new Set(getDb().exm.filter((x) => x.muscle_id === 'pectoralis_major_sternal').map((x) => x.exercise_id));
     expect(screen.getByText(t('exercises.filter_muscle', { name: 'Pectoralis major (sternocostal part)' }))).toBeInTheDocument();
-    expect(screen.getByText(rangeText(ids.length))).toBeInTheDocument();
+    expect(screen.getByText(rangeText(mapped.size))).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Flat bench press' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: t('exercises.filter_muscle_clear') }));
     expect(nav.replace).toHaveBeenCalledWith('/exercises');
@@ -241,6 +252,8 @@ describe('anatomy tables', () => {
     const user = userEvent.setup();
     show('/anatomy', <AnatomyScreen />);
     await loaded(t('anatomy.title'));
+    // a server page of 25: search brings any muscle onto it
+    await user.type(await screen.findByLabelText(t('muscles.search_label')), 'trapezius');
     const prevBtn = await screen.findByRole('button', { name: t('anatomy.mesh_preview_for', { name: 'Trapezius (upper)' }) });
     const row = prevBtn.closest('tr')!;
     expect(prevBtn.closest('td')).toHaveClass('nowrap');
@@ -250,11 +263,13 @@ describe('anatomy tables', () => {
   });
 });
 
-describe('mapping role cards', () => {
-  it('help line, chips and the Add row are one evenly spaced column; the pick list stretches (pick-row)', async () => {
+describe('mapping role sections', () => {
+  it('a section of the left card: accent icon head, chips and a full-width muscle picker', async () => {
     show('/mapping/flat_bench_press', <MappingEditor exerciseId="flat_bench_press" />);
-    const card = await screen.findByRole('region', { name: t('mapping.primary_label') }, { timeout: 3000 });
-    expect(card).toHaveClass('role-card');
-    expect(card.querySelector('.toolbar.pick-row > .fld select')).not.toBeNull();
+    const section = await screen.findByRole('region', { name: t('mapping.primary_label') }, { timeout: 3000 });
+    expect(section).toHaveClass('map-role');
+    expect(section.closest('.card')).toHaveClass('map-main');
+    expect(section.querySelector('.card-head .ico-tile.tone-accent')).not.toBeNull();
+    expect(section.querySelector(':scope > .fld.full input[role="combobox"]')).not.toBeNull();
   });
 });

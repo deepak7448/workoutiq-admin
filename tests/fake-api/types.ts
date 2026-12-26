@@ -1,10 +1,13 @@
 /* TEST-ONLY. Shapes of the fake backend's store and of the seed file it reads (admin_demo.json). */
-import type { AdminExercise, AdminProgram, ExerciseMedia } from '@/shared/types/admin';
+import type { AdminExercise, ContentStatus, ExerciseMedia, Muscle } from '@/shared/types/admin';
 import type {
   Action, AdminUser, Area, AuditEntry, ClientNames, CoachLimits, FeaturedSlotId, GrievanceContact, Id, ImageSizes, LimitRanges, Limits,
   OwnItems, Plans, Retention, RoleMatrix, SeriesPoint, StaffRole, UploadLimits, Uploads, Equipment, ExerciseMuscle, FeaturedItem,
-  Food, Muscle, MuscleGroup, Program, Report, Routine, Subscriber,
+  Food, MuscleGroup, Program, Report, Routine, Subscriber,
 } from '@/shared/types/data';
+
+/** A program as the fake server stores it: rows by exercise id; reads add the names (programView). */
+export type StoredProgram = Program & { status: ContentStatus };
 
 // the seed files' shapes
 export interface ProgramsFile { version: string; programs: Program[]; [k: string]: unknown }
@@ -81,7 +84,7 @@ export interface DbShape {
   muscles: Muscle[];
   groups: MuscleGroup[];
   equipment: Equipment[];
-  programs: AdminProgram[];
+  programs: StoredProgram[];
   custom: Routine[];
   foods: Food[];
   users: AdminUser[];
@@ -91,5 +94,10 @@ export interface DbShape {
   featured: FeaturedItem[];
   config: AppConfig;
   media: Record<Id, ExerciseMedia>;
+  /** Video checks that finished, for the uploader's notifications; reason: why it was refused (null: ready). */
+  videoChecks: { id: Id; exercise_id: Id; by: Id; at: string; reason: string | null }[];
+  /** When each staff member last marked their notifications seen. */
+  notificationsSeen: Record<Id, string>;
+  /** The last sign-in attempt's "Remember me" (tests read it). */
   seq: number;
 }

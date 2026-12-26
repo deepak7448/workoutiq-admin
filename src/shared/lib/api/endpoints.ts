@@ -20,11 +20,21 @@ export const ENDPOINTS = {
   audit: '/admin/audit',
   users: {
     list: '/admin/users',
+    summary: '/admin/users/summary',
     one: (id: Id) => `/admin/users/${p(id)}`,
     status: (id: Id) => `/admin/users/${p(id)}/status`,
+    activity: (id: Id) => `/admin/users/${p(id)}/activity`,
+    role: (id: Id) => `/admin/users/${p(id)}/role`,
+    passwordReset: (id: Id) => `/admin/users/${p(id)}/password-reset`,
   },
   exercises: {
     list: '/admin/exercises',
+    summary: '/admin/exercises/summary',
+    bulk: '/admin/exercises/bulk',
+    exportCsv: '/admin/exercises/export.csv',
+    importPreview: '/admin/exercises/import',
+    importTemplate: '/admin/exercises/import/template.csv',
+    importApply: (token: string) => `/admin/exercises/import/${p(token)}/apply`,
     one: (id: Id) => `/admin/exercises/${p(id)}`,
     usage: (id: Id) => `/admin/exercises/${p(id)}/usage`,
     publish: (id: Id) => `/admin/exercises/${p(id)}/publish`,
@@ -34,7 +44,6 @@ export const ENDPOINTS = {
     list: '/admin/muscles',
     one: (id: Id) => `/admin/muscles/${p(id)}`,
     summary: '/admin/muscles/summary',
-    exercises: (id: Id) => `/admin/muscles/${p(id)}/exercises`,
   },
   muscleGroups: {
     list: '/admin/muscle-groups',
@@ -43,6 +52,7 @@ export const ENDPOINTS = {
   mapping: (exerciseId: Id) => `/admin/mapping/${p(exerciseId)}`,
   media: {
     list: '/admin/media',
+    summary: '/admin/media/summary',
     one: (exerciseId: Id) => `/admin/media/${p(exerciseId)}`,
     image: (exerciseId: Id) => `/admin/media/${p(exerciseId)}/image`,
     videoUploads: (exerciseId: Id) => `/admin/media/${p(exerciseId)}/video/uploads`,
@@ -52,12 +62,14 @@ export const ENDPOINTS = {
   },
   programs: {
     list: '/admin/programs',
+    summary: '/admin/programs/summary',
     one: (id: Id) => `/admin/programs/${p(id)}`,
     publish: (id: Id) => `/admin/programs/${p(id)}/publish`,
     unpublish: (id: Id) => `/admin/programs/${p(id)}/unpublish`,
   },
   foods: {
     list: '/admin/foods',
+    summary: '/admin/foods/summary',
     one: (id: Id) => `/admin/foods/${p(id)}`,
   },
   featured: {
@@ -67,11 +79,17 @@ export const ENDPOINTS = {
   },
   reports: {
     list: '/admin/reports',
+    summary: '/admin/reports/summary',
     one: (id: Id) => `/admin/reports/${p(id)}`,
     status: (id: Id) => `/admin/reports/${p(id)}/status`,
     note: (id: Id) => `/admin/reports/${p(id)}/note`,
   },
   subscriptions: '/admin/subscriptions',
+  search: '/admin/search',
+  notifications: {
+    list: '/admin/notifications',
+    seen: '/admin/notifications/seen',
+  },
   config: {
     get: '/admin/config',
     set: (key: string) => `/admin/config/${p(key)}`,

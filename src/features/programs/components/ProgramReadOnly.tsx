@@ -9,9 +9,8 @@ import { ReadOnlyField } from '@/shared/ui/Field';
 import { NoteBox } from '@/shared/ui/States';
 import { Tag } from '@/shared/ui/Tag';
 import type { AdminProgram } from '@/shared/types/admin';
-import type { ExerciseLite } from '../lib/draft';
 
-export function ProgramReadOnly({ program: p, exById, categoryName }: { program: AdminProgram; exById: Map<string, ExerciseLite>; categoryName: string }) {
+export function ProgramReadOnly({ program: p, categoryName }: { program: AdminProgram; categoryName: string }) {
   const routineName = useMemo(() => new Map(p.routines.map((r) => [r.id, r.name || r.id])), [p.routines]);
   return (
     <>
@@ -49,7 +48,7 @@ export function ProgramReadOnly({ program: p, exById, categoryName }: { program:
               <tbody>
                 {r.exercises.map((e, i) => (
                   <tr key={`${e.exercise_id}-${i}`}>
-                    <th scope="row">{exById.get(e.exercise_id)?.name ?? e.exercise_id}</th>
+                    <th scope="row">{e.name}</th>
                     <td className="num">{e.sets}</td>
                     <td>{e.reps}</td>
                     <td className="num">{e.rest_s}</td>

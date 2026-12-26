@@ -5,13 +5,16 @@
    `${area}.error_offline|server`, falling back to common.*.
    A record that doesn't exist (not_found) is not an error to retry: NotFoundState says so and links back to the
    list (`back`). An ended session (unauthenticated) shows nothing to act on: the shell is already sending the user
-   to Sign in (see lib/api/sessionEnd). */
+   to Sign in (see lib/api/sessionEnd).
+   A failed load looks like the admin's error page (user 2026-12-26): badge, title, the area's line, Retry and the
+   Dashboard. `inline` keeps the small box, for a part of a page (one card) whose neighbours did load. */
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { hasCopy, t, tk } from '@/shared/copy';
 import type { QueryResult } from '@/shared/lib/api/query';
 import { useAnnounce } from '@/shared/store/announce';
 import { Button } from './Button';
-import { Icon, IconTile, type IconName } from './Icon';
+import { Icon, IconTile, type IconName, type Tone } from './Icon';
 import { LinkButton } from './LinkButton';
 
 export type SkeletonShape = 'list' | 'tiles' | 'cards' | 'form';
@@ -60,8 +63,9 @@ export function NotFoundState({ area, back }: { area: string; back?: string }) {
   return <EmptyState icon="info" text={text} action={<LinkButton href={back ?? '/dashboard'} icon="arrow_back">{label}</LinkButton>} />;
 }
 
-export function LoadState<T>({ q, area, shape = 'list', back, children }: { q: QueryResult<T>; area: string; shape?: SkeletonShape; back?: string; children: (data: T) => ReactNode }) {
+export function LoadState<T>({ q, area, shape = 'list', back, inline = false, children }: { q: QueryResult<T>; area: string; shape?: SkeletonShape; back?: string; inline?: boolean; children: (data: T) => ReactNode }) {
   const say = useAnnounce();
+  const onDashboard = usePathname() === '/dashboard';
   const errRef = useRef<HTMLElement>(null);
   const kind = q.error?.kind;
   const reason = kind === 'offline' ? 'offline' : 'server';
@@ -74,10 +78,22 @@ export function LoadState<T>({ q, area, shape = 'list', back, children }: { q: Q
   if (q.status === 'error') {
     if (kind === 'not_found') return <NotFoundState area={area} back={back} />;
     if (kind === 'unauthenticated') return <p className="muted" role="status">{t('sign_in.session_ended')}</p>;
-    return (
+    const icon = reason === 'offline' ? 'cloud_off' : 'error';
+    if (inline) return (
       <section className="st-err" data-reason={reason} tabIndex={-1} ref={errRef} aria-labelledby={`sterr-${area}`}>
-        <p id={`sterr-${area}`}><Icon name={reason === 'offline' ? 'cloud_off' : 'error'} /><span>{loadErrorText(area, reason)}</span></p>
+        <p id={`sterr-${area}`}><Icon name={icon} /><span>{loadErrorText(area, reason)}</span></p>
         <Button icon="refresh" onClick={q.retry}>{t('common.retry')}</Button>
+      </section>
+    );
+    return (
+      <section className="st-err err-page" data-reason={reason} tabIndex={-1} ref={errRef} aria-labelledby={`sterr-${area}`}>
+        <span className="err-badge" aria-hidden="true"><Icon name={icon} /></span>
+        <h2 id={`sterr-${area}`} className="title">{t(reason === 'offline' ? 'common.load_error_title_offline' : 'error_page.title')}</h2>
+        <p>{loadErrorText(area, reason)}</p>
+        <div className="row-x">
+          <Button variant="primary" icon="refresh" onClick={q.retry}>{t('common.retry')}</Button>
+          {!onDashboard && <LinkButton href="/dashboard" icon="space_dashboard">{t('access.go_dashboard')}</LinkButton>}
+        </div>
       </section>
     );
   }
@@ -90,9 +106,10 @@ export function LoadState<T>({ q, area, shape = 'list', back, children }: { q: Q
   );
 }
 
-/** The one empty state for lists: an icon, one line saying what goes here, at most one real action. */
-export function EmptyState({ text, action, icon = 'inbox' }: { text: string; action?: ReactNode; icon?: IconName }) {
-  return <div className="empty"><IconTile name={icon} tone="neutral" /><p>{text}</p>{action}</div>;
+/** The one empty state for lists: an icon, an optional bold title, one line saying what goes here, at most one real
+    action. */
+export function EmptyState({ title, text, action, icon = 'inbox', tone = 'neutral' }: { title?: string; text: string; action?: ReactNode; icon?: IconName; tone?: Tone }) {
+  return <div className="empty"><IconTile name={icon} tone={tone} />{title && <b className="empty-title">{title}</b>}<p>{text}</p>{action}</div>;
 }
 
 /** The empty state of a filtered list: the search icon, one line, and the one way out (clear the filters). */

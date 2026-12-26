@@ -1,7 +1,8 @@
 'use client';
-/* /nutrition/new and /nutrition/[id]: one cancellable query for the food, the other foods' names (unique-name rule),
-   the categories / diet tags and whether a featured slot uses it (that blocks Delete, as in the prototype: the
-   blocked dialog explains instead of the confirm). Editor, or the read-only view for a role without edit. */
+/* /nutrition/new and /nutrition/[id]: one cancellable query for the food, the categories / diet tags and whether a
+   featured slot uses it (its newest entry in the Nutrition: food slot; a live or scheduled one blocks Delete, as in
+   the prototype: the blocked dialog explains instead of the confirm). Editor, or the read-only view for a role
+   without edit. */
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Can, NoCreateNote, useCan } from '@/features/auth/components/Can';
@@ -20,12 +21,12 @@ import { NotFoundState, LoadState } from '@/shared/ui/States';
 import { Tag } from '@/shared/ui/Tag';
 import type { FeaturedItem, Food } from '@/shared/types/data';
 import { featuredBlock } from '../lib/foodDraft';
+import { dietLabel } from '../lib/foodLook';
 import { FoodForm } from './FoodForm';
 import { FoodReadOnly } from './FoodReadOnly';
 
 interface EditorData {
   food: Food | null;
-  others: Pick<Food, 'id' | 'display_name'>[];
   categories: { value: string; label: string }[];
   dietOptions: { value: string; label: string }[];
   featured: FeaturedItem | null;
@@ -42,14 +43,16 @@ export function FoodEditorScreen({ id }: { id: string | null }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [blockedMsg, setBlockedMsg] = useState('');
   const q = useQuery<EditorData>(blocked ? null : `nutrition:editor:${id ?? '+new'}`, async (api, signal) => {
-    const [foods, lookups, featured] = await Promise.all([api.foods.all({ signal }), api.lookups({ signal }), id ? api.featured.all({ signal }) : Promise.resolve([])]);
-    const food = id ? await api.foods.get(id, { signal }) : null;
+    // entries never overlap in a slot, so the newest start is the only one that can still be live or scheduled
+    const featuredOf = (foodId: string) => api.featured.list({ filters: { slot: 'nutrition_food', item_id: foodId }, limit: 1, signal });
+    const [food, lookups, featured] = await Promise.all([
+      id ? api.foods.get(id, { signal }) : Promise.resolve(null), api.lookups({ signal }), id ? featuredOf(id) : Promise.resolve(null),
+    ]);
     return {
       food,
-      others: foods.map((f) => ({ id: f.id, display_name: f.display_name })),
       categories: lookups.foodCategories.map((c) => ({ value: c, label: human(c) })),
-      dietOptions: lookups.dietTags.map((v) => ({ value: v, label: human(v) })),
-      featured: id ? featuredBlock(featured, id, lookups.today) : null,
+      dietOptions: lookups.dietTags.map((v) => ({ value: v, label: dietLabel(v) })),
+      featured: id && featured ? featuredBlock(featured.items, id, lookups.today) : null,
     };
   });
 
@@ -82,11 +85,12 @@ export function FoodEditorScreen({ id }: { id: string | null }) {
   return (
     <div className="screen">
       <PageHeader title={title} crumbs={[listCrumb(), { label: title }]} tags={<Tag>{t('nutrition.estimate_tag')}</Tag>}
+        lead={food && !canEdit ? undefined : t(id ? 'nutrition.edit_lead' : 'nutrition.new_lead')}
         actions={food && <Can area="nutrition" action="delete"><Button variant="danger" icon="delete" onClick={askDelete}>{t('common.delete')}</Button></Can>} />
       <LoadState q={q} area="nutrition" shape="form">
         {(data) => (data.food && !canEdit
           ? <FoodReadOnly food={data.food} />
-          : <FoodForm key={id ?? 'new'} food={data.food} others={data.others} categories={data.categories} dietOptions={data.dietOptions} />)}
+          : <FoodForm key={id ?? 'new'} food={data.food} categories={data.categories} dietOptions={data.dietOptions} />)}
       </LoadState>
 
       {food && (

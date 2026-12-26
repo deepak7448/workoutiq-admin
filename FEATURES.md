@@ -18,12 +18,12 @@ tools > Screens to jump to one). Spec: master spec §21 (+ §2 "Web administrati
 | `/exercises` | `exercises/page.tsx` (done) | `features/exercises` (done) | 3 | `exercises.list`, `lookups` | exercises |
 | `/exercises/new` | `exercises/new/page.tsx` (done) | `features/exercises` (done) | 3a | `exercises.create` | exercises (create) |
 | `/exercises/[id]` | `exercises/[id]/page.tsx` (done) | `features/exercises` (done) | 3b (flat_bench_press) | `exercises.get/update/publish/unpublish/delete/usage` | exercises |
-| `/muscles` | `muscles/page.tsx` (done) | `features/muscles` (done) | 4, 4b (new group dialog) | `muscles.list`, `muscles.groups`, `muscles.createGroup` | muscles |
-| `/muscles/[id]` | `muscles/[id]/page.tsx` (done) | `features/muscles` (done) | 4a (deltoid_lateral) | `muscles.get/update` | muscles |
-| `/mapping` | `mapping/page.tsx` (done) | `features/mapping` (done) | 5 | `exercises.list` | mapping |
+| `/muscles` | `muscles/page.tsx` (done) | `features/muscles` (done) | 4, 4b (new group dialog) | `muscles.list`, `muscles.groups`, `muscles.createGroup`, `muscles.summary` | muscles |
+| `/muscles/[id]` | `muscles/[id]/page.tsx` (done) | `features/muscles` (done) | 4a (deltoid_lateral; user mockup 2026-12-26) | `muscles.get/update`, `muscles.groups`, `muscles.summary` (Muscle overview), `<AnatomyPreview highlight>` | muscles |
+| `/mapping` | `mapping/page.tsx` (done) | `features/mapping` (done) | 5 | `exercises.list` (picker), `exercises.get` | mapping |
 | `/mapping/[exerciseId]` | `mapping/[exerciseId]/page.tsx` (done) | `features/mapping` (done) | 5 (editor + 3D preview) | `mapping.get/save`, `<AnatomyPreview>` | mapping |
-| `/anatomy` | `anatomy/page.tsx` (done) | `features/anatomy` (done) | 6b (muscle -> meshes, read only; D-22) | `muscles.list`, `shared/anatomy/body.ts`, `<AnatomyPreview meshes>` | anatomy |
-| `/anatomy/manifest` | `anatomy/manifest/page.tsx` (done) | `features/anatomy` (done) | 6a (read only; D-22) | `muscles.list`, `shared/anatomy/body.ts` | anatomy |
+| `/anatomy` | `anatomy/page.tsx` (done) | `features/anatomy` (done) | 6b (muscle -> meshes, read only; D-22) | `muscles.list` (paged), `muscles.get` (selected), `shared/anatomy/body.ts`, `<AnatomyPreview meshes>` | anatomy |
+| `/anatomy/manifest` | `anatomy/manifest/page.tsx` (done) | `features/anatomy` (done) | 6a (read only; D-22) | `shared/anatomy/body.ts` (no API call) | anatomy |
 | `/media` | `media/page.tsx` (done) | `features/media` (done) | 7 | `media.list` | media |
 | `/media/[id]` | `media/[id]/page.tsx` (done) | `features/media` (done) | 7a (flat_bench_press) | `media.get/upload/remove` | media |
 | `/programs` | `programs/page.tsx` (done) | `features/programs` (done) | 8 | `programs.list` | programs |
@@ -32,7 +32,7 @@ tools > Screens to jump to one). Spec: master spec §21 (+ §2 "Web administrati
 | `/nutrition` | `nutrition/page.tsx` (done) | `features/nutrition` (done) | 9 | `foods.list` | nutrition |
 | `/nutrition/new` | `nutrition/new/page.tsx` (done) | `features/nutrition` (done) | 9b | `foods.create` | nutrition (create) |
 | `/nutrition/[id]` | `nutrition/[id]/page.tsx` (done) | `features/nutrition` (done) | 9a (paneer) | `foods.get/update/delete` | nutrition |
-| `/featured` | `featured/page.tsx` (done) | `features/featured` (done) | 10, 10a (schedule dialog) | `featured.list/create/update/remove/restore` | featured |
+| `/featured` | `featured/page.tsx` (done) | `features/featured` (done) | 10, 10a (schedule dialog) | `featured.list/create/update/remove/restore`, item pickers (`programs/exercises/foods.list`) | featured |
 | `/reports` | `reports/page.tsx` (done) | `features/reports` (done) | 11 | `reports.list` | reports |
 | `/reports/[id]` | `reports/[id]/page.tsx` (done) | `features/reports` (done) | 11a (r_001) | `reports.get/setStatus/saveNote` | reports |
 | `/subscriptions` | `subscriptions/page.tsx` (done) | `features/subscriptions` (done) | 12 | `subscriptions.get` | subscriptions |
@@ -73,11 +73,18 @@ local pending-copy file any more.
    page, debounces the search, keeps the cursors seen for Previous, restarts at page 1 when filters / search / sort
    change or the server refuses a cursor, and keeps the page on screen while the next loads. Render it as
    `<LoadState q={list.query}>` → `<DataTable server={{ sort, onSort: sortBy, busy }}>` (columns with `sortable: true`
-   are exactly the server's sort keys) + `<Pager pager={list.pager} />` ("1–25 of 132", Previous / Next, the range
-   read out), all inside `<TablePanel toolbar={search + filters + Clear filters}>` (one card, as the GCC lists: the
+   are exactly the server's sort keys) + `<Pager pager={list.pager} />` ("1–25 of 132", the range read out, and a
+   rows-per-page picker 15 / 25 / 50 / 100 that restarts at page 1). Offset lists (exercises, muscles, media, programs,
+   foods, featured, 3D meshes) pass `numbered: true` and get numbered pages opened with `page=`; keyset lists (users,
+   audit, reports, subscriptions) show only ‹ › with "Page X of Y" (user reference 2026-12-25). Selected rows get
+   `<BulkBar label countText count onClear>{actions}</BulkBar>` above the table (`shared/ui/BulkBar.tsx`; shown only
+   while rows are selected; `focusSelection(el)` when a run empties the selection). All of it inside `<TablePanel toolbar={search + filters + Clear filters}>` (one card, as the GCC lists: the
    filter labels move into their controls but stay their labels). An empty value in a cell is `<NoValue />` (a muted
-   "—", read "None"). Pickers that need a whole list use `exercises.all()`, `muscles.all()`, `programs.all()`, `foods.all()`,
-   `featured.all()`. Client-mode `DataTable` (`sortValue`, `pageSize`) is only for bounded local data (the manifest,
+   "—", read "None"). Nothing loads a whole backend list: a picker is `<SearchPicker name search optionKey optionLabel onPick>`
+   (`shared/ui/SearchPicker.tsx`: combobox, 300 ms debounce, 25 matches from the list's `q`, "keep typing" when there
+   are more; a stale search is cancelled), and a unique-name or overlap rule is the server's 409. Muscle names for
+   saved ids and the muscle ids a picker may add come from the 3D body's manifest (`shared/anatomy/body.ts`
+   `BODY_NAMES`, `muscleName`). Client-mode `DataTable` (`sortValue`, `pageSize`) is only for bounded local data (the manifest,
    the groups card). Index data by id once with `useMemo(() => new Map(...))`; never `.find` inside a row render.
 9. **Mesh IDs** (D-22, 2026-12-12): the 3D body ships with the apps, so the admin shows its mesh names read only,
    from the bundled manifest (`shared/anatomy/body.ts`, `meshesOf(muscleId)`). Nothing in the admin types, uploads
@@ -86,6 +93,10 @@ local pending-copy file any more.
     validation error under the control). The file is checked against
     `lookups.uploadLimits` before it is sent (the server checks again). The slot's version list shows current and
     earlier versions with who and when.
+    **CSV imports**: `<ImportDialog>` (`shared/ui/ImportDialog.tsx`) runs pick → preview → Apply with the area's
+    endpoints and wording passed in (Exercises: `features/exercises/components/ImportExport.tsx`); the template is the
+    server's file. Its pieces are shared too: `FileDropZone` (one file, drop or choose, chip with remove, announced),
+    `Disclosure` (native details), `Checklist`, `NoteBox`, and `Dialog icon` (icon tile + title + lead).
 11. **3D**: `<AnatomyPreview model highlight|meshes caption onPick onMeshes>` from `src/shared/anatomy`. It lazy-loads
     three.js on the client (`next/dynamic`, `ssr: false`) and disposes the renderer on unmount.
 12. **Data**: every record comes from the backend through `getApi()`; nothing is bundled but UI copy, the 3D body's
@@ -117,7 +128,8 @@ The admin always talks to the backend (configuration in `.env.example`). The des
   share one refresh, so the backend's rotation and reuse detection keep working) and the new pair is written back
   into the session cookie. Same origin, so the backend needs no CORS entry and no cross-site cookies.
 - **Pages**: `src/proxy.ts` (Next 16's middleware) sends a page without a NextAuth session, or with one past the
-  30-minute idle or 12-hour limit, to `/sign-in?next=` (`&ended=` makes Sign in say why and end that session).
+  12-hour limit, to `/sign-in?next=` (`&ended=` makes Sign in say why and end that session). There is no idle
+  sign-out (removed by the user 2026-12-25).
 - **Sign-out**: NextAuth's `signOut` event calls `POST /auth/logout`.
 - **Videos** go straight from the browser to storage (presigned PUT), so `WORKOUTIQ_STORAGE_ORIGIN` is in the CSP.
 - A 401 needs no screen code: every call goes through the wrapper in `src/shared/lib/api/index.ts`, which turns any

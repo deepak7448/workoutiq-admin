@@ -11,12 +11,17 @@ function wordmark(name: string) {
   return iq < 0 ? name : <>{name.slice(0, iq)}<span className="iq">{name.slice(iq)}</span></>;
 }
 
+/** The wordmark alone (the loading screen). */
+export function Wordmark() {
+  return <span className="brand-name">{wordmark(t('shell.brand_name'))}</span>;
+}
+
 export function Brand() {
   return (
     <div className="brand">
       <span className="brand-tile"><LogoMark /></span>
       <span className="brand-text">
-        <span className="brand-name">{wordmark(t('shell.brand_name'))}</span>
+        <Wordmark />
         <small>{t('shell.console_name')}</small>
       </span>
     </div>

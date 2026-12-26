@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { t, ts } from '@/shared/copy';
 import { EXPLORE_STRINGS, VIEWER_LABELS } from '@/shared/data/copy';
 import { Icon } from '@/shared/ui/Icon';
-import anatomy, { type AnatomyViewer, type BodyView, type MeshInfo, type MuscleSelectedDetail } from './anatomy3d.js';
+import anatomy, { type AnatomyViewer, type BodyView, type MeshInfo, type MuscleSelectedDetail, type ViewSettledDetail } from './anatomy3d.js';
 
 /** Button label for a view: the capitalised copy_explore strings (Front, Back…), as the prototype's switch uses;
     viewer_labels.view_* are lower-case canvas fragments ("turned, closest to the front"). */
@@ -31,6 +31,12 @@ export interface AnatomyPreviewProps {
   /** Views the current selection can be seen from (muscles.json `views`). When the body faces another way, it turns
       to the first one. Pass a memoised array: a new array re-applies. */
   showFrom?: BodyView[];
+  /** A muscle to frame once loaded (Edit muscle): straight on, both sides, its region filling most of the stage clear
+      of the top tag and the view switch. No caption shows with it. The view buttons still show the whole body. */
+  focus?: string;
+  /** A full screen button at the stage's top right (browser Fullscreen API; Escape leaves). Hidden where the browser
+      doesn't allow full screen. */
+  fullscreen?: boolean;
 }
 
 const VIEWS: BodyView[] = ['front', 'back', 'left', 'right'];
@@ -42,7 +48,26 @@ function releaseContext(canvas: HTMLCanvasElement | null) {
   gl?.getExtension('WEBGL_lose_context')?.loseContext();
 }
 
-export default function AnatomyPreviewInner({ highlight, meshes, caption, names, onPick, onMeshes, onUnknownMeshes, showFrom }: AnatomyPreviewProps) {
+/** The panel's full screen state and toggle; `canFull` is false where the browser doesn't allow full screen. */
+function useFullscreen(enabled: boolean) {
+  const panel = useRef<HTMLDivElement>(null);
+  const [isFull, setFull] = useState(false);
+  useEffect(() => {
+    if (!enabled) return;
+    // Escape (handled by the browser) leaves full screen too, so follow the document rather than the button
+    const onChange = () => setFull(document.fullscreenElement === panel.current);
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, [enabled]);
+  const toggleFull = () => {
+    // a refused request (browser policy) leaves the panel in the page: nothing else to do
+    if (isFull) document.exitFullscreen().catch(() => undefined);
+    else panel.current?.requestFullscreen().catch(() => undefined);
+  };
+  return { panel, isFull, toggleFull, canFull: enabled && document.fullscreenEnabled };
+}
+
+export default function AnatomyPreviewInner({ highlight, meshes, caption, names, onPick, onMeshes, onUnknownMeshes, showFrom, focus, fullscreen = false }: AnatomyPreviewProps) {
   const stage = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const viewer = useRef<AnatomyViewer | null>(null);
@@ -51,7 +76,9 @@ export default function AnatomyPreviewInner({ highlight, meshes, caption, names,
   const [attempt, setAttempt] = useState(0);
   const cb = useRef({ onPick, onMeshes, onUnknownMeshes });
   useEffect(() => { cb.current = { onPick, onMeshes, onUnknownMeshes }; });
-  const initial = useRef({ view, names });
+  const initial = useRef({ view, names, focus });
+  const { panel, isFull, toggleFull, canFull } = useFullscreen(fullscreen);
+  const fullLabel = t(isFull ? 'common.fullscreen_exit' : 'common.fullscreen_enter');
 
   // create / dispose
   useEffect(() => {
@@ -61,16 +88,28 @@ export default function AnatomyPreviewInner({ highlight, meshes, caption, names,
       setStatus('ready');
       const v = viewer.current;
       if (!v) return;
-      // frame the body clear of the view switcher + caption bar (two rows), measured once the stage has a size
+      // frame the body clear of the view switcher + caption bar (two rows), measured once the stage has a size; a
+      // focused preview has no caption, so only the switcher's row is kept clear (no empty band under the body)
+      const { focus: muscle } = initial.current;
       const st = el.getBoundingClientRect();
       const b = bar.current?.getBoundingClientRect();
-      if (b && st.height > 50) v.setFrameInsets({ top: 0, bottom: Math.ceil(st.bottom - b.top + b.height + 16) });
+      const bottom = b ? Math.ceil(st.bottom - b.top + (muscle ? 8 : b.height + 16)) : 0;
+      if (b && st.height > 50) v.setFrameInsets({ top: 0, bottom });
       v.setView(initial.current.view);
+      if (muscle) {
+        // the module's "3D body …" tag sits at the top left; keep the muscle clear of it
+        const tag = el.querySelector<HTMLElement>('.fz3d-placeholder-label');
+        const insetTop = tag ? tag.offsetTop + tag.offsetHeight + 8 : 0;
+        v.focusMuscle(muscle, null, { framing: 'region', straight: true, both: true, fill: 0.6, insetTop, insetBottom: bottom });
+      }
       cb.current.onMeshes?.(v.listMeshes());
     };
     const onError = () => setStatus('error');
     const onSel = (e: Event) => { const d = (e as CustomEvent<MuscleSelectedDetail>).detail; if (d) cb.current.onPick?.(d); };
+    // the switch shows the side the body faces after a drag turned it
+    const onSettled = (e: Event) => { const d = (e as CustomEvent<ViewSettledDetail>).detail; if (d) setView(d.view); };
     el.addEventListener('fitzone:ready', onReady);
+    el.addEventListener('fitzone:view-settled', onSettled);
     el.addEventListener('fitzone:error', onError);
     el.addEventListener('fitzone:muscle-selected', onSel);
     viewer.current = anatomy.createAnatomyViewer(el, {
@@ -81,6 +120,7 @@ export default function AnatomyPreviewInner({ highlight, meshes, caption, names,
       el.removeEventListener('fitzone:ready', onReady);
       el.removeEventListener('fitzone:error', onError);
       el.removeEventListener('fitzone:muscle-selected', onSel);
+      el.removeEventListener('fitzone:view-settled', onSettled);
       // dispose() frees three.js resources and removes the canvas, but the browser keeps the WebGL context until
       // garbage collection (Chrome allows ~16 live ones). Release it now so leaving and re-entering never piles up.
       const canvas = el.querySelector('canvas');
@@ -112,8 +152,13 @@ export default function AnatomyPreviewInner({ highlight, meshes, caption, names,
   }, [showFrom, status]);
 
   return (
-    <div className="pv">
+    <div className="pv" ref={panel}>
       <div className="pv-stage" ref={stage} />
+      {canFull && (
+        <button type="button" className="pv-full" aria-label={fullLabel} title={fullLabel} onClick={toggleFull}>
+          <Icon name={isFull ? 'fullscreen_exit' : 'fullscreen'} />
+        </button>
+      )}
       <div className="pv-bar" ref={bar}>
         <div className="pv-seg" role="group" aria-label={t('common.view_label_preview')}>
           {VIEWS.map((v) => (

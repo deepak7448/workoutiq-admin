@@ -123,7 +123,10 @@ function validateOwnItems(ownItems: OwnItems, ranges: LimitRanges): Record<strin
 }
 
 // The settings made of numbers checked against limits_ranges (plans also holds its on/off switch and range list).
-const NUMBER_SETTING_RULES = { limits: validateLimits, image_sizes: validateImageSizes, plans: validatePlans, uploads: validateUploads, coach: validateCoach, retention: validateRetention, own_items: validateOwnItems };
+const NUMBER_SETTING_RULES = {
+  limits: validateLimits, image_sizes: validateImageSizes, plans: validatePlans, uploads: validateUploads, coach: validateCoach,
+  retention: validateRetention, own_items: validateOwnItems,
+};
 export type NumberSetting = keyof typeof NUMBER_SETTING_RULES;
 export const isNumberSetting = (k: string): k is NumberSetting => k in NUMBER_SETTING_RULES;
 

@@ -1,7 +1,7 @@
 /* Route protection (Next 16 "proxy", formerly middleware): an admin page without a usable NextAuth session goes to
-   Sign in, which returns to the page afterwards (?next=, checked by safeNext). A session past the idle or 12 hour
-   limit counts as none, as in the forwarder; Sign in then says why (?ended=) and ends it. The role is checked per
-   area by the shell and, for every call, by the backend. */
+   Sign in, which returns to the page afterwards (?next=, checked by safeNext). A session past its end (12 hours, or
+   the Remember me days) counts as none, as in the forwarder; Sign in then says why (?ended=) and ends it. The role
+   is checked per area by the shell and, for every call, by the backend. */
 import { getToken } from 'next-auth/jwt';
 import { NextResponse, type NextRequest } from 'next/server';
 import { sessionEndReason } from '@/server/auth';
@@ -20,6 +20,6 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  // every page except Sign in, NextAuth / API routes, Next's files and the icons
-  matcher: ['/((?!sign-in|api/|_next/|favicon.ico|icon|apple-icon|manifest|.*\\.(?:png|svg|ico|txt)$).*)'],
+  // every page except Sign in, NextAuth / API routes, Next's files, the icons and the theme script (Sign in needs it)
+  matcher: ['/((?!sign-in|api/|_next/|favicon.ico|icon|apple-icon|manifest|theme-init\\.js$|.*\\.(?:png|svg|ico|txt)$).*)'],
 };

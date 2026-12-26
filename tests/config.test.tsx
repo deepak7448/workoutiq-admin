@@ -12,6 +12,7 @@ import { devSignInAs } from './fake-api/server';
 import { setMode } from './fake-api/connection';
 import { db, expectToast, renderScreen, toasts } from './helpers/people';
 import { nav } from './helpers/next';
+import { saveIn } from './helpers/config';
 
 // a switch's name is its setting label + the visible On / Off word (WCAG 2.5.3 label in name)
 const sw = (label: string) => screen.getByRole('switch', { name: new RegExp(`^${label} (${t('config.on')}|${t('config.off')})$`) });
@@ -51,14 +52,13 @@ describe('app config', () => {
     const field = await screen.findByLabelText(t('config.min_version_label'));
     await user.clear(field);
     await user.type(field, '1.2');
-    const applyBtns = () => screen.getAllByRole('button', { name: t('config.confirm') });
-    await user.click(applyBtns()[1]);
+    await user.click(saveIn(t('config.min_version_title')));
     expect(screen.getByText(t('config.min_version_format'))).toBeInTheDocument();
     expect(field).toHaveFocus();
     await expectToast(t('toast.invalid_one'));
     expect(screen.queryByRole('dialog')).toBeNull();
     await user.type(field, '.4');
-    await user.click(applyBtns()[1]);
+    await user.click(saveIn(t('config.min_version_title')));
     const dlg = screen.getByRole('dialog', { name: t('config.confirm_title', { setting: t('config.min_version_title') }) });
     expect(dlg).toHaveTextContent(t('config.confirm_min_version_body', { version: '1.2.4' }));
     await user.click(within(dlg).getByRole('button', { name: t('config.confirm') }));
@@ -75,10 +75,10 @@ describe('app config', () => {
     await user.click(area);
     await user.paste('x'.repeat(max + 1));
     expect(screen.getByText(t('config.char_count', { n: max + 1, max }))).toBeInTheDocument();
-    await user.click(screen.getAllByRole('button', { name: t('config.confirm') })[0]);
+    await user.click(saveIn(t('config.maintenance_title')));
     expect(screen.getByText(t('config.maintenance_too_long', { max }))).toBeInTheDocument();
     await user.clear(area);
-    await user.click(screen.getAllByRole('button', { name: t('config.confirm') })[0]);
+    await user.click(saveIn(t('config.maintenance_title')));
     expect(screen.getByRole('dialog')).toHaveTextContent(t('config.confirm_maintenance_clear_body'));
   });
   it('offline: the dialog stays, one error toast naming the button, nothing saved', async () => {
@@ -274,7 +274,7 @@ describe('app config: sign-in email names and limits', () => {
     expect(screen.getByText(t('config.char_count', { n: names.admin.length, max }))).toBeInTheDocument();
     await user.clear(admin);
     await user.paste('x'.repeat(max + 1));
-    await user.click(screen.getByRole('button', { name: t('config.save_names') }));
+    await user.click(saveIn(t('config.names_title')));
     await waitFor(() => expect(admin).toHaveFocus());
     expect(admin).toHaveAttribute('aria-invalid', 'true');
     expect(admin).toHaveAccessibleDescription(expect.stringContaining(t('config.name_too_long', { max })));
@@ -304,7 +304,7 @@ describe('app config: sign-in email names and limits', () => {
     await user.type(kg, String(r.workout.max_kg.min - 1));
     await user.clear(daily);
     await user.type(daily, String(r.daily.workouts.max + 1));
-    await user.click(screen.getByRole('button', { name: t('config.save_limits') }));
+    await user.click(saveIn(t('config.limits_title')));
     await waitFor(() => expect(kg).toHaveFocus());
     expect(kg).toHaveAccessibleDescription(expect.stringContaining(t('errors.too_small', { min: r.workout.max_kg.min })));
     expect(daily).toHaveAccessibleDescription(expect.stringContaining(t('errors.too_large', { max: r.daily.workouts.max })));
@@ -314,7 +314,7 @@ describe('app config: sign-in email names and limits', () => {
     await user.type(kg, String(newKg));
     await user.clear(daily);
     await user.type(daily, String(newDaily));
-    await user.click(screen.getByRole('button', { name: t('config.save_limits') }));
+    await user.click(saveIn(t('config.limits_title')));
     const dlg = screen.getByRole('dialog', { name: t('config.confirm_title', { setting: t('config.limits_title') }) });
     expect(dlg).toHaveAccessibleDescription(`${t('config.limits_lowered_warning')} ${t('config.confirm_limits_body')}`);
     await user.click(within(dlg).getByRole('button', { name: t('config.confirm') }));
@@ -328,7 +328,7 @@ describe('app config: sign-in email names and limits', () => {
     devSignInAs('admin');
     renderScreen(<ConfigScreen />);
     const mobile = await screen.findByLabelText(t('config.name_mobile'));
-    await user.click(screen.getByRole('button', { name: t('config.save_names') }));
+    await user.click(saveIn(t('config.names_title')));
     // the server's rule tightens after the form checked it
     db().config.client_name_max_chars = 2;
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: t('config.confirm') }));
@@ -343,7 +343,7 @@ describe('app config: sign-in email names and limits', () => {
     devSignInAs('admin');
     renderScreen(<ConfigScreen />);
     await screen.findByLabelText(t('config.limit_labels.max_kg'));
-    await user.click(screen.getByRole('button', { name: t('config.save_limits') }));
+    await user.click(saveIn(t('config.limits_title')));
     // the server now knows a limit the form doesn't: its path has no field here
     (db().config.limits_ranges.workout as Record<string, { min: number; max: number }>).max_rest_s = { min: 1, max: 2 };
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: t('config.confirm') }));
@@ -379,10 +379,10 @@ describe('app config: sign-in email names and limits', () => {
       expect(value(t('config.limit_labels.fixed_replies_per_day'))).toHaveTextContent(`${coach.fixed_replies_per_day} ${t('config.units.replies_per_day')}`);
       expect(value(t('config.limit_labels.price_per_mtok_in_inr'))).toHaveTextContent(`${coach.price_per_mtok_in_inr} ${t('config.units.rupees')}`);
       expect(screen.getByText(t('config.coach_prices_placeholder'))).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: t('config.save_coach') })).toBeNull();
+      expect(screen.queryByRole('button', { name: t('common.save_changes') })).toBeNull();
       expect(screen.queryByRole('checkbox')).toBeNull();
       expect(screen.queryByRole('spinbutton')).toBeNull();
-      expect(screen.queryByRole('button', { name: t('config.save_image_sizes') })).toBeNull();
+      expect(screen.queryByRole('button', { name: t('common.save_changes') })).toBeNull();
     } finally {
       MATRIX.admin.config = actions;
     }
@@ -416,7 +416,7 @@ describe('app config: sign-in email names and limits', () => {
     // quality wrong too: focus still goes to the thumbnail, the first error on screen
     await user.clear(quality);
     await user.type(quality, String(r.image_sizes.webp_quality.max + 1));
-    await user.click(screen.getByRole('button', { name: t('config.save_image_sizes') }));
+    await user.click(saveIn(t('config.image_sizes_title')));
     await waitFor(() => expect(thumb).toHaveFocus());
     expect(thumb).toHaveAccessibleDescription(expect.stringContaining(t('config.thumb_not_smaller', { max: side - 1 })));
     expect(quality).toHaveAttribute('aria-invalid', 'true');
@@ -424,7 +424,7 @@ describe('app config: sign-in email names and limits', () => {
     await user.type(quality, String(sizes.webp_quality));
     await user.clear(thumb);
     await user.type(thumb, String(r.image_sizes.thumb_side.min));
-    await user.click(screen.getByRole('button', { name: t('config.save_image_sizes') }));
+    await user.click(saveIn(t('config.image_sizes_title')));
     const dlg = screen.getByRole('dialog', { name: t('config.confirm_title', { setting: t('config.image_sizes_title') }) });
     await user.click(within(dlg).getByRole('button', { name: t('config.confirm') }));
     await expectToast(t('config.toast_saved'));
@@ -438,13 +438,13 @@ describe('app config: sign-in email names and limits', () => {
     const group = await screen.findByRole('group', { name: t('config.free_ranges_legend') });
     const box = (r: 'week' | 'month' | 'year') => within(group).getByRole('checkbox', { name: t(`config.progress_ranges.${r}`) });
     for (const r of ['week', 'month', 'year'] as const) if ((box(r) as HTMLInputElement).checked) await user.click(box(r));
-    await user.click(screen.getByRole('button', { name: t('config.save_plans') }));
+    await user.click(saveIn(t('config.plans_title')));
     await waitFor(() => expect(group).toHaveFocus());
     expect(group).toHaveAccessibleDescription(`${t('config.plans_help')} ${t('config.plans_limits_off_note')} ${t('config.free_ranges_none')}`);
     expect(screen.queryByRole('dialog')).toBeNull();
     await user.click(box('year'));
     await user.click(box('week'));
-    await user.click(screen.getByRole('button', { name: t('config.save_plans') }));
+    await user.click(saveIn(t('config.plans_title')));
     const dlg = screen.getByRole('dialog', { name: t('config.confirm_title', { setting: t('config.plans_title') }) });
     await user.click(within(dlg).getByRole('button', { name: t('config.confirm') }));
     await expectToast(t('config.toast_saved'));
@@ -460,7 +460,7 @@ describe('app config: sign-in email names and limits', () => {
     const note = () => screen.queryByText(t('config.plans_limits_off_note'));
     const routines = screen.getByLabelText(t('config.limit_labels.free_routines'));
     const saveCard = async (body: string) => {
-      await user.click(screen.getByRole('button', { name: t('config.save_plans') }));
+      await user.click(saveIn(t('config.plans_title')));
       const dlg = screen.getByRole('dialog', { name: t('config.confirm_title', { setting: t('config.plans_title') }) });
       expect(dlg).toHaveAccessibleDescription(body);
       await user.click(within(dlg).getByRole('button', { name: t('config.confirm') }));
@@ -503,7 +503,7 @@ describe('app config: sign-in email names and limits', () => {
     devSignInAs('admin');
     renderScreen(<ConfigScreen />);
     await screen.findByText(t('config.plans_title'));
-    await user.click(screen.getByRole('button', { name: t('config.save_plans') }));
+    await user.click(saveIn(t('config.plans_title')));
     const { peopleApi } = await import('./fake-api/api-people');
     const set = peopleApi.config.set;
     peopleApi.config.set = ((key: never, value: object, o?: never) => set(key, { ...value, limits_enabled: undefined } as never, o)) as never;
@@ -520,7 +520,7 @@ describe('app config: sign-in email names and limits', () => {
     devSignInAs('admin');
     renderScreen(<ConfigScreen />);
     const group = await screen.findByRole('group', { name: t('config.free_ranges_legend') });
-    await user.click(screen.getByRole('button', { name: t('config.save_plans') }));
+    await user.click(saveIn(t('config.plans_title')));
     // the stored value gains a range the demo server doesn't know, as if the form were out of date
     const api = await import('./fake-api/api-people');
     const set = api.peopleApi.config.set;
@@ -544,12 +544,12 @@ describe('app config: sign-in email names and limits', () => {
     const total = screen.getByLabelText(t('config.limit_labels.max_photos_total'));
     await user.clear(total);
     await user.type(total, String(r.uploads.max_photos_total.max + 1));
-    await user.click(screen.getByRole('button', { name: t('config.save_uploads') }));
+    await user.click(saveIn(t('config.uploads_title')));
     await waitFor(() => expect(total).toHaveFocus());
     expect(total).toHaveAccessibleDescription(expect.stringContaining(t('errors.too_large', { max: r.uploads.max_photos_total.max })));
     await user.clear(total);
     await user.type(total, String(r.uploads.max_photos_total.min));
-    await user.click(screen.getByRole('button', { name: t('config.save_uploads') }));
+    await user.click(saveIn(t('config.uploads_title')));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: t('config.confirm') }));
     await expectToast(t('config.toast_saved'));
     expect(db().config.uploads.max_photos_total).toBe(r.uploads.max_photos_total.min);
@@ -568,7 +568,7 @@ describe('app config: sign-in email names and limits', () => {
     const video = screen.getByLabelText(t('config.limit_labels.video_max_mb'));
     await user.clear(video);
     await user.type(video, String(r.uploads.video_max_mb.min));
-    await user.click(screen.getByRole('button', { name: t('config.save_uploads') }));
+    await user.click(saveIn(t('config.uploads_title')));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: t('config.confirm') }));
     await expectToast(t('config.toast_saved'));
     expect(db().config.uploads.video_max_mb).toBe(r.uploads.video_max_mb.min);
@@ -615,13 +615,13 @@ describe('app config: sign-in email names and limits', () => {
     }
     await user.clear(daily);
     await user.type(daily, String(r.coach.daily_messages.max + 1));
-    await user.click(screen.getByRole('button', { name: t('config.save_coach') }));
+    await user.click(saveIn(t('config.coach_title')));
     await waitFor(() => expect(daily).toHaveFocus());
     expect(daily).toHaveAccessibleDescription(expect.stringContaining(t('errors.too_large', { max: r.coach.daily_messages.max })));
     expect(screen.queryByRole('dialog')).toBeNull();
     await user.clear(daily);
     await user.type(daily, String(r.coach.daily_messages.min));
-    await user.click(screen.getByRole('button', { name: t('config.save_coach') }));
+    await user.click(saveIn(t('config.coach_title')));
     const dlg = screen.getByRole('dialog', { name: t('config.confirm_title', { setting: t('config.coach_title') }) });
     expect(dlg).toHaveTextContent(t('config.confirm_coach_body'));
     await user.click(within(dlg).getByRole('button', { name: t('config.confirm') }));
@@ -671,7 +671,7 @@ describe('app config: own foods and exercises', () => {
     expect(exercises).toHaveAccessibleDescription(expect.stringContaining(t('config.limit_range', { ...r.own_items.max_exercises, unit: t('config.units.exercises') })));
     await user.clear(exercises);
     await user.type(exercises, String(r.own_items.max_exercises.max + 1));
-    await user.click(screen.getByRole('button', { name: t('config.save_own_items') }));
+    await user.click(saveIn(t('config.own_items_title')));
     await waitFor(() => expect(exercises).toHaveFocus());
     expect(exercises).toHaveAccessibleDescription(expect.stringContaining(t('errors.too_large', { max: r.own_items.max_exercises.max })));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -680,7 +680,7 @@ describe('app config: own foods and exercises', () => {
     await user.type(foods, String(lower));
     await user.clear(exercises);
     await user.type(exercises, String(own.max_exercises));
-    await user.click(screen.getByRole('button', { name: t('config.save_own_items') }));
+    await user.click(saveIn(t('config.own_items_title')));
     const dlg = screen.getByRole('dialog', { name: t('config.confirm_title', { setting: t('config.own_items_title') }) });
     expect(dlg).toHaveAccessibleDescription(`${t('config.own_items_lowered_warning')} ${t('config.confirm_own_items_body')}`);
     await user.click(within(dlg).getByRole('button', { name: t('config.confirm') }));
@@ -714,9 +714,52 @@ describe('app config: own foods and exercises', () => {
       renderScreen(<ConfigScreen />);
       const value = await screen.findByText(label('max_foods'), { selector: 'dt' });
       expect(value.nextElementSibling).toHaveTextContent(`${db().config.own_items.max_foods} ${t('config.units.foods')}`);
-      expect(screen.queryByRole('button', { name: t('config.save_own_items') })).toBeNull();
+      expect(screen.queryByRole('button', { name: t('common.save_changes') })).toBeNull();
     } finally {
       MATRIX.admin.config = actions;
     }
+  });
+});
+
+describe('app config: cards (mockup 2026-12-26)', () => {
+  it("each card's Save changes saves only that card; other cards keep their edits", async () => {
+    const user = userEvent.setup();
+    devSignInAs('admin');
+    renderScreen(<ConfigScreen />);
+    const savedVersion = db().config.min_app_version;
+    const audits = db().audit.length;
+    const version = await screen.findByLabelText(t('config.min_version_label'));
+    await user.clear(version);
+    await user.type(version, '9.9.9');
+    const admin = screen.getByLabelText(t('config.name_admin'));
+    await user.clear(admin);
+    await user.type(admin, 'the web');
+    await user.click(saveIn(t('config.names_title')));
+    const dlg = screen.getByRole('dialog', { name: t('config.confirm_title', { setting: t('config.names_title') }) });
+    await user.click(within(dlg).getByRole('button', { name: t('config.confirm') }));
+    await expectToast(t('config.toast_saved'));
+    expect(db().config.client_names.admin).toBe('the web');
+    expect(db().config.min_app_version).toBe(savedVersion);
+    expect(db().audit).toHaveLength(audits + 1);
+    expect(db().audit.at(-1)).toMatchObject({ target: { id: 'client_names' } });
+    expect(version).toHaveValue('9.9.9');
+  });
+  it('Features has no Save: a switch is confirmed and saved on its own, other edits stay drafts', async () => {
+    const user = userEvent.setup();
+    devSignInAs('admin');
+    renderScreen(<ConfigScreen />);
+    const features = await screen.findByRole('region', { name: t('config.flags_title') });
+    expect(within(features).queryByRole('button', { name: t('common.save_changes') })).toBeNull();
+    const version = screen.getByLabelText(t('config.min_version_label'));
+    const saved = db().config.min_app_version;
+    await user.clear(version);
+    await user.type(version, '9.9.9');
+    await user.click(sw(t('config.form_check_enabled')));
+    const dlg = screen.getByRole('dialog', { name: t('config.turn_off_title', { setting: t('config.form_check_enabled') }) });
+    await user.click(within(dlg).getByRole('button', { name: t('config.turn_off') }));
+    await expectToast(t('config.toast_flag_off', { setting: t('config.form_check_enabled') }));
+    expect(db().config.form_check_enabled).toBe(false);
+    expect(db().config.min_app_version).toBe(saved);
+    expect(version).toHaveValue('9.9.9');
   });
 });

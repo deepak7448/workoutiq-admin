@@ -10,15 +10,16 @@ import CredentialsProvider from 'next-auth/providers/credentials';
 import type { JWT } from 'next-auth/jwt';
 import type { StaffRole } from '@/shared/types/data';
 import { ENDPOINTS } from '@/shared/lib/api/endpoints';
-import { SESSION_MAX_AGE_S, IDLE_LIMIT_S, type SessionEnd } from '@/shared/lib/api/sessionLimits';
+import { SESSION_MAX_AGE_S, type SessionEnd } from '@/shared/lib/api/sessionLimits';
 import { readEnv } from './env';
 
-export { IDLE_LIMIT_S, SESSION_MAX_AGE_S };
+export { SESSION_MAX_AGE_S };
 
 const ACCESS_COOKIE = '__Host-wiq_at';
 const REFRESH_COOKIE = 'wiq_rt';
-/* The staff session limits (IDLE_LIMIT_S, SESSION_MAX_AGE_S: shared/lib/api/sessionLimits.ts) are enforced here
-   and in the forwarder and the page gate. The backend's limits for an admin sign-in (refresh token 12 h after sign-in,
+/* The staff session ends at the backend's `expires_at` from the sign-in (12 h), kept in the
+   token as expiresAt; a token from before that field ends SESSION_MAX_AGE_S after signing in. sessionEndReason is
+   the one check, used here, in the forwarder and in the page gate. The backend's limits for an admin sign-in (refresh token 12 h after sign-in,
    ADMIN_REFRESH_TOKEN_TTL_HOURS) are a backstop, not something these rely on. */
 /** Refresh this long before the access token runs out, so a call never starts with a dying token. */
 const REFRESH_EARLY_MS = 30_000;
@@ -28,22 +29,26 @@ export interface BackendTokens { accessToken: string; refreshToken: string; acce
 export interface StaffUser { id: string; name: string; email: string; role: StaffRole }
 
 declare module 'next-auth' {
-  interface User extends StaffUser { tokens: BackendTokens }
+  interface User extends StaffUser { tokens: BackendTokens; expiresAt?: number }
   interface Session { user: StaffUser }
 }
 declare module 'next-auth/jwt' {
-  /** signedInAt and lastSeen are epoch seconds. */
-  interface JWT { user?: StaffUser; tokens?: BackendTokens; signedInAt?: number; lastSeen?: number }
+  /** Epoch seconds. expiresAt: when the backend ends this sign-in (absent in tokens from before it was kept). */
+  interface JWT { user?: StaffUser; tokens?: BackendTokens; signedInAt?: number; expiresAt?: number }
 }
 
 export const nowS = () => Math.floor(Date.now() / 1000);
 
-/** Why a session may no longer be used (the error code the browser gets), or null while it may. A token from
-    before these limits (no signedInAt) counts as expired. */
+/** When the session ends (epoch seconds): the backend's end, else SESSION_MAX_AGE_S after signing in; 0 (already
+    ended) for a token with neither. */
+export function sessionEndsAt(token: JWT): number {
+  if (token.expiresAt) return token.expiresAt;
+  return token.signedInAt ? token.signedInAt + SESSION_MAX_AGE_S : 0;
+}
+
+/** Why a session may no longer be used (the error code the browser gets), or null while it may. */
 export function sessionEndReason(token: JWT, now = nowS()): SessionEnd | null {
-  if (!token.signedInAt || now >= token.signedInAt + SESSION_MAX_AGE_S) return 'session_expired';
-  if (!token.lastSeen || now - token.lastSeen >= IDLE_LIMIT_S) return 'session_idle';
-  return null;
+  return now >= sessionEndsAt(token) ? 'session_expired' : null;
 }
 
 /** Why a sign-in failed; NextAuth hands the Error's message back to signIn() on the page. */
@@ -75,15 +80,24 @@ function readCookies(lines: string[]): Record<string, { value: string; maxAge: n
   return out;
 }
 
+/** The admin login's answer: the staff member and when the sign-in ends (ISO 8601 UTC). */
+interface AdminLoginSession { user_id: string; email: string; name: string; role: StaffRole; expires_at?: string }
+
+/** "2027-01-25T10:00:00Z" -> epoch seconds; undefined when missing or not a date (the 12 hour rule then applies). */
+function epochSeconds(iso: string | undefined): number | undefined {
+  const ms = Date.parse(iso ?? '');
+  return Number.isNaN(ms) ? undefined : Math.floor(ms / 1000);
+}
+
 /** POST /auth/admin/login. Throws Error(SignInFailure). */
-export async function backendLogin(email: string, password: string): Promise<{ user: StaffUser; tokens: BackendTokens }> {
+export async function backendLogin(email: string, password: string): Promise<{ user: StaffUser; tokens: BackendTokens; expiresAt?: number }> {
   const res = await backendFetch(ENDPOINTS.auth.signIn, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ email, password }) });
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
     const code = body?.error?.code ?? '';
     throw new Error(KNOWN_FAILURES.includes(code) ? code : 'server');
   }
-  const s = (await res.json()) as { user_id: string; email: string; name: string; role: StaffRole };
+  const s = (await res.json()) as AdminLoginSession;
   const cookies = readCookies(res.headers.getSetCookie());
   const access = cookies[ACCESS_COOKIE];
   const refresh = cookies[REFRESH_COOKIE];
@@ -91,6 +105,7 @@ export async function backendLogin(email: string, password: string): Promise<{ u
   return {
     user: { id: s.user_id, email: s.email, name: s.name, role: s.role },
     tokens: { accessToken: access.value, refreshToken: refresh.value, accessExpires: Date.now() + access.maxAge * 1000 },
+    expiresAt: epochSeconds(s.expires_at),
   };
 }
 
@@ -130,7 +145,7 @@ export const needsRefresh = (t: BackendTokens, now = Date.now()) => t.accessExpi
 
 /** POST /auth/logout: ends this sign-in on the backend. Best effort (the session cookie is cleared anyway). The
     backend finds the sign-in from the access token's `fam` claim and accepts an expired one, so this works after
-    an idle timeout too. */
+    the 12 hour limit too. */
 export async function backendLogout(tokens: BackendTokens | undefined): Promise<void> {
   if (!tokens) return;
   await backendFetch(ENDPOINTS.auth.signOut, { method: 'POST', headers: { Authorization: `Bearer ${tokens.accessToken}` } }).catch(() => undefined);
@@ -156,17 +171,16 @@ export function authOptions(): NextAuthOptions {
           const email = credentials?.email?.trim() ?? '';
           const password = credentials?.password ?? '';
           if (!email || !password) throw new Error('validation_failed' satisfies SignInFailure);
-          const { user, tokens } = await backendLogin(email, password);
-          return { ...user, tokens };
+          const { user, tokens, expiresAt } = await backendLogin(email, password);
+          return { ...user, tokens, expiresAt };
         },
       }),
     ],
     callbacks: {
       async jwt({ token, user }): Promise<JWT> {
         const now = nowS();
-        if (user) return { ...token, user: { id: user.id, name: user.name ?? '', email: user.email ?? '', role: user.role }, tokens: user.tokens, signedInAt: now, lastSeen: now };
-        // A session read never moves lastSeen (an open tab would stay signed in). Throwing here makes NextAuth
-        // answer no session and clear the cookie.
+        if (user) return { ...token, user: { id: user.id, name: user.name ?? '', email: user.email ?? '', role: user.role }, tokens: user.tokens, signedInAt: now, expiresAt: user.expiresAt };
+        // Throwing here makes NextAuth answer no session and clear the cookie.
         if (sessionEndReason(token, now)) {
           await backendLogout(token.tokens);
           throw new Error('session_ended');

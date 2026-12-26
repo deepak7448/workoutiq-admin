@@ -2,9 +2,9 @@
 import { CONFIG_TARGETS } from '@/shared/lib/people';
 import { can } from '@/shared/lib/rbac';
 import { isNumberSetting, uploadLimitsFrom, validateGrievanceContact, validateClientNames, validateMaintenance, validateMinVersion, validateNumberSetting, validateSandboxAccounts } from '@/shared/lib/domain/config';
-import type { AdminUser, AuditEntry, GrievanceContact, Report, ReportStatus, StoreProduct, Subscriber, UserStatus } from '@/shared/types/data';
+import type { AdminUser, AuditEntry, GrievanceContact, Report, ReportStatus, StoreProduct, Subscriber, UserRole, UserStatus } from '@/shared/types/data';
 import { ApiError } from '@/shared/lib/api/errors';
-import type { AdminApi, AdminConfig, AuditRow, Lookups, ReportView } from '@/shared/lib/api/types';
+import type { AdminApi, AdminConfig, AuditRow, Lookups, ReportView, UserActivity } from '@/shared/lib/api/types';
 import { checkSignIn } from '@/shared/lib/api/signIn';
 import { readSession, subscribeSession, writeSession } from '@/shared/lib/api/sessionStore';
 import type { AppConfig, DbShape } from './types';
@@ -83,6 +83,34 @@ function adminConfig(c: AppConfig): AdminConfig {
     sandbox_purchase_accounts_max: c.sandbox_purchase_accounts_max,
   };
 }
+const USER_ROLES: readonly string[] = ['user', 'admin', 'content_editor', 'support'] satisfies UserRole[];
+/** The user page's Recent activity length and the reset email's resend cooldown, as the server's. */
+const RECENT_EVENTS = 10;
+const RESET_COOLDOWN_MS = 60_000;
+const DAYS: readonly number[] = [7, 14, 30];
+
+/* The user page as the server answers it. The seed has no workout log per day, so the fake puts one workout a day on
+   the last days of the range (as many as the person logged, at most one per day), 45 minutes each. */
+function userActivity(db: DbShape, u: AdminUser, days: number): UserActivity {
+  const trained = Math.min(u.workouts_logged, days);
+  const points = Array.from({ length: days }, (_, i) => ({ date: daysBeforeToday(days - 1 - i), value: i >= days - trained ? 1 : 0 }));
+  const staff = new Map(db.users.filter((x) => x.role !== 'user').map((x) => [x.id, x.display_name]));
+  const recent = db.audit
+    .filter((e) => e.target.type === 'user' && e.target.id === u.id && e.action !== 'user.view')
+    .sort((a, b) => b.when.localeCompare(a.when))
+    .slice(0, RECENT_EVENTS)
+    .map((e) => {
+      const by = e.who == null ? 'system' as const : e.who === u.id ? 'self' as const : 'staff' as const;
+      return { action: e.action, when: e.when, by, who_name: by === 'staff' ? staff.get(e.who!) ?? null : null };
+    });
+  return {
+    range: { days: days as UserActivity['range']['days'], start: points[0].date, end: TODAY },
+    totals: { workouts: trained, plans_followed: u.workouts_logged > 0 ? 1 : 0, active_days: trained, minutes: trained * 45 },
+    points,
+    recent,
+  };
+}
+
 const is = <T,>(get: (r: T) => string) => (r: T, v: string) => get(r) === v;
 
 const daysBeforeToday = (n: number) => new Date(Date.parse(`${TODAY}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
@@ -127,6 +155,9 @@ const SUBSCRIBERS: ListSpec<Subscriber> = {
 const STORE_PRODUCTS: StoreProduct[] = (SUBSCRIPTION.plans.find((p) => p.id === 'premium')?.prices ?? [])
   .map((pr) => ({ key: pr.id, period: pr.period, play_product_id: null, app_store_product_id: null }));
 
+/** Changes against the previous range: made up for the demo (the page carries Sample data); one falls to show a drop. */
+const DEMO_CHANGE = { users: 6.8, exercises: -2.5, daily_active_users: 8.9, workouts_per_day: 11.4 } as const;
+
 const CONFIG_KEYS: readonly string[] = ['coach_enabled', 'form_check_enabled', 'maintenance_message', 'min_app_version', 'client_names', 'limits', 'image_sizes', 'plans', 'uploads', 'coach', 'sandbox_purchase_accounts', 'retention', 'own_items', 'grievance_contact'];
 
 export const peopleApi: Pick<AdminApi, 'auth' | 'lookups' | 'dashboard' | 'audit' | 'users' | 'reports' | 'subscriptions' | 'config'> = {
@@ -165,18 +196,33 @@ export const peopleApi: Pick<AdminApi, 'auth' | 'lookups' | 'dashboard' | 'audit
 
   dashboard: {
     get: (o) => read('dashboard', o, ({ db, me }) => {
-      const wk = ADMIN_DEMO.analytics.week;
-      const workouts = ADMIN_DEMO.analytics.series.find((s) => s.id === 'workouts_per_day')?.points ?? [];
+      const days = o?.days ?? 14;
+      if (!DAYS.includes(days)) throw invalid({ days: { key: 'common.invalid_choice' } });
+      // the demo file holds 14 days; a longer range shows what there is
+      const series = ADMIN_DEMO.analytics.series.map((s) => {
+        const points = s.points.slice(-days);
+        return { id: s.id, total: points.reduce((a, p) => a + p.value, 0), change_pct: DEMO_CHANGE[s.id], points };
+      });
+      const dates = series[0]?.points.map((p) => p.date) ?? [];
       return {
         sample: true,
-        week: wk,
+        range: { days, start: dates[0] ?? TODAY, end: dates[dates.length - 1] ?? TODAY },
         kpis: [
-          { id: 'users' as const, value: db.users.length, week: false },
-          { id: 'active_this_week' as const, value: db.users.filter((u) => (u.last_active ?? '') >= wk.start).length, week: true },
-          { id: 'premium' as const, value: db.users.filter((u) => u.plan === 'premium').length, week: false },
-          { id: 'workouts_this_week' as const, value: workouts.filter((p) => p.date >= wk.start).reduce((a, p) => a + p.value, 0), week: true },
+          { id: 'users' as const, value: db.users.length, change_pct: DEMO_CHANGE.users },
+          { id: 'exercises' as const, value: db.exercises.length, change_pct: DEMO_CHANGE.exercises },
+          { id: 'programs' as const, value: db.programs.length, change_pct: null },
         ],
-        series: ADMIN_DEMO.analytics.series,
+        attention: {
+          missing_media: db.exercises.filter((e) => db.media[e.id]?.image.status !== 'ready' || db.media[e.id]?.video.status !== 'ready').length,
+          drafts: db.exercises.filter((e) => e.status === 'draft').length,
+          open_reports: db.reports.filter((r) => r.status !== 'resolved').length,
+        },
+        series,
+        content: {
+          exercises: db.exercises.length, programs: db.programs.length, muscle_groups: db.groups.length, foods: db.foods.length,
+          media_files: Object.values(db.media).reduce((n, m) => n + (m.image.current ? 1 : 0) + (m.video.current ? 1 : 0), 0),
+        },
+        system: { database: 'ok' },
         // like the server: the change log is only sent to roles with audit.view
         recent: can(me.role, 'audit', 'view') ? db.audit.slice(-6).reverse().map(names(db).auditRow) : [],
       };
@@ -188,7 +234,38 @@ export const peopleApi: Pick<AdminApi, 'auth' | 'lookups' | 'dashboard' | 'audit
 
   users: {
     list: (o) => read('users', o, ({ db }) => listOf(db.users, o, USERS)),
+    summary: (o) => read('users', o, ({ db }) => ({
+      total: db.users.length,
+      active_7d: db.users.filter((u) => lastActiveIs(u, '7d')).length,
+      premium: db.users.filter((u) => u.plan === 'premium').length,
+      suspended: db.users.filter((u) => u.status === 'suspended').length,
+    })),
     get: (id, o) => read('users', o, ({ db }) => must(db.users.find((u) => u.id === id))),
+    activity: (id, o) => read('users', o, ({ db }) => {
+      const days = o?.days ?? 14;
+      if (!DAYS.includes(days)) throw invalid({ days: { key: 'common.invalid_choice' } });
+      return userActivity(db, must(db.users.find((u) => u.id === id)), days);
+    }),
+    // admin only and never yourself, so an active admin always remains
+    setRole: (id, role, o) => write('users', 'edit', o, ({ db, me, audit }) => {
+      if (me.role !== 'admin') throw new ApiError('forbidden', { details: { area: 'users', action: 'edit' } });
+      if (!USER_ROLES.includes(role)) throw invalid({ role: { key: 'common.invalid_choice' } });
+      if (id === me.userId) throw conflict({ key: 'conflict.self' });
+      const u = must(db.users.find((x) => x.id === id));
+      if (u.role !== role) { u.role = role; audit('user.role', { type: 'user', id: u.id }); }
+      return u;
+    }),
+    sendPasswordReset: (id, o) => write('users', 'edit', o, ({ db, me, audit }) => {
+      if (id === me.userId) throw conflict({ key: 'conflict.self' });
+      const u = must(db.users.find((x) => x.id === id));
+      if (u.role !== 'user' && me.role !== 'admin') throw new ApiError('forbidden', { details: { area: 'users', action: 'edit' } });
+      if (u.status !== 'active') throw conflict({ key: 'conflict.suspended' });
+      const last = db.audit.findLast((e) => e.action === 'user.password_reset' && e.target.id === u.id);
+      if (last && Date.now() - Date.parse(last.when) < RESET_COOLDOWN_MS) {
+        throw new ApiError('validation', { message: { key: 'users.reset_rate_limited', count: 1 }, code: 'rate_limited' });
+      }
+      audit('user.password_reset', { type: 'user', id: u.id });
+    }),
     setStatus: (id, status, o) => write('users', 'edit', o, ({ db, me, audit }) => {
       if (!USER_STATUSES.includes(status)) throw invalid({ status: { key: 'common.invalid_choice' } });
       const u = must(db.users.find((x) => x.id === id));
@@ -214,6 +291,12 @@ export const peopleApi: Pick<AdminApi, 'auth' | 'lookups' | 'dashboard' | 'audit
 
   reports: {
     list: (o) => read('reports', o, ({ db }) => listOf(db.reports.map(names(db).reportView), o, REPORTS)),
+    // the seed keeps no resolve date: every resolved report counts as resolved within the week
+    summary: (o) => read('reports', o, ({ db, me }) => ({
+      open: db.reports.filter((r) => r.status === 'open').length,
+      assigned_to_me: db.reports.filter((r) => r.status !== 'resolved' && r.assigned_to === me.userId).length,
+      resolved_7d: db.reports.filter((r) => r.status === 'resolved').length,
+    })),
     get: (id, o) => read('reports', o, ({ db }) => names(db).reportView(must(db.reports.find((r) => r.id === id)))),
     setStatus: (id, status, note, o) => write('reports', 'edit', o, ({ db, me, audit }) => {
       if (!REPORT_STATUSES.includes(status)) throw invalid({ status: { key: 'common.invalid_choice' } });

@@ -6,7 +6,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { focusPageTitle, trapTab } from '@/shared/lib/focus';
-import { Icon } from './Icon';
+import { Icon, IconTile, type IconName } from './Icon';
 
 export interface DialogProps {
   open: boolean;
@@ -25,11 +25,13 @@ export interface DialogProps {
   description?: ReactNode;
   /** A warning read before the intro sentence (icon + text, .field-warn); also in aria-describedby. */
   warning?: string;
+  /** An icon tile before the title; the intro sentence then sits under the title as its lead. */
+  icon?: IconName;
 }
 
 const APP_ROOT = '[data-app-root]';
 
-export function Dialog({ open, title, onClose, children, actions, alert = false, wide = false, initialFocus, status, description, warning }: DialogProps) {
+export function Dialog({ open, title, onClose, children, actions, alert = false, wide = false, initialFocus, status, description, warning, icon }: DialogProps) {
   const box = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
   const closeRef = useRef(onClose);
@@ -44,7 +46,7 @@ export function Dialog({ open, title, onClose, children, actions, alert = false,
     const root = document.querySelector<HTMLElement>(APP_ROOT);
     if (root) root.inert = true;
     const b = box.current;
-    const first = (initialFocus && b?.querySelector<HTMLElement>(initialFocus)) || b?.querySelector<HTMLElement>('input,select,textarea') || b?.querySelector<HTMLElement>('h2');
+    const first = (initialFocus && b?.querySelector<HTMLElement>(initialFocus)) || b?.querySelector<HTMLElement>('input,textarea,[role="combobox"]') || b?.querySelector<HTMLElement>('h2');
     first?.focus();
     return () => {
       if (root) root.inert = false;
@@ -76,10 +78,18 @@ export function Dialog({ open, title, onClose, children, actions, alert = false,
           if (box.current) trapTab(e, box.current);
         }}
       >
-        <h2 id={tid} tabIndex={-1}>{title}</h2>
+        {icon ? (
+          <div className="dlg-head">
+            <IconTile name={icon} />
+            <div>
+              <h2 id={tid} tabIndex={-1}>{title}</h2>
+              {description && <p id={bid}>{description}</p>}
+            </div>
+          </div>
+        ) : <h2 id={tid} tabIndex={-1}>{title}</h2>}
         <div className="dlg-body">
           {warning && <p className="field-warn" id={wid}><Icon name="warning" size="sm" /><span>{warning}</span></p>}
-          {description && <p id={bid}>{description}</p>}
+          {!icon && description && <p id={bid}>{description}</p>}
           {children}
         </div>
         {status}

@@ -26,6 +26,8 @@ import { NEXT, itemArea, typeLabel } from '../lib/reports';
 import { ReportStatusTag } from './ReportStatusTag';
 
 const NOTE_ID = 'f-note';
+/** The server's limit (ReportNoteText). */
+const NOTE_MAX = 1000;
 
 function facts(r: ReportView, role: StaffRole): KeyValueRow[] {
   const area = r.about ? itemArea(r.about.type) : null;
@@ -48,7 +50,10 @@ function facts(r: ReportView, role: StaffRole): KeyValueRow[] {
 function ReportBody({ r, role }: { r: ReportView; role: StaffRole }) {
   const edit = can(role, 'reports', 'edit');
   const [draft, setDraft] = useState<string | null>(null);
+  /** What the server said about the note (gone when it is edited). */
   const [err, setErr] = useState('');
+  /** Resolving needs a note (the server's rule). Checked once Resolve is tried, then live, so it goes as you type. */
+  const [resolveTried, setResolveTried] = useState(false);
   const saveAct = useAction('rep-note');
   const statusAct = useAction('rep-act');
   const toast = useToast();
@@ -57,6 +62,8 @@ function ReportBody({ r, role }: { r: ReportView; role: StaffRole }) {
   const note = draft ?? saved;
   useUnsavedChanges(edit && draft !== null && draft !== saved);
   const next = NEXT[r.status];
+  const noteMissing = next.to === 'resolved' && !note.trim();
+  const noteError = (resolveTried && noteMissing ? t('reports.resolve_note_required') : '') || err;
 
   const fail = (fields: Record<string, string>) => { setErr(fields.note ?? ''); invalidToast(fields, NOTE_ID); };
 
@@ -70,7 +77,8 @@ function ReportBody({ r, role }: { r: ReportView; role: StaffRole }) {
 
   const step = async () => {
     setErr('');
-    if (next.to === 'resolved' && !note.trim()) { fail({ note: t('reports.resolve_note_required') }); return; }
+    if (next.to === 'resolved') setResolveTried(true);
+    if (noteMissing) { invalidToast({ note: t('reports.resolve_note_required') }, NOTE_ID); return; }
     const res = await statusAct.run((signal) => getApi().reports.setStatus(r.id, next.to, note, { signal }), { kind: 'action', label: t(next.label) });
     if (res.ok) { setDraft(null); toast.show(t(next.toast), 'success'); }
     else if (res.error.kind === 'validation') fail(fieldTexts(res.error.fields));
@@ -84,8 +92,8 @@ function ReportBody({ r, role }: { r: ReportView; role: StaffRole }) {
       <div className="card">
         {edit ? (
           <form className="stack" noValidate onSubmit={save}>
-            <TextAreaField id={NOTE_ID} label={t('reports.note_label')} help={t('reports.note_helper')} rows={4}
-              value={note} onChange={(e) => setDraft(e.target.value)} error={err || undefined} />
+            <TextAreaField id={NOTE_ID} label={t('reports.note_label')} placeholder={t('reports.placeholders.note')} help={t('reports.note_helper')} rows={4}
+              value={note} maxLength={NOTE_MAX} onChange={(e) => { setDraft(e.target.value); setErr(''); }} error={noteError || undefined} />
             {statusAct.statusSlot}
             <div className="row-x">
               <Button type="submit" icon="save" {...saveAct.buttonProps}>{t('common.save')}</Button>

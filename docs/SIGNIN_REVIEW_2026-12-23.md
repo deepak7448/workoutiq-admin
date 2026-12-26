@@ -129,6 +129,14 @@ Test runs (real output):
 | T4 | **Added** | `tests/server-auth.test.ts`: bare `['admin']`, `['Admin','x']`, `é`, full-width `ａdmin` (in a segment and as the prefix) are 404; `HEAD /me` is 404. |
 | T5 | **Added** | `tests/server-auth.test.ts`: NextAuth's own handler, given an idle cookie, answers `{}` with `Set-Cookie … Max-Age=0` and ends the backend sign-in. |
 
+## 2026-12-25: idle sign-out removed by the user; 12 h kept
+The user asked to remove the admin's 30-minute idle sign-out ("You were signed out after 30 minutes without
+activity"). The admin no longer keeps `lastSeen`, never answers `session_idle`, and the forwarder writes the session
+cookie back only after a token refresh. The 12-hour limit (`SESSION_MAX_AGE_S`), token refresh, CSRF, sign-out and the
+401 handling are unchanged. The rows above that mention idle (R1, R3, R4, I5, T3, T5) describe the state on 2026-12-23.
+The backend drops its own idle rule (R1's `ADMIN_IDLE_MINUTES`) separately. Test: `tests/server-auth.test.ts` "a
+session unused for 2 hours is still signed in".
+
 ## Fixed in the backend (2026-12-23, after the review)
 | ID | Status | Where |
 |---|---|---|

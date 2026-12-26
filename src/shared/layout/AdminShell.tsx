@@ -17,6 +17,7 @@ import { Drawer } from '@/shared/ui/Drawer';
 import { LogoMark } from '@/shared/ui/LogoMark';
 import { useSession } from '@/features/auth/lib/session';
 import { AccessDenied } from '@/features/auth/components/AccessDenied';
+import { Wordmark } from './Brand';
 import { OfflineBanner } from './OfflineBanner';
 import { SideNav } from './SideNav';
 import { TopBar } from './TopBar';
@@ -68,9 +69,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   if (!hydrated || !me) return (
     <div className="signed-out shell-load" role="status" aria-busy="true">
+      {/* the brand loading screen (user mockup 2026-12-25): the mark with its blue dot, the wordmark, a spinner and one line */}
       <div className="shell-load-box">
-        <LogoMark />
-        <span className="load-head"><i className="spin" aria-hidden="true" /><span>{t('common.loading')}…</span></span>
+        <LogoMark spark />
+        <Wordmark />
+        <i className="spin" aria-hidden="true" />
+        <b className="shell-load-title">{t('common.loading')}…</b>
+        <span className="shell-load-lead">{t('shell.loading_lead')}</span>
       </div>
     </div>
   );

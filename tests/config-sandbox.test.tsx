@@ -10,6 +10,7 @@ import { validateSandboxAccounts } from '@/shared/lib/domain/config';
 import { MATRIX } from '@/shared/lib/rbac';
 import { devSignInAs } from './fake-api/server';
 import { db, expectToast, renderScreen, toasts } from './helpers/people';
+import { saveIn } from './helpers/config';
 
 const ID_A = '7f6c8a5e-2a0e-4d55-9f1e-2c9f8b1d3e4a';
 const ID_B = '00000000-0000-0000-0000-000000000001';
@@ -69,7 +70,7 @@ describe('test purchase accounts card', () => {
     expect(screen.getByText(t('config.sandbox_count', { n: 0, max }))).toBeInTheDocument();
 
     await user.type(box, `${ID_A}\nnot-an-id`);
-    await user.click(screen.getByRole('button', { name: t('config.save_sandbox') }));
+    await user.click(saveIn(t('config.sandbox_title')));
     await waitFor(() => expect(box).toHaveFocus());
     expect(box).toHaveAccessibleDescription(expect.stringContaining(t('config.sandbox_bad_id', { n: 2 })));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -77,7 +78,7 @@ describe('test purchase accounts card', () => {
     await user.clear(box);
     await user.type(box, `${ID_A.toUpperCase()}\n${ID_B}`);
     expect(screen.getByText(t('config.sandbox_count', { n: 2, max }))).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: t('config.save_sandbox') }));
+    await user.click(saveIn(t('config.sandbox_title')));
     const dlg = screen.getByRole('dialog', { name: t('config.confirm_title', { setting: t('config.sandbox_title') }) });
     expect(dlg).toHaveTextContent(t('config.confirm_sandbox_body'));
     await user.click(within(dlg).getByRole('button', { name: t('config.confirm') }));
@@ -91,7 +92,7 @@ describe('test purchase accounts card', () => {
     renderScreen(<ConfigScreen />);
     const box = await screen.findByLabelText(t('config.sandbox_label'));
     await user.type(box, ID_A);
-    await user.click(screen.getByRole('button', { name: t('config.save_sandbox') }));
+    await user.click(saveIn(t('config.sandbox_title')));
     // the server sees a repeat the form didn't send, as if the list had changed underneath
     const api = await import('./fake-api/api-people');
     const set = api.peopleApi.config.set;
@@ -113,7 +114,7 @@ describe('test purchase accounts card', () => {
       renderScreen(<ConfigScreen />);
       const value = async () => (await screen.findByText(t('config.sandbox_label'), { selector: 'dt' })).nextElementSibling;
       expect(await value()).toHaveTextContent(t('config.sandbox_none'));
-      expect(screen.queryByRole('button', { name: t('config.save_sandbox') })).toBeNull();
+      expect(screen.queryByRole('button', { name: t('common.save_changes') })).toBeNull();
     } finally {
       MATRIX.admin.config = actions;
     }

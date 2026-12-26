@@ -10,21 +10,17 @@ import type { AdminMuscleGroup } from '@/shared/lib/api/types';
 import { getApi, type ApiError } from '@/shared/lib/api';
 import { msgText } from '@/shared/lib/api/msg';
 import { useToast } from '@/shared/store/toast';
-import type { Muscle } from '@/shared/types/admin';
 import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { DataTable, type Column } from '@/shared/ui/DataTable';
-import { NoteBox } from '@/shared/ui/States';
 import { Tag } from '@/shared/ui/Tag';
 import { GroupDialog } from './GroupDialog';
-
-interface Row { g: AdminMuscleGroup; n: number }
 
 // The server's 404 key is generic, so a group that is already gone says so in this screen's words.
 const refusedText = (e: ApiError) => (e.kind === 'not_found' ? t('muscles.group_not_found') : e.msg ? msgText(e.msg) : '');
 
-export function GroupsCard({ groups, muscles }: { groups: AdminMuscleGroup[]; muscles: Muscle[] }) {
+export function GroupsCard({ groups }: { groups: AdminMuscleGroup[] }) {
   const canEdit = useCan('muscles', 'edit');
   const canDelete = useCan('muscles', 'delete');
   const toast = useToast();
@@ -32,22 +28,18 @@ export function GroupsCard({ groups, muscles }: { groups: AdminMuscleGroup[]; mu
   const [deleting, setDeleting] = useState<AdminMuscleGroup | null>(null);
   const [blocked, setBlocked] = useState('');
 
-  const rows = useMemo<Row[]>(() => {
-    const count = new Map<string, number>();
-    for (const m of muscles) count.set(m.group, (count.get(m.group) ?? 0) + 1);
-    return [...groups].sort((a, b) => a.order - b.order).map((g) => ({ g, n: count.get(g.id) ?? 0 }));
-  }, [groups, muscles]);
+  const rows = useMemo(() => [...groups].sort((a, b) => a.order - b.order), [groups]);
 
-  const columns = useMemo<Column<Row>[]>(() => [
-    { id: 'name', header: t('muscles.col_group_name'), rowHeader: true, cell: ({ g }) => g.display_name },
-    { id: 'n', header: t('muscles.col_group_muscles'), num: true, cell: ({ n }) => n },
-    { id: 'kind', header: t('muscles.col_group_kind'), cell: ({ g }) => <Tag>{t(g.custom ? 'muscles.group_kind_custom' : 'muscles.group_kind_builtin')}</Tag> },
+  const columns = useMemo<Column<AdminMuscleGroup>[]>(() => [
+    { id: 'name', header: t('muscles.col_group_name'), rowHeader: true, cell: (g) => g.display_name },
+    { id: 'n', header: t('muscles.col_group_muscles'), num: true, cell: (g) => g.muscles },
+    { id: 'kind', header: t('muscles.col_group_kind'), cell: (g) => (g.custom ? <Tag tone="violet">{t('muscles.group_kind_custom')}</Tag> : <Tag>{t('muscles.group_kind_builtin')}</Tag>) },
     ...(canEdit || canDelete ? [{
       id: 'actions', header: t('common.col_actions'), nowrap: true,
-      cell: ({ g, n }: Row) => (
+      cell: (g: AdminMuscleGroup) => (
         <div className="row-x nw">
           {canEdit && <Button size="sm" icon="edit" aria-label={t('muscles.rename_group_for', { name: g.display_name })} onClick={() => setRenaming(g)}>{t('muscles.rename_group')}</Button>}
-          {canDelete && g.custom && n === 0 && (
+          {canDelete && g.custom && g.muscles === 0 && (
             <Button size="sm" variant="danger" icon="delete" aria-label={t('muscles.delete_group_for', { name: g.display_name })} onClick={() => { setBlocked(''); setDeleting(g); }}>{t('muscles.delete_group')}</Button>
           )}
         </div>
@@ -56,9 +48,8 @@ export function GroupsCard({ groups, muscles }: { groups: AdminMuscleGroup[]; mu
   ], [canEdit, canDelete]);
 
   return (
-    <Card title={t('muscles.groups_title')} titleId="mgroups-h" className="sec">
-      <div className="ana-gap"><NoteBox icon="info">{t('muscles.group_builtin_note')}</NoteBox></div>
-      <DataTable rows={rows} columns={columns} rowKey={(r) => r.g.id} label={t('muscles.groups_label')} hideCount />
+    <Card title={t('muscles.groups_title')} titleId="mgroups-h" icon="layers" tone="violet" lead={t('muscles.group_builtin_note')}>
+      <DataTable rows={rows} columns={columns} rowKey={(g) => g.id} label={t('muscles.groups_label')} hideCount />
       {canEdit && (
         <GroupDialog open={renaming !== null} group={renaming} groups={groups} onClose={() => setRenaming(null)} onSaved={() => setRenaming(null)} />
       )}

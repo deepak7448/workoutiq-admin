@@ -1,14 +1,14 @@
 // @vitest-environment node
 /* Server side, against a mocked backend (fetch): NextAuth sign-in through the backend's admin login,
    one shared refresh, sign-out ending the backend sign-in, the same-origin forwarder (allow-list, CSRF origin
-   check, Bearer token, refresh + new session cookie), the session limits (30 min idle, 12 h), body and time limits,
+   check, Bearer token, refresh + new session cookie), the 12 h session limit (no idle limit), body and time limits,
    the code-only logger and the route guard (proxy.ts). */
 import NextAuth from 'next-auth';
 import { decode, encode, type JWT } from 'next-auth/jwt';
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_BODY_BYTES, proxyToApi } from '@/server/apiProxy';
-import { authOptions, backendLogin, backendLogout, IDLE_LIMIT_S, nowS, refreshTokens, SESSION_MAX_AGE_S, type BackendTokens } from '@/server/auth';
+import { authOptions, backendLogin, backendLogout, nowS, refreshTokens, sessionEndReason, SESSION_MAX_AGE_S, type BackendTokens } from '@/server/auth';
 import { proxy } from '@/proxy';
 
 const API = 'https://api.example.test/api/v1';
@@ -33,9 +33,9 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 const tokens = (over: Partial<BackendTokens> = {}): BackendTokens => ({ accessToken: 'at-1', refreshToken: 'rt-1', accessExpires: Date.now() + 600_000, ...over });
-/** A signed-in session: by default signed in and last seen just now. */
+/** A signed-in session: by default signed in just now. */
 const sessionCookie = async (t: BackendTokens, jwt: Partial<JWT> = {}) =>
-  encode({ token: { user: STAFF, tokens: t, signedInAt: nowS(), lastSeen: nowS(), ...jwt } satisfies JWT, secret: SECRET });
+  encode({ token: { user: STAFF, tokens: t, signedInAt: nowS(), ...jwt } satisfies JWT, secret: SECRET });
 interface ReqInit {
   method?: string; origin?: string; t?: BackendTokens | null; jwt?: Partial<JWT>; body?: BodyInit;
   headers?: Record<string, string>; signal?: AbortSignal;
@@ -173,60 +173,121 @@ describe('the same-origin forwarder', () => {
   });
 });
 
-describe('S1: staff session limits', () => {
-  it('the limits are 30 minutes idle and 12 hours in all; NextAuth\'s session is 12 hours', () => {
-    expect(IDLE_LIMIT_S).toBe(30 * MIN);
+describe('S1: staff session limit', () => {
+  it('the limit is 12 hours, and NextAuth\'s cookie lives as long', () => {
     expect(SESSION_MAX_AGE_S).toBe(12 * 3600);
     expect(authOptions().session?.maxAge).toBe(SESSION_MAX_AGE_S);
   });
-  it('sign-in stamps signedInAt and lastSeen', async () => {
+  it('sign-in stamps signedInAt', async () => {
     const jwt = await authOptions().callbacks!.jwt!({ token: {}, user: { ...STAFF, tokens: tokens() }, account: null } as never) as JWT;
     expect(jwt.signedInAt).toBeGreaterThan(nowS() - 5);
-    expect(jwt.lastSeen).toBe(jwt.signedInAt);
   });
-  it('idle 30 minutes: 401 session_idle with the minutes, cookie cleared, backend sign-in ended', async () => {
-    backend.mockResolvedValueOnce(new Response(null, { status: 204 }));
-    const res = await run('/admin/users', { jwt: { lastSeen: nowS() - 30 * MIN } });
-    expect(res.status).toBe(401);
-    expect(await res.json()).toMatchObject({ error: { code: 'session_idle', message_key: 'errors.session_idle', params: { minutes: 30 } } });
-    expect(await cookieSet(res)).toBe('');
-    expect(res.headers.get('set-cookie')).toMatch(/Max-Age=0/i);
-    expect(calls()).toEqual(['POST /auth/logout']);
+  it('a session unused for 2 hours is still signed in (no idle sign-out, user 2026-12-25)', async () => {
+    const twoHoursAgo = nowS() - 2 * 3600;
+    backend.mockResolvedValueOnce(json(200, { ok: true }));
+    const res = await run('/admin/users', { jwt: { signedInAt: twoHoursAgo } });
+    expect(res.status).toBe(200);
+    expect(calls()).toEqual(['GET /admin/users']);
+    const token: JWT = { user: STAFF, tokens: tokens(), signedInAt: twoHoursAgo };
+    expect(await authOptions().callbacks!.jwt!({ token } as never)).toEqual(token);
+    const page = await proxy(await req('/users', { jwt: { signedInAt: twoHoursAgo } }));
+    expect(page.headers.get('x-middleware-next')).toBe('1');
   });
-  it('12 hours after sign-in: 401 session_expired, however recent the last call; a token without signedInAt too', async () => {
+  it('12 hours after sign-in: 401 session_expired with the hours, cookie cleared, backend sign-in ended; a token without signedInAt too', async () => {
     backend.mockImplementation(async () => new Response(null, { status: 204 }));
-    const old = await run('/admin/users', { jwt: { signedInAt: nowS() - 12 * 3600, lastSeen: nowS() } });
-    expect(await old.json()).toMatchObject({ error: { code: 'session_expired', params: { hours: 12 } } });
+    const old = await run('/admin/users', { jwt: { signedInAt: nowS() - 12 * 3600 } });
+    expect(old.status).toBe(401);
+    expect(await old.json()).toMatchObject({ error: { code: 'session_expired', message_key: 'errors.session_expired', params: { hours: 12 } } });
+    expect(await cookieSet(old)).toBe('');
+    expect(old.headers.get('set-cookie')).toMatch(/Max-Age=0/i);
     const legacy = await run('/admin/users', { jwt: { signedInAt: undefined } });
     expect(legacy.status).toBe(401);
     expect(calls()).toEqual(['POST /auth/logout', 'POST /auth/logout']);
   });
-  it('a call moves lastSeen (at most once a minute); the cookie never lives past the 12 h limit plus the notice', async () => {
-    backend.mockImplementation(async () => json(200, { ok: true }));
-    expect(await cookieSet(await run('/admin/users', { jwt: { lastSeen: nowS() - 30 } }))).toBeNull();
+  it('a call writes the cookie only after a refresh; it never lives past the 12 h limit plus the notice', async () => {
+    backend.mockResolvedValueOnce(json(200, { ok: true }));
+    expect(await cookieSet(await run('/admin/users'))).toBeNull();
     const signedInAt = nowS() - 11 * 3600;
-    const res = await run('/admin/users', { jwt: { signedInAt, lastSeen: nowS() - 20 * MIN } });
+    backend
+      .mockResolvedValueOnce(json(200, { access_token: 'at-7', refresh_token: 'rt-7', access_expires_in: 900 }))
+      .mockResolvedValueOnce(json(200, { ok: true }));
+    const res = await run('/admin/users', { t: tokens({ refreshToken: 'rt-limit', accessExpires: Date.now() + 1000 }), jwt: { signedInAt } });
     const jwt = await cookieSet(res);
-    expect(jwt && jwt.lastSeen).toBeGreaterThan(nowS() - 5);
+    expect(jwt && jwt.tokens?.refreshToken).toBe('rt-7');
     expect(jwt && jwt.signedInAt).toBe(signedInAt);
     const maxAge = Number(/Max-Age=(\d+)/i.exec(res.headers.get('set-cookie') ?? '')?.[1]);
     expect(maxAge).toBeLessThanOrEqual(signedInAt + SESSION_MAX_AGE_S + 30 * MIN - nowS());
     expect(maxAge).toBeGreaterThan(0);
   });
-  it('a session read (NextAuth jwt callback) never moves lastSeen, and refuses an ended session after ending it on the backend', async () => {
+  it('a session read (NextAuth jwt callback) keeps a live session unchanged, and refuses an ended one after ending it on the backend', async () => {
     const jwtCb = authOptions().callbacks!.jwt!;
-    const fresh: JWT = { user: STAFF, tokens: tokens(), signedInAt: nowS() - 600, lastSeen: nowS() - 600 };
+    const fresh: JWT = { user: STAFF, tokens: tokens(), signedInAt: nowS() - 600 };
     expect(await jwtCb({ token: fresh } as never)).toEqual(fresh);
     backend.mockResolvedValueOnce(new Response(null, { status: 204 }));
-    await expect(jwtCb({ token: { ...fresh, lastSeen: nowS() - 31 * MIN } } as never)).rejects.toThrow('session_ended');
+    await expect(jwtCb({ token: { ...fresh, signedInAt: nowS() - 12 * 3600 } } as never)).rejects.toThrow('session_ended');
     expect(calls()).toEqual(['POST /auth/logout']);
   });
 });
 
+describe('Remember me: the session ends at the backend\'s expires_at', () => {
+  const DAY = 24 * 3600;
+  it('the login\'s expires_at goes into the token as expiresAt (epoch seconds); missing or bad: none', async () => {
+    const login = (body: Record<string, unknown>) => {
+      const h = new Headers({ 'content-type': 'application/json' });
+      h.append('set-cookie', '__Host-wiq_at=at-1; Max-Age=900; Path=/; HttpOnly; Secure; SameSite=Strict');
+      h.append('set-cookie', 'wiq_rt=rt-1; Max-Age=604800; Path=/api/v1/auth; HttpOnly; Secure; SameSite=Strict');
+      return new Response(JSON.stringify({ user_id: 'u1', email: STAFF.email, name: STAFF.name, role: 'admin', ...body }), { status: 200, headers: h });
+    };
+    backend.mockResolvedValueOnce(login({ expires_at: '2027-01-25T10:00:00Z' }));
+    const r = await backendLogin(STAFF.email, 'pw');
+    expect(r.expiresAt).toBe(Date.parse('2027-01-25T10:00:00Z') / 1000);
+    const jwt = await authOptions().callbacks!.jwt!({ token: {}, user: { ...r.user, tokens: r.tokens, expiresAt: r.expiresAt }, account: null } as never) as JWT;
+    expect(jwt.expiresAt).toBe(r.expiresAt);
+    backend.mockResolvedValueOnce(login({ expires_at: 'soon' }));
+    expect((await backendLogin(STAFF.email, 'pw')).expiresAt).toBeUndefined();
+  });
+  it('the backend\'s expiresAt is the end: still signed in past 12 hours if it says so (forwarder, page gate, session read); ended once expiresAt passes', async () => {
+    const remembered = { signedInAt: nowS() - 20 * 3600, expiresAt: nowS() + 29 * DAY };
+    backend.mockResolvedValueOnce(json(200, { ok: true }));
+    expect((await run('/admin/users', { jwt: remembered })).status).toBe(200);
+    expect((await proxy(await req('/users', { jwt: remembered }))).headers.get('x-middleware-next')).toBe('1');
+    const token: JWT = { user: STAFF, tokens: tokens(), ...remembered };
+    expect(await authOptions().callbacks!.jwt!({ token } as never)).toEqual(token);
+
+    backend.mockImplementation(async () => new Response(null, { status: 204 }));
+    const ended = { signedInAt: nowS() - 30 * DAY, expiresAt: nowS() - 1 };
+    expect((await run('/admin/users', { jwt: ended })).status).toBe(401);
+    expect((await proxy(await req('/users', { jwt: ended }))).headers.get('location')).toContain('ended=session_expired');
+  });
+  it('expiresAt (12 h) ends it even when signedInAt alone would not', async () => {
+    backend.mockImplementation(async () => new Response(null, { status: 204 }));
+    const res = await run('/admin/users', { jwt: { signedInAt: nowS() - 60, expiresAt: nowS() - 1 } });
+    expect(res.status).toBe(401);
+  });
+  it('a token without expiresAt (signed in before it was kept) ends 12 hours after signing in', () => {
+    const now = nowS();
+    expect(sessionEndReason({ signedInAt: now - 11 * 3600 }, now)).toBeNull();
+    expect(sessionEndReason({ signedInAt: now - 12 * 3600 }, now)).toBe('session_expired');
+    expect(sessionEndReason({}, now)).toBe('session_expired');
+  });
+  it('a refresh keeps the end: same expiresAt, cookie never lives past it plus the notice', async () => {
+    const expiresAt = nowS() + 10 * DAY;
+    backend
+      .mockResolvedValueOnce(json(200, { access_token: 'at-7', refresh_token: 'rt-7', access_expires_in: 900 }))
+      .mockResolvedValueOnce(json(200, { ok: true }));
+    const res = await run('/admin/users', { t: tokens({ refreshToken: 'rt-r', accessExpires: Date.now() + 1000 }), jwt: { signedInAt: nowS() - 20 * 3600, expiresAt } });
+    const jwt = await cookieSet(res);
+    expect(jwt && jwt.expiresAt).toBe(expiresAt);
+    const maxAge = Number(/Max-Age=(\d+)/i.exec(res.headers.get('set-cookie') ?? '')?.[1]);
+    expect(maxAge).toBeGreaterThan(9 * DAY);
+    expect(maxAge).toBeLessThanOrEqual(expiresAt + 30 * MIN - nowS());
+  });
+});
+
 describe('NextAuth clears the cookie of an ended session', () => {
-  it('a session read with an idle cookie answers no session and a Set-Cookie with Max-Age=0 (NextAuth itself, not only our callback)', async () => {
+  it('a session read with an expired cookie answers no session and a Set-Cookie with Max-Age=0 (NextAuth itself, not only our callback)', async () => {
     backend.mockResolvedValueOnce(new Response(null, { status: 204 }));
-    const idle = await sessionCookie(tokens(), { lastSeen: nowS() - 31 * MIN });
+    const expired = await sessionCookie(tokens(), { signedInAt: nowS() - 12 * 3600 });
     const sent: { status?: number; body?: unknown; headers: Record<string, string | string[]> } = { headers: {} };
     // NextAuth's own request handling (the pages-API entry: the App Router one needs a live Next request scope)
     const res = {
@@ -237,7 +298,7 @@ describe('NextAuth clears the cookie of an ended session', () => {
       json(b: unknown) { sent.body = b; },
       end() {},
     };
-    const request = { method: 'GET', query: { nextauth: ['session'] }, cookies: { [COOKIE]: idle }, headers: { host: 'localhost:3000' }, body: {} };
+    const request = { method: 'GET', query: { nextauth: ['session'] }, cookies: { [COOKIE]: expired }, headers: { host: 'localhost:3000' }, body: {} };
     await (NextAuth as unknown as (q: unknown, r: unknown, o: unknown) => Promise<void>)(request, res, authOptions());
     expect(sent.body).toEqual({});
     const cleared = ([] as string[]).concat(sent.headers['Set-Cookie'] ?? []).find((c) => c.startsWith(`${COOKIE}=`));
@@ -299,6 +360,25 @@ describe('S5: body and time limits', () => {
     await run('/admin/foods', { method: 'POST', origin: ADMIN, body: '{"name":"oats"}' });
     expect(new TextDecoder().decode(backend.mock.calls[0][1].body as Uint8Array)).toBe('{"name":"oats"}');
   });
+  it('an exercises CSV import (4 MB, raw text/csv body) passes whole with its type', async () => {
+    backend.mockResolvedValueOnce(json(200, { token: null }));
+    const csv = 'id,name\r\n'.padEnd(4 * 1024 * 1024, 'x');
+    const res = await run('/admin/exercises/import', { method: 'POST', origin: ADMIN, body: csv, headers: { 'content-type': 'text/csv' } });
+    expect(res.status).toBe(200);
+    const [url, init] = backend.mock.calls[0];
+    expect(url).toBe(`${API}/admin/exercises/import`);
+    expect((init.headers as Record<string, string>)['content-type']).toBe('text/csv');
+    expect((init.body as Uint8Array).byteLength).toBe(csv.length);
+  });
+  it('the exercises CSV export streams back with its type and file name', async () => {
+    const body = new ReadableStream<Uint8Array>({ start(c) { c.enqueue(new TextEncoder().encode('id,name\r\n')); c.close(); } });
+    backend.mockResolvedValueOnce(new Response(body, { status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="exercises.csv"' } }));
+    const res = await run('/admin/exercises/export.csv?status=draft', { headers: { accept: 'text/csv' } });
+    expect(backend.mock.calls[0][0]).toBe(`${API}/admin/exercises/export.csv?status=draft`);
+    expect(res.headers.get('content-type')).toBe('text/csv; charset=utf-8');
+    expect(res.headers.get('content-disposition')).toBe('attachment; filename="exercises.csv"');
+    expect(await res.text()).toBe('id,name\r\n');
+  });
   it('the forwarded call has its own time limit and still stops when the browser goes', async () => {
     backend.mockResolvedValueOnce(json(200, {}));
     const browser = new AbortController();
@@ -348,8 +428,11 @@ describe('S7: a refreshed pair is not lost', () => {
   it('a slower call that started with the old pair writes the new one, never the used refresh token', async () => {
     backend.mockResolvedValueOnce(json(200, { access_token: 'at-6', refresh_token: 'rt-6', access_expires_in: 900 }));
     await refreshTokens('rt-raced'); // another call refreshed meanwhile
-    backend.mockResolvedValueOnce(json(200, {}));
-    const res = await run('/admin/users', { t: tokens({ refreshToken: 'rt-raced' }), jwt: { lastSeen: nowS() - 120 } });
+    // this call's old access token is refused, so it refreshes too and gets the shared new pair
+    backend
+      .mockResolvedValueOnce(json(401, { error: { code: 'unauthenticated' } }))
+      .mockResolvedValueOnce(json(200, {}));
+    const res = await run('/admin/users', { t: tokens({ refreshToken: 'rt-raced' }) });
     expect(await cookieSet(res)).toMatchObject({ tokens: { refreshToken: 'rt-6' } });
   });
 });
@@ -377,7 +460,6 @@ describe('route guard (proxy.ts)', () => {
     expect(res.headers.get('x-middleware-next')).toBe('1');
   });
   it.each([
-    ['idle past 30 minutes', { lastSeen: nowS() - 31 * MIN }, 'session_idle'],
     ['past 12 hours, however active', { signedInAt: nowS() - 12 * 3600 - 60 }, 'session_expired'],
     ['from before the limits (no signedInAt)', { signedInAt: undefined }, 'session_expired'],
   ])('an ended session (%s) goes to Sign in like none, saying why', async (_, jwt, ended) => {

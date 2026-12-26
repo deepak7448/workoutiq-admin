@@ -40,15 +40,20 @@ export function fmtWhen(s: string): string {
   return t('dashboard.audit_when', { date: fmtDate(s), time: fmtTime(s) });
 }
 
-const CLOCK = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+const MOMENT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-/** A moment on this computer's clock -> "20:14" (when the page last read its data). */
-export const fmtClock = (d: Date): string => CLOCK.format(d);
+/** A moment on this computer's clock -> "27 Dec 2026, 17:53" (when the page last read its data). */
+export const fmtMoment = (d: Date): string => MOMENT.format(d);
 
 const NUMBER = new Intl.NumberFormat('en-GB');
 
 /** 1248 -> "1,248" (KPI tiles and charts). */
 export const fmtNum = (n: number): string => NUMBER.format(n);
+
+const PERCENT_CHANGE = new Intl.NumberFormat('en-GB', { signDisplay: 'exceptZero', maximumFractionDigits: 1 });
+
+/** 6.8 -> "+6.8%", -2.5 -> "-2.5%", 0 -> "0%" (a change against the previous period). */
+export const fmtChange = (pct: number): string => `${PERCENT_CHANGE.format(pct)}%`;
 
 /** "Deepak Kumar" -> "DK", "deepak" -> "D": avatars show initials, never a photo (none is stored). */
 export function initials(name: string): string {
@@ -69,3 +74,6 @@ export function fmtSize(mb: number | null | undefined): string {
 
 export const bytesToMb = (b: number) => Math.round((b / (1024 * 1024)) * 10) / 10;
 
+
+/** A picker option's label: drafts say so ("Flat bench press (Draft)"). */
+export const draftLabel = (name: string, draft: boolean) => (draft ? `${name} (${t('common.draft_tag')})` : name);

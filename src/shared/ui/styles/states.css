@@ -1,8 +1,17 @@
 /* Loading, error, empty and summary states, the placeholder plate, progress and uploads. Tokens only. */
 
 /* ---- states ---- */
-.shell-load-box { display: flex; flex-direction: column; align-items: center; gap: var(--s4); }
-.shell-load-box .lmk { width: 40px; height: 40px; color: var(--text); }
+.shell-load-box { display: flex; flex-direction: column; align-items: center; text-align: center; }
+/* The loading screen (user mockup 2026-12-25, "with same color"): a plain page (white in light, --bg in dark, none of
+   the sign-in waves), the mark in ink with its blue dot, "workout" in ink and "IQ" in blue, a blue arc on a pale track,
+   a bold line and a muted one. Scoped under .shell-load so it beats .brand-name and .spin. */
+.signed-out.shell-load { background: var(--bg); }
+[data-theme="light"] .signed-out.shell-load { background: var(--card); }
+.shell-load .lmk { width: 72px; height: 72px; color: var(--text); }
+.shell-load .brand-name { margin-top: var(--s2); font-size: clamp(36px, 6vw, 52px); line-height: 1.1; letter-spacing: -.02em; color: var(--text); }
+.shell-load .spin { width: 52px; height: 52px; margin-top: var(--s10); border-width: 5px; border-color: color-mix(in srgb, var(--accent) 12%, var(--line)); border-top-color: var(--accent); border-right-color: var(--accent); }
+.shell-load-title { margin-top: var(--s6); font-size: var(--fs-h2); line-height: var(--lh-h2); font-weight: 700; color: var(--text); }
+.shell-load-lead { margin-top: var(--s3); font-size: var(--fs-body); color: var(--text-2); }
 .load-head { display: inline-flex; align-items: center; gap: var(--s2); color: var(--text-2); font-size: var(--fs-sm); font-weight: 500; }
 .spin {
   display: inline-block; flex-shrink: 0; width: 16px; height: 16px; border-radius: 50%;
@@ -14,14 +23,13 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 .st-load { display: flex; flex-direction: column; gap: var(--s3); }
 .st-load:focus { outline: none; }
-/* skeleton bars: --card-2 on the page and on cards, a soft shimmer (static under reduced motion) */
+/* skeleton bars: flat --card-2 on the page and on cards, a soft pulse (static under reduced motion); no gradient */
 .sk {
   display: block; border-radius: var(--r-seg);
-  background: linear-gradient(90deg, var(--card-2) 25%, color-mix(in srgb, var(--card-2) 88%, var(--text) 6%) 50%, var(--card-2) 75%);
-  background-size: 200% 100%;
-  animation: sk 1.5s var(--ease) infinite;
+  background: var(--card-2);
+  animation: sk 1.5s var(--ease) infinite alternate;
 }
-@keyframes sk { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes sk { from { opacity: 1; } to { opacity: .55; } }
 .sk-line { height: 14px; }
 .sk-card .sk-line + .sk-line { margin-top: var(--s3); }
 .sk-card .sk-line:nth-of-type(even) { width: 70%; }
@@ -30,6 +38,8 @@
 .sk-tile { display: flex; align-items: center; gap: var(--s3); }
 .sk-ico { width: 44px; height: 44px; flex-shrink: 0; }
 .sk-num { height: 26px; width: 64px; }
+.sk-tile .sk-lead { margin-top: 0; }
+.sk-tile .sk-num { margin-top: var(--s2); }
 .sk-chart { height: 180px; }
 .sk-label { height: 12px; width: 35%; }
 .sk-field { height: var(--field-h); }
@@ -42,32 +52,34 @@
 .st-err {
   display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); max-width: 640px;
   padding: var(--s5); border-radius: var(--r-box); background: var(--card);
-  box-shadow: inset 3px 0 0 var(--line-strong), inset 0 1px 0 var(--hl), 0 0 0 1px var(--line);
+  box-shadow: inset 3px 0 0 var(--line-strong), var(--surface-shadow);
 }
 .st-err:focus { outline: none; }
 .st-err:focus-visible { outline: 2px solid var(--focus); }
-.st-err[data-reason="server"] { box-shadow: inset 3px 0 0 var(--error), inset 0 1px 0 var(--hl), 0 0 0 1px var(--line); }
+.st-err[data-reason="server"] { box-shadow: inset 3px 0 0 var(--error), var(--surface-shadow); }
 .st-err p { display: flex; gap: var(--s2); color: var(--text); }
-.st-err .ico { color: var(--text-2); }
-.st-err[data-reason="server"] .ico { color: var(--error-text); }
+.st-err > p .ico { color: var(--text-2); }
+.st-err[data-reason="server"] > p .ico { color: var(--error-text); }
 .st-busy { display: flex; align-items: center; gap: var(--s2); color: var(--text-2); }
 .st-act {
   display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s3) var(--s4); border-radius: var(--r-box);
-  background: var(--card); box-shadow: inset 3px 0 0 var(--error), 0 0 0 1px var(--line); color: var(--text);
+  background: var(--card); box-shadow: inset 3px 0 0 var(--error), var(--surface-shadow); color: var(--text);
 }
 .st-act > .ico { color: var(--error-text); }
 /* the empty state: centred icon tile, one line, one optional action; inside a card it drops its own box */
 .empty {
   display: flex; flex-direction: column; align-items: center; gap: var(--s3); padding: var(--s8) var(--s6); text-align: center;
-  border-radius: var(--r-box); background: var(--card); box-shadow: inset 0 1px 0 var(--hl), 0 0 0 1px var(--line);
+  border-radius: var(--r-box); background: var(--card); box-shadow: var(--surface-shadow);
 }
 .empty p { max-width: 48ch; color: var(--text-2); }
+.empty-title { color: var(--text); font-weight: 600; }
+.empty-title + p { margin-top: calc(-1 * var(--s2)); }
 .card .empty { padding: var(--s5) var(--s4); background: none; box-shadow: none; }
 .denied { max-width: 560px; }
 .denied > .ico { width: 28px; height: 28px; color: var(--text-2); }
 .summary {
   margin-bottom: var(--s4); padding: var(--s4); border-radius: var(--r-box); background: var(--card);
-  box-shadow: inset 3px 0 0 var(--error), inset 0 1px 0 var(--hl), 0 0 0 1px var(--line);
+  box-shadow: inset 3px 0 0 var(--error), var(--surface-shadow);
 }
 .summary:focus { outline: none; }
 .summary:focus-visible { outline: 2px solid var(--focus); }
@@ -103,4 +115,62 @@
 .stack > div:empty { display: none; }
 .file-in:focus-visible + label.btn { outline: 2px solid var(--focus); outline-offset: 2px; }
 .upload-file { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; color: var(--text); }
+/* file drop zone (FileDropZone): a dashed box; "choose a file" is the hidden input's label, an accent text link */
+.drop-field { display: flex; flex-direction: column; gap: var(--s2); }
+.drop {
+  display: flex; flex-direction: column; align-items: center; gap: var(--s2); padding: var(--s6) var(--s4); text-align: center;
+  border: 1.5px dashed var(--line-strong); border-radius: var(--r-box); color: var(--text-2);
+  transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+.drop[data-over] { border-color: var(--accent-edge); background: var(--accent-soft); }
+.drop > .ico { width: 32px; height: 32px; color: var(--text-2); }
+.drop-prompt { color: var(--text); }
+.drop-choose { display: inline-flex; align-items: center; min-height: 24px; border-radius: var(--r-seg); color: var(--accent-text); font-weight: 600; cursor: pointer; }
+.drop-choose:hover { text-decoration: underline; text-underline-offset: 3px; }
+.file-in:focus-visible + .drop-choose { outline: 2px solid var(--focus); outline-offset: 2px; }
+.drop[data-disabled] { border-color: var(--line); }
+.drop[data-disabled] .drop-choose { color: var(--text-3); cursor: not-allowed; text-decoration: none; }
+.drop-up { gap: var(--s3); cursor: pointer; }
+/* drag-over: an accent ring and a flat tint (no gradients, user 2026-12-26) */
+.drop-up[data-over] { box-shadow: 0 0 0 3px var(--accent-soft); }
+.drop-up .drop-prompt { color: var(--text-2); }
+/* the label is the click target; focus sits on the hidden input and shows on the button inside the area */
+.file-in:focus-visible + .drop-up .btn { outline: 2px solid var(--focus); outline-offset: 2px; }
+.drop-art { position: relative; display: inline-grid; place-items: center; color: var(--accent-text); }
+.drop-art > .ico { width: 56px; height: 56px; stroke-width: 1.5; }
+.drop-art > .drop-art-badge { position: absolute; right: -6px; bottom: -4px; width: 24px; height: 24px; border-radius: 50%; background: var(--card); stroke-width: 2; }
+.drop-title { color: var(--text); font-size: var(--fs-body); font-weight: 600; }
+.drop-hint { text-align: center; }
+.file-chip { display: flex; align-items: center; gap: var(--s2); padding: var(--s1) var(--s1) var(--s1) var(--s3); border-radius: var(--r-box); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font-size: var(--fs-sm); }
+.file-chip-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .stack.tight { gap: var(--s2); }
+
+/* The admin's render-error page (app/(admin)/error.tsx): centred badge, title, one line, two actions. */
+.err-page {
+  display: flex; flex-direction: column; align-items: center; gap: var(--s3); text-align: center;
+  max-width: 680px; margin: clamp(var(--s6), 14vh, 160px) auto 0;
+}
+.err-page .title { font-size: var(--fs-display); }
+.err-page p { color: var(--text-2); font-size: var(--fs-body); }
+.err-page .row-x { justify-content: center; margin-top: var(--s3); }
+.err-badge {
+  display: grid; place-items: center; width: 96px; height: 96px; margin-bottom: var(--s4); border-radius: 50%;
+  color: var(--error-text); background: color-mix(in srgb, var(--error) 14%, transparent);
+  box-shadow: 0 0 0 14px color-mix(in srgb, var(--error) 7%, transparent);
+}
+.err-badge svg.ico { width: 52px; height: 52px; }
+/* A failed load in the error-page look (LoadState): the box styles of .st-err give way to the page's centred column. */
+.st-err.err-page { max-width: 680px; margin: clamp(var(--s6), 10vh, 120px) auto var(--s6); padding: var(--s5); background: none; box-shadow: none; }
+.st-err.err-page .title { font-size: var(--fs-h1); }
+.st-err.err-page[data-reason="offline"] .err-badge { color: var(--text-2); background: var(--card-2); box-shadow: 0 0 0 14px color-mix(in srgb, var(--card-2) 50%, transparent); }
+.tpanel > .st-err.err-page { margin: var(--s6) auto; }
+/* 404 badge: a rounded tile holding the "404 page + magnifier" picture (user's 404 design, 2026-12-25). */
+.nf-badge {
+  display: grid; place-items: center; width: 120px; height: 120px; margin-bottom: var(--s4); border-radius: 28px;
+  background: var(--card); box-shadow: inset 0 0 0 1px var(--line-strong), inset 0 1px 0 var(--hl);
+}
+.nf-art { width: 84px; height: 84px; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.nf-doc, .nf-fold { stroke: var(--text-2); }
+.nf-fold { fill: color-mix(in srgb, var(--text-2) 35%, transparent); }
+.nf-mark { stroke: var(--accent-text); stroke-width: 3; }
+.nf-num { fill: var(--text); font-size: 13px; font-weight: 700; }

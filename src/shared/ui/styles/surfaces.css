@@ -8,14 +8,17 @@
 }
 .tag .ico { width: 14px; height: 14px; }
 .tag-sample { box-shadow: inset 0 0 0 1px var(--line-strong); }
-.tag-ok { background: color-mix(in srgb, var(--success) 10%, var(--card-2)); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--success) 25%, var(--line)); }
-.tag-ok .ico { color: var(--success-text); }
-.tag-bad { background: color-mix(in srgb, var(--error) 10%, var(--card-2)); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--error) 25%, var(--line)); }
-.tag-bad .ico { color: var(--error-text); }
-.tag-warn { background: color-mix(in srgb, var(--warning) 10%, var(--card-2)); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warning) 28%, var(--line)); }
-.tag-warn .ico { color: var(--warning-text); }
+/* status and tinted tags share the tone recipe (controls.css): the tone's soft fill, its hairline, and the word in
+   the tone's strong ink (4.6:1 or more on the fill in both themes); the icon follows the word */
+.tag-ok { --tone: var(--success); --tone-ink: var(--success-text); }
+.tag-bad { --tone: var(--error); --tone-ink: var(--error-text); }
+.tag-warn { --tone: var(--warning); --tone-ink: var(--warning-text); }
+:is(.tag-ok, .tag-bad, .tag-warn, .tag-tint) {
+  background: color-mix(in srgb, var(--tone) 12%, var(--card)); color: var(--tone-ink); font-weight: 600;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 30%, var(--card));
+}
+:is(.tag-ok, .tag-bad, .tag-warn) .ico { color: currentColor; }
 .tag-strong { color: var(--text); }
-.tag-tint { background: var(--tone-soft); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 40%, var(--line)); font-weight: 600; }
 .tag-tint .ico { color: var(--tone); }
 
 /* ---- avatar (initials, never a photo) ---- */
@@ -26,7 +29,7 @@
 .card {
   /* as the prototype (user 2026-12-24): card radius, a hairline ring and the top highlight; no drop shadow */
   background: var(--card); border-radius: var(--r-box); padding: var(--s5);
-  box-shadow: inset 0 1px 0 var(--hl), 0 0 0 1px var(--line);
+  box-shadow: var(--surface-shadow);
 }
 /* GCC card structure (user 2026-12-24): the head (or a lone card title) sits on a divider line, content below it */
 .card > .card-head, .card > .card-title:not(:has(+ .help)), .card > .card-title + .help { padding-bottom: var(--s4); margin-bottom: var(--s4); border-bottom: 1px solid var(--line); }
@@ -42,11 +45,17 @@
 /* the ↗ "open the full page" link: a small square with a hairline ring */
 .card-open { box-shadow: inset 0 0 0 1px var(--line); }
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4); }
+/* a list's own tiles: three or five in a row when that is how many there are */
+@media (min-width: 1101px) {
+  .tiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tiles:has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
 @media (max-width: 1100px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.list-tiles { margin-bottom: var(--s5); }
 @media (max-width: 520px) { .tiles { grid-template-columns: minmax(0, 1fr); } }
 .tile {
   display: flex; align-items: flex-start; gap: var(--s4);
-  background: linear-gradient(160deg, var(--hero-top), var(--card) 70%);
+  background: var(--card); /* flat: no gradients in the admin (user 2026-12-26) */
   animation: fade-up 360ms var(--ease) backwards;
 }
 .tile:nth-child(2) { animation-delay: 50ms; }
@@ -57,9 +66,33 @@
 .tile .ico-tile .ico { width: 28px; height: 28px; }
 .tile-text { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
 .tile .big { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-display); line-height: var(--lh-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--text); }
+/* count-up (useCountUp): the real number keeps the width; the counting copy sits over it, aligned to its start */
+.count-up { display: inline-grid; justify-items: start; align-self: flex-start; }
+.count-up > * { grid-area: 1 / 1; }
+.count-up[data-counting] .count-final { color: transparent; }
 .note-box { display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s3) var(--s4); border-radius: var(--r-box); background: var(--card); box-shadow: inset 0 1px 0 var(--hl), 0 0 0 1px color-mix(in srgb, var(--line) 85%, transparent); color: var(--text-2); }
 .note-box .ico { width: 18px; height: 18px; margin-top: 1px; color: var(--text-2); }
 .note-box b { color: var(--text); font-weight: 600; }
+/* a list of requirements, each with a check (Checklist) */
+.checklist { display: flex; flex-direction: column; gap: var(--s2); list-style: none; }
+.checklist li { display: flex; align-items: flex-start; gap: var(--s2); color: var(--text); }
+.checklist .ico { width: 18px; height: 18px; margin-top: 1px; color: var(--success-text); }
+/* a collapsible section (Disclosure): native details; the chevron turns when open */
+.disclosure { border-radius: var(--r-box); box-shadow: inset 0 0 0 1px var(--line); }
+.disclosure > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: var(--field-h);
+  padding: 0 var(--s4); border-radius: var(--r-box); color: var(--text); font-weight: 600; cursor: pointer; list-style: none;
+}
+.disclosure > summary::-webkit-details-marker { display: none; }
+.disclosure > summary:hover { background: var(--hover); }
+.disclosure > summary .ico { color: var(--text-2); transition: transform var(--t-fast) var(--ease); }
+.disclosure[open] > summary .ico { transform: rotate(180deg); }
+.disclosure-body { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s2) var(--s4) var(--s4); }
+/* column name + one-line hint (the import's columns) */
+.col-list { display: grid; grid-template-columns: max-content 1fr; gap: var(--s2) var(--s4); font-size: var(--fs-sm); }
+.col-list > div { display: contents; }
+.col-list code { color: var(--text); font-size: var(--fs-dense); }
+.col-list dd { color: var(--text-2); }
 .alert-box {
   display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r-box);
   background: color-mix(in srgb, var(--error) 10%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--error) 55%, var(--line));
@@ -86,8 +119,13 @@
 .ph-title .title { overflow-wrap: anywhere; }
 .crumbs .crumb-back { display: inline-flex; align-items: center; gap: var(--s1); }
 .ph-r { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+/* a round back button before the title (edit pages from a mockup); the title block then takes the free width */
+.ph-back { width: 40px; height: 40px; border-radius: 50%; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.ph-back + .ph-l { flex: 1; }
+/* a quiet fact on the header's right ("Last updated: …") */
+.ph-meta { color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); }
 /* the profile header card (User details): the avatar, then the name block taking the free width, then the actions */
-.ph-card { align-items: center; padding: var(--s5); border-radius: var(--r-box); background: var(--card); box-shadow: inset 0 1px 0 var(--hl), 0 0 0 1px var(--line); }
+.ph-card { align-items: center; padding: var(--s5); border-radius: var(--r-box); background: var(--card); box-shadow: var(--surface-shadow); }
 .ph-card .ph-l { flex: 1; }
 .crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); color: var(--text-2); }
 .crumbs li { display: inline-flex; align-items: center; gap: var(--s1); }

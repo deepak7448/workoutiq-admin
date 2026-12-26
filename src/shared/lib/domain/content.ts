@@ -8,8 +8,17 @@ import type { FeaturedItem, FeaturedSlotId, Food, Id, Routine, UploadLimit, Week
 
 export type FieldErrors = Record<string, Msg>;
 
-export const slugify = (s: string) =>
-  String(s).toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+/** The server's rules: a slug is ^[a-z0-9]+(-[a-z0-9]+)*$ up to 80 characters (ExerciseInput); an id is the slug's
+    words joined by "_", up to 60 (content.py key_from). */
+export const SLUG_MAX = 80;
+export const ID_MAX = 60;
+
+/** "Crème brûlée, 2×!" -> "creme-brulee-2" (a slug) or, with sep "_", "creme_brulee_2" (an id): accents dropped,
+    ASCII letters and digits kept, anything else one separator. */
+export function slugify(text: string, sep: '-' | '_' = '-', max = SLUG_MAX): string {
+  const words = text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return words.join(sep).slice(0, max).replace(/[-_]+$/, '');
+}
 
 // ---- exercises -----------------------------------------------------------------------------------------------
 export const DIFFICULTIES = ['beginner', 'intermediate', 'advanced'] as const;
@@ -80,7 +89,7 @@ export interface ExerciseUsage {
 // ---- exercise <-> muscle mapping ----------------------------------------------------------------------------
 export interface MappingInput { primary: Id[]; secondary: Id[] }
 /** At least one primary; a muscle can't be both; muscles come from the muscle list only. */
-export function validateMapping(d: MappingInput, muscleIds: Set<Id>): FieldErrors {
+export function validateMapping(d: MappingInput, muscleIds: { has(id: Id): boolean }): FieldErrors {
   const er: FieldErrors = {};
   if (!d.primary.length) er.primary = { key: 'mapping.rule_primary_required' };
   if (d.secondary.some((id) => d.primary.includes(id))) er.secondary = { key: 'mapping.rule_no_overlap' };
@@ -90,7 +99,8 @@ export function validateMapping(d: MappingInput, muscleIds: Set<Id>): FieldError
 
 // ---- muscles ---------------------------------------------------------------------------------------------------
 export interface MuscleInput { display_name: string; common_name: string; group: Id; location: string; primary_function: string; secondary_function: string; related: Id[] }
-export function validateMuscle(d: MuscleInput, selfId: Id, muscleIds: Set<Id>): FieldErrors {
+/** `muscleIds`: the known muscles (the 3D body's manifest in the admin, the muscle table on the server). */
+export function validateMuscle(d: MuscleInput, selfId: Id, muscleIds: { has(id: Id): boolean }): FieldErrors {
   const er: FieldErrors = {};
   if (!d.display_name.trim()) er.display_name = { key: 'muscles.validation.name_required' };
   if (!d.group) er.group = { key: 'muscles.validation.group_required' };
@@ -154,11 +164,10 @@ export interface FoodInput {
   diet_tags: Food['diet_tags']; source: string;
 }
 const MACRO_MAX: [keyof FoodInput, number][] = [['kcal', 900], ['protein_g', 100], ['carbs_g', 100], ['fat_g', 100]];
-export function validateFood(d: FoodInput, others: Pick<Food, 'id' | 'display_name'>[], selfId: Id | null): FieldErrors {
+/** A unique name is the server's check (422 `display_name` already_used): only it sees every food. */
+export function validateFood(d: FoodInput): FieldErrors {
   const er: FieldErrors = {};
-  const name = d.display_name.trim();
-  if (!name) er.display_name = { key: 'nutrition.validation.name_required' };
-  else if (others.some((f) => f.id !== selfId && f.display_name.toLowerCase() === name.toLowerCase())) er.display_name = { key: 'nutrition.validation.name_taken', params: { name } };
+  if (!d.display_name.trim()) er.display_name = { key: 'nutrition.validation.name_required' };
   if (!d.category) er.category = { key: 'nutrition.validation.category_required' };
   for (const [k, max] of MACRO_MAX) {
     const v = d[k] as number | string;
@@ -187,9 +196,6 @@ export function kcalMismatch(d: Pick<FoodInput, 'kcal' | 'protein_g' | 'carbs_g'
 export type FeaturedState = 'live' | 'scheduled' | 'ended';
 export const featuredState = (f: Pick<FeaturedItem, 'start' | 'end'>, today: string): FeaturedState =>
   f.end < today ? 'ended' : f.start > today ? 'scheduled' : 'live';
-/** Another entry in the same slot whose dates overlap (dates are inclusive). */
-export const featuredClash = (all: FeaturedItem[], slot: FeaturedSlotId, start: string, end: string, exceptId?: Id) =>
-  all.find((o) => o.slot === slot && o.id !== exceptId && start <= o.end && o.start <= end);
 /** The live or scheduled entry that features this item (it blocks delete / Move to draft). */
 export const featuredUse = (all: FeaturedItem[], slot: FeaturedSlotId, itemId: Id, today: string) =>
   all.find((f) => f.slot === slot && f.item_id === itemId && f.end >= today);

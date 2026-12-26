@@ -10,6 +10,8 @@ export interface ListFieldProps {
   /** Fieldset id (error-summary target); items get `${id}-${i}`. */
   id: string;
   legend: string;
+  /** Hint shown in an empty item. */
+  placeholder: string;
   value: string[];
   onChange: (v: string[]) => void;
   addLabel: string;
@@ -19,7 +21,7 @@ export interface ListFieldProps {
   itemErrors?: Record<number, string>;
 }
 
-export function ListField({ id, legend, value, onChange, addLabel, removeLabel, required, error, itemErrors = {} }: ListFieldProps) {
+export function ListField({ id, legend, placeholder, value, onChange, addLabel, removeLabel, required, error, itemErrors = {} }: ListFieldProps) {
   const addRef = useRef<HTMLButtonElement>(null);
   const errId = `${id}-e`;
   return (
@@ -34,7 +36,7 @@ export function ListField({ id, legend, value, onChange, addLabel, removeLabel, 
             <div key={i}>
               <div className="li">
                 <span className="n" aria-hidden="true">{i + 1}</span>
-                <textarea id={iid} className="in" rows={1} value={s} aria-label={`${legend} ${i + 1}`}
+                <textarea id={iid} className="in" rows={1} value={s} placeholder={placeholder} aria-label={`${legend} ${i + 1}`}
                   aria-invalid={ie ? true : undefined} aria-describedby={ie ? `${iid}-e` : undefined}
                   onChange={(e) => onChange(value.map((x, j) => (j === i ? e.target.value : x)))} />
                 <IconButton icon="close" label={removeLabel(i + 1)} onClick={() => { onChange(value.filter((_, j) => j !== i)); addRef.current?.focus(); }} />

@@ -3,7 +3,7 @@
 import type { ExerciseMedia } from '@/shared/types/admin';
 import type { AdminUser, Subscriber } from '@/shared/types/data';
 import {
-  ADMIN_DEMO, DEMO_CUSTOM_ROUTINES, EQUIPMENT, EXERCISES, EXERCISE_MUSCLES, FOODS, MUSCLES, MUSCLE_GROUPS, PROGRAMS,
+  ADMIN_DEMO, DEMO_CUSTOM_ROUTINES, EQUIPMENT, EXERCISES, EXERCISE_MUSCLES, FOODS, MUSCLES, MUSCLE_GROUPS, PROGRAMS, TODAY,
 } from './data';
 import type { DbShape, DemoSubscriber, DemoUser } from './types';
 
@@ -43,7 +43,8 @@ export function freshDb(): DbShape {
     seed: seedVersion(),
     exercises,
     exm: clone(EXERCISE_MUSCLES),
-    muscles: clone(MUSCLES),
+    // the seed has no change times: every muscle was last changed on the demo's day
+    muscles: clone(MUSCLES).map((m) => ({ ...m, updated_at: `${TODAY}T00:00:00+05:30` })),
     groups: clone(MUSCLE_GROUPS),
     equipment: clone(EQUIPMENT),
     programs: clone(PROGRAMS.programs).map((p) => ({ ...p, status: 'published' as const })),
@@ -56,6 +57,8 @@ export function freshDb(): DbShape {
     featured: clone(ADMIN_DEMO.featured.items),
     config: clone(ADMIN_DEMO.app_config),
     media: Object.fromEntries(exercises.map((e) => [e.id, pendingMedia()])),
+    videoChecks: [],
+    notificationsSeen: {},
     seq: 0,
   };
 }

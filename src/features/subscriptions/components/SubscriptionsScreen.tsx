@@ -1,16 +1,16 @@
 'use client';
-/* 12 Subscriptions: the Premium plan's store products, what Premium unlocks, and every subscription as the stores
-   report it (sorted and paged by the server, 25 rows a page). Read only: purchases and refunds happen in Google Play and the App Store, so there is
+/* 12 Subscriptions (user mockup 2026-12-26): the refund note, the Premium plan's store product IDs, what Premium
+   unlocks, and every subscription as the stores report it (sorted and paged by the server, 25 rows a page). Read only: purchases and refunds happen in Google Play and the App Store, so there is
    no refund button, and no prices (the stores own them). */
 import { useMemo } from 'react';
-import { t } from '@/shared/copy';
+import { t, tn } from '@/shared/copy';
 import { usePages, type Pages } from '@/shared/hooks/usePages';
 import { PageHeader } from '@/shared/layout/PageHeader';
 import type { AdminApi } from '@/shared/lib/api';
 import type { ListQuery, SubscriberSort, SubscriptionsData } from '@/shared/lib/api/types';
 import { fmtDate } from '@/shared/lib/format';
 import type { StoreProduct, StoreStatus, Subscriber } from '@/shared/types/data';
-import { CardTitle } from '@/shared/ui/Card';
+import { Card, CardHead } from '@/shared/ui/Card';
 import { DataTable, type Column } from '@/shared/ui/DataTable';
 import { Icon } from '@/shared/ui/Icon';
 import { Pager } from '@/shared/ui/Pager';
@@ -50,29 +50,44 @@ const COLUMNS: Column<Subscriber>[] = [
 ];
 
 function Products({ products }: { products: StoreProduct[] }) {
+  const id = (v: string | null) => (v ? <span className="mono">{v}</span> : <Tag>{NOT_SET}</Tag>);
   return (
-    <section className="card" aria-labelledby="plans-t">
-      <CardTitle id="plans-t">{t('subscriptions.plans_title')}</CardTitle>
-      <p className="help help-below">{t('subscriptions.price_note')}</p>
+    <Card className="subs-card" icon="layers" title={t('subscriptions.plans_title')} titleId="plans-t" lead={t('subscriptions.price_note')}>
       <div className="tbl-wrap">
         <table className="tbl" aria-labelledby="plans-t">
           <thead><tr>
             <th scope="col">{t('subscriptions.col_billing')}</th>
-            <th scope="col">{t('subscriptions.store_google_play')}</th>
-            <th scope="col">{t('subscriptions.store_app_store')}</th>
+            <th scope="col">{t('subscriptions.col_google_play_id')}</th>
+            <th scope="col">{t('subscriptions.col_app_store_id')}</th>
           </tr></thead>
           <tbody>
             {products.map((p) => (
               <tr key={p.key}>
                 <th scope="row">{t(PERIOD[p.period])}</th>
-                <td className="mono">{p.play_product_id ?? NOT_SET}</td>
-                <td className="mono">{p.app_store_product_id ?? NOT_SET}</td>
+                <td>{id(p.play_product_id)}</td>
+                <td>{id(p.app_store_product_id)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-    </section>
+    </Card>
+  );
+}
+
+/** What Premium unlocks: the AI coach and the Premium programs (subscription.json locked_in_prototype), counted and
+    named from the server's published programs with access: premium. */
+function Unlocks({ programs }: { programs: SubscriptionsData['premiumPrograms'] }) {
+  const n = programs.length;
+  const names = programs.map((p) => p.name).join(', ');
+  return (
+    <Card className="subs-card" icon="crown" tone="violet" title={t('subscriptions.unlocks_title')} titleId="unlocks-t">
+      <ul className="unlock-list">
+        <li><Icon name="smart_toy" /><div><b>{t('subscriptions.unlocks_coach')}</b><p>{t('subscriptions.unlocks_coach_help')}</p></div></li>
+        <li><Icon name="calendar_month" /><div><b>{tn('subscriptions.unlocks_programs', n)}</b><p>{tn('subscriptions.unlocks_programs_help', n)}</p></div></li>
+      </ul>
+      {names && <p className="help unlock-names">{t('subscriptions.unlocks_programs_list', { list: names })}</p>}
+    </Card>
   );
 }
 
@@ -84,32 +99,25 @@ const loadSubscribers = async (api: AdminApi, o: ListQuery<object, SubscriberSor
 const NO_FILTERS = {};
 
 function Body({ d, list }: { d: SubscriptionsData; list: Pages }) {
-  const programList = useMemo(() => d.premiumPrograms.map((p) => p.name).join(', '), [d.premiumPrograms]);
   const products = useMemo(() => d.plans.flatMap((p) => p.products), [d.plans]);
+  const total = list.pager.total ?? d.subscribers.items.length;
   return (
     <>
       <div className="gap-below"><NoteBox>{t('subscriptions.refund_action_absent_note')}</NoteBox></div>
       <div className="cols">
         <Products products={products} />
-        <section className="card" aria-labelledby="unlocks-t">
-          <CardTitle id="unlocks-t">{t('subscriptions.unlocks_title')}</CardTitle>
-          <ul className="icon-list">
-            <li><Icon name="smart_toy" />{t('subscriptions.unlocks_coach')}</li>
-            <li><Icon name="calendar_month" />{t('subscriptions.unlocks_programs', { n: d.premiumPrograms.length })}</li>
-          </ul>
-          {programList && <p className="help card-actions">{t('subscriptions.unlocks_programs_list', { list: programList })}</p>}
-        </section>
+        <Unlocks programs={d.premiumPrograms} />
       </div>
-      <section className="card sec" aria-labelledby="subs-t">
-        <div className="card-head">
-          <CardTitle id="subs-t">{t('subscriptions.subscribers_title')}</CardTitle>
-          {d.sample && <SampleTag />}
-        </div>
+      {/* no Export: the API has no subscribers export (FEATURES.md: no dummy buttons) */}
+      <section className="card subs-card sec" aria-labelledby="subs-t">
+        <CardHead icon="group" title={t('subscriptions.subscribers_count', { n: total })} titleId="subs-t" actions={d.sample && <SampleTag />} />
         {d.subscribers.items.length
-          ? <DataTable label={t('subscriptions.subscribers_title')} rows={d.subscribers.items} rowKey={(s) => s.user_id} columns={COLUMNS}
-            server={{ sort: list.sort, onSort: list.sortBy, busy: list.busy }} />
-          : <EmptyState text={t('subscriptions.empty_title')} />}
-        <Pager pager={list.pager} />
+          ? <>
+            <DataTable label={t('subscriptions.subscribers_title')} rows={d.subscribers.items} rowKey={(s) => s.user_id} columns={COLUMNS}
+              server={{ sort: list.sort, onSort: list.sortBy, busy: list.busy }} />
+            <Pager pager={list.pager} />
+          </>
+          : <div className="empty-dashed"><EmptyState icon="group" tone="accent" title={t('subscriptions.empty_title')} text={t('subscriptions.empty_body')} /></div>}
       </section>
     </>
   );
@@ -120,7 +128,7 @@ export function SubscriptionsScreen() {
   const q = list.query;
   return (
     <div className="screen">
-      <PageHeader title={t('subscriptions.title')} tags={q.data?.d.sample && <SampleTag />} />
+      <PageHeader title={t('subscriptions.title')} lead={t('subscriptions.lead')} tags={q.data?.d.sample && <SampleTag />} />
       <LoadState q={q} area="subscriptions" shape="cards">{(page) => <Body d={page.d} list={list} />}</LoadState>
     </div>
   );

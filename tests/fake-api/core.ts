@@ -1,12 +1,12 @@
 /* TEST-ONLY fake backend plumbing shared by the handlers: request wrappers (network -> auth -> RBAC -> change -> audit ->
    persist), error helpers, display names, and what the server stores (clean*). */
 import { can } from '@/shared/lib/rbac';
-import { estMinutes, featuredClash, type ExerciseInput, type FieldErrors, type FoodInput, type ProgramInput } from '@/shared/lib/domain/content';
-import type { AdminProgram, Session } from '@/shared/types/admin';
+import { estMinutes, type ExerciseInput, type FieldErrors, type FoodInput, type ProgramInput } from '@/shared/lib/domain/content';
+import type { Session } from '@/shared/types/admin';
 import type { Action, Area, AuditTarget, FeaturedItem, Id, StaffRole } from '@/shared/types/data';
 import { ApiError, type Msg } from '@/shared/lib/api/errors';
-import type { ListQuery, MediaRow, Page, RequestOptions, SortOrder } from '@/shared/lib/api/types';
-import type { DbShape } from './types';
+import type { FeaturedRow, ListQuery, MediaRow, Page, RequestOptions, SortOrder } from '@/shared/lib/api/types';
+import type { DbShape, StoredProgram } from './types';
 import { simulateRequest } from './connection';
 import { ADMIN_DEMO, nowIst } from './data';
 import { commit, getDb } from './store';
@@ -96,7 +96,11 @@ export function listOf<T>(rows: T[], o: ListQuery<unknown, string> = {}, spec: L
 
   const query = JSON.stringify({ filters, q, sort, order });
   let start = 0;
-  if (o.cursor) {
+  // offset lists also open page N directly; page and cursor together are refused on `page`
+  if (o.page != null) {
+    if (o.cursor || !Number.isInteger(o.page) || o.page < 1 || o.page > 10_000) throw fieldInvalid('page');
+    start = (o.page - 1) * limit;
+  } else if (o.cursor) {
     const at = o.cursor.indexOf(':');
     start = Number(o.cursor.slice(0, at));
     if (at < 1 || o.cursor.slice(at + 1) !== query || !Number.isInteger(start)) throw fieldInvalid('cursor');
@@ -145,7 +149,7 @@ export function cleanExercise(d: ExerciseInput, full: boolean) {
 
 /** Routine ids are global and never reused (API.md §19): a new routine (id null) gets the next free
     `{programId}_r{n}`; schedule days naming a new routine by routine_index get its id. `taken` = every id ever used. */
-export function cleanProgram(d: ProgramInput, programId: Id, taken: Set<Id>): Omit<AdminProgram, 'id' | 'status'> {
+export function cleanProgram(d: ProgramInput, programId: Id, taken: Set<Id>): Omit<StoredProgram, 'id' | 'status'> {
   let n = 1;
   const nextId = () => {
     while (taken.has(`${programId}_r${n}`)) n++;
@@ -158,7 +162,7 @@ export function cleanProgram(d: ProgramInput, programId: Id, taken: Set<Id>): Om
   }));
   return {
     name: d.name.trim(), category_id: d.category_id, access: d.access, description: d.description,
-    level: d.level as AdminProgram['level'],
+    level: d.level as StoredProgram['level'],
     weeks: d.weeks === '' || d.weeks == null ? null : Number(d.weeks),
     days_per_week: Number(d.days_per_week),
     schedule: d.schedule.map((s) => ({ day: s.day, routine_id: s.routine_index != null ? routines[s.routine_index]?.id ?? null : s.routine_id ?? null })),
@@ -208,11 +212,20 @@ export function checkFeatured(db: DbShape, d: Omit<FeaturedItem, 'id'>, selfId?:
   if (!d.start) er.start = { key: 'featured.validation.start_required' };
   if (!d.end) er.end = { key: 'featured.validation.end_required' };
   else if (d.start && d.end < d.start) er.end = { key: 'featured.validation.end_before_start' };
-  if (!hasErrors(er)) {
-    const clash = featuredClash(db.featured, d.slot, d.start, d.end, selfId);
-    if (clash) er.start = { key: 'featured.validation.overlap', params: { slot: clash.slot, name: itemName(db, clash.slot, clash.item_id), start: clash.start, end: clash.end } };
-  }
   if (hasErrors(er)) throw invalid(er);
+  // like the server: taken dates are a 409 `overlap` with the clashing entry (and its name), not a field error
+  const clash = featuredClash(db.featured, d.slot, d.start, d.end, selfId);
+  if (clash) {
+    const featured = featuredRow(db, clash);
+    throw conflict({ key: 'featured.validation.overlap', params: { slot: clash.slot, name: featured.item_name, start: clash.start, end: clash.end } }, { reason: 'overlap', clash: clash.id, featured });
+  }
 }
+
+/** Another entry in the same slot whose dates overlap (dates are inclusive), as the server checks. */
+export const featuredClash = (all: FeaturedItem[], slot: FeaturedItem['slot'], start: string, end: string, exceptId?: Id) =>
+  all.find((o) => o.slot === slot && o.id !== exceptId && start <= o.end && o.start <= end);
+
+/** A featured entry as the server lists it: with its item's name. */
+export const featuredRow = (db: DbShape, f: FeaturedItem): FeaturedRow => ({ ...f, item_name: itemName(db, f.slot, f.item_id) });
 
 /** Exposed for the dev toolbar and tests. */

@@ -76,10 +76,11 @@ describe('Brand', () => {
     expect(collapsed).not.toMatch(/\.brand \.lmk[^{]*\{[^}]*display: none/);
     expect(css).toMatch(/\.brand \.lmk \{[^}]*width: 28px; height: 28px; color: var\(--text\);/);
   });
-  it('the same brand block shows on the sign-in card', () => {
+  it('the sign-in card has the brand (mark + wordmark) and the console tag in its brand panel', () => {
     const { container } = render(<Providers><SignInForm /></Providers>);
-    expect(container.querySelector('.card.signin .brand .brand-tile svg.lmk[aria-hidden="true"]')).not.toBeNull();
-    expect(container.querySelector('.card.signin .brand')).toHaveTextContent(t('shell.console_name'));
+    expect(container.querySelector('.card.signin .signin-intro .brand .brand-tile svg.lmk[aria-hidden="true"]')).not.toBeNull();
+    expect(container.querySelector('.card.signin .brand')).toHaveTextContent(/^workoutIQ$/);
+    expect(container.querySelector('.card.signin .signin-intro')).toHaveTextContent(t('shell.console_name'));
   });
 });
 

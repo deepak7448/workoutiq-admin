@@ -5,15 +5,16 @@ import { useCallback, useState } from 'react';
 import { t } from '@/shared/copy';
 import { PageHeader } from '@/shared/layout/PageHeader';
 import { usePages } from '@/shared/hooks/usePages';
-import type { ReportView } from '@/shared/lib/api/types';
+import type { ReportView, ReportsSummary } from '@/shared/lib/api/types';
 import { fmtWhen } from '@/shared/lib/format';
 import { pickOption as pick } from '@/shared/lib/people';
 import { AppLink } from '@/shared/store/navGuard';
 import { Button } from '@/shared/ui/Button';
 import { DataTable, type Column } from '@/shared/ui/DataTable';
-import { SelectField } from '@/shared/ui/Field';
 import { NoValue } from '@/shared/ui/NoValue';
 import { Pager } from '@/shared/ui/Pager';
+import { SelectMenuField } from '@/shared/ui/SelectMenu';
+import { SummaryTiles, type TileDef } from '@/shared/ui/SummaryTiles';
 import { TablePanel } from '@/shared/ui/TablePanel';
 import { EmptyState, LoadState, NoMatchState } from '@/shared/ui/States';
 import { NO_FILTERS, STATUSES, TYPES, statusLabel, typeLabel, type ReportFilters } from '../lib/reports';
@@ -35,6 +36,12 @@ const COLUMNS: Column<ReportView>[] = [
 const TYPE_OPTS = TYPES.map((v) => ({ value: v, label: typeLabel(v) }));
 const STATUS_OPTS = STATUSES.map((v) => ({ value: v, label: statusLabel(v) }));
 
+const TILES: TileDef<ReportsSummary>[] = [
+  { label: t('reports.tile_open'), icon: 'flag', tone: 'gold', value: (s) => s.open },
+  { label: t('reports.tile_assigned_to_me'), icon: 'person', tone: 'accent', value: (s) => s.assigned_to_me },
+  { label: t('reports.tile_resolved_7d'), icon: 'task_alt', tone: 'neutral', value: (s) => s.resolved_7d },
+];
+
 export function ReportsScreen() {
   const [f, setF] = useState<ReportFilters>(NO_FILTERS);
   const list = usePages('reports', (api, o) => api.reports.list(o), f, { initialSort: { sort: 'created', order: 'desc' } });
@@ -43,9 +50,10 @@ export function ReportsScreen() {
   return (
     <div className="screen">
       <PageHeader title={t('reports.title')} />
+      <SummaryTiles name="reports" load={(api, signal) => api.reports.summary({ signal })} tiles={TILES} />
       <TablePanel toolbar={<>
-        <SelectField label={t('reports.filter_type')} placeholder={t('common.all')} options={TYPE_OPTS} value={f.type} onChange={(e) => setF((c) => ({ ...c, type: pick(TYPES, e.target.value) }))} />
-        <SelectField label={t('reports.filter_status')} placeholder={t('common.all')} options={STATUS_OPTS} value={f.status} onChange={(e) => setF((c) => ({ ...c, status: pick(STATUSES, e.target.value) }))} />
+        <SelectMenuField filter label={t('reports.filter_type')} placeholder={t('common.all')} options={TYPE_OPTS} value={f.type} onChange={(v) => setF((c) => ({ ...c, type: pick(TYPES, v) }))} />
+        <SelectMenuField filter label={t('reports.filter_status')} placeholder={t('common.all')} options={STATUS_OPTS} value={f.status} onChange={(v) => setF((c) => ({ ...c, status: pick(STATUSES, v) }))} />
         {(f.type || f.status) && <Button variant="ghost" onClick={clear}>{t('common.clear_filters')}</Button>}
       </>}>
         <LoadState q={list.query} area="reports">{(page) => (

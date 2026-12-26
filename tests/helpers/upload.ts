@@ -6,3 +6,10 @@ export async function chooseFile(box: HTMLElement, name: string, type: string): 
   const input = box.querySelector('input[type="file"]') as HTMLInputElement;
   await act(async () => { fireEvent.change(input, { target: { files: [new File(['x'], name, { type })] } }); });
 }
+
+/** Dropping a file on an upload control's drop area, as a person dragging it from their desktop does. */
+export async function dropFile(box: HTMLElement, name: string, type: string): Promise<void> {
+  const area = box.querySelector('.drop-up') as HTMLElement;
+  const files = [new File(['x'], name, { type })];
+  await act(async () => { fireEvent.dragOver(area, { dataTransfer: { files } }); fireEvent.drop(area, { dataTransfer: { files } }); });
+}

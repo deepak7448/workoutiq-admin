@@ -4,33 +4,33 @@
      else is 404 (sign-in and sign-out are NextAuth's);
    - only this admin's own pages may call it (CSRF): a browser's Sec-Fetch-Site must say same-origin on every call,
      and a write must also carry this admin's Origin (OWASP "verify origin"; the session cookie is SameSite=Lax);
-   - the session must be in its limits (auth.ts: 30 minutes idle, 12 hours in all); an ended one is refused,
+   - the session must be in its 12 hour limit (auth.ts); an ended one is refused,
      its cookie cleared and its backend sign-in ended;
    - the staff member's backend token comes from the NextAuth session cookie and goes as `Authorization: Bearer`;
    - a token about to expire is refreshed first (one refresh shared by concurrent calls), and a 401 refreshes once and
-     repeats the call; new tokens and `lastSeen` are written back into the session cookie.
-   - bodies are capped (MAX_BODY_BYTES) and every call has a time limit. */
+     repeats the call; new tokens are written back into the session cookie.
+   - bodies are capped (MAX_BODY_BYTES) and every call has a time limit; answers stream back as they come (the
+     exercises CSV download), with their type and file name. */
 import { encode, getToken, type JWT } from 'next-auth/jwt';
 import { NextResponse, type NextRequest } from 'next/server';
 import type { CopyParams } from '@/shared/copy';
 import { ENDPOINTS } from '@/shared/lib/api/endpoints';
-import { sessionEndMsg } from '@/shared/lib/api/sessionLimits';
+import { SESSION_EXPIRED_MSG } from '@/shared/lib/api/sessionLimits';
 import { readEnv, type AdminEnv } from './env';
 import {
-  backendFetch, backendLogout, latestTokens, needsRefresh, nowS, refreshTokens, sessionEndReason,
-  SESSION_MAX_AGE_S, type BackendTokens,
+  backendFetch, backendLogout, latestTokens, needsRefresh, nowS, refreshTokens, sessionEndReason, sessionEndsAt,
+  type BackendTokens,
 } from './auth';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD']);
 /** Request headers passed on to the backend (cookies and the browser's own headers stay here). */
 const PASS_HEADERS = ['accept', 'accept-language', 'content-type', 'if-none-match'];
 /** Response headers passed back. */
-const RETURN_HEADERS = ['content-type', 'etag', 'retry-after', 'x-request-id'];
-/** The image limit is 5 MB; videos go straight to storage, never through here. */
+const RETURN_HEADERS = ['content-type', 'content-disposition', 'etag', 'retry-after', 'x-request-id'];
+/** Above the largest body sent through here: an image (5 MB) or an exercises CSV import (4 MB). Videos go straight
+    to storage, never through here. */
 export const MAX_BODY_BYTES = 6 * 1024 * 1024;
 const FORWARD_TIMEOUT_MS = 30_000;
-/** `lastSeen` is written back at most this often (a new cookie on every call buys nothing for a 30 minute limit). */
-const LAST_SEEN_STEP_S = 60;
 /** The cookie outlives the 12 hour limit by this much, only so a call just after it is told why it was refused. */
 const ENDED_NOTICE_S = 30 * 60;
 /** One path segment after decoding: ids are UUIDs or slugs. No '/', '\', '%' or control characters, so an encoded
@@ -106,7 +106,7 @@ export async function proxyToApi(req: NextRequest, segments: string[]): Promise<
   const ended = sessionEndReason(token, now);
   if (ended) {
     await backendLogout(token.tokens);
-    const out = errorResponse(401, ended, sessionEndMsg(ended).params);
+    const out = errorResponse(401, ended, SESSION_EXPIRED_MSG.params);
     out.cookies.set(cookie.name, '', { httpOnly: true, sameSite: 'lax', path: '/', secure: cookie.secure, maxAge: 0 });
     return out;
   }
@@ -121,11 +121,11 @@ export async function proxyToApi(req: NextRequest, segments: string[]): Promise<
     return true;
   };
   // Every answer (errors and aborted calls too, so a refreshed pair is never lost) carries the cookie back when the
-  // tokens changed or lastSeen is due. Its life never runs past the 12 hour limit (plus the notice time).
+  // tokens changed. Its life never runs past the session's end (plus the notice time); the end itself is kept.
   const withSession = async (out: NextResponse): Promise<NextResponse> => {
-    if (!refreshed && now - (token.lastSeen ?? 0) < LAST_SEEN_STEP_S) return out;
-    const maxAge = (token.signedInAt ?? now) + SESSION_MAX_AGE_S + ENDED_NOTICE_S - now;
-    const value = await encode({ token: { ...token, tokens: await latestTokens(tokens), lastSeen: now }, secret: env.authSecret, maxAge });
+    if (!refreshed) return out;
+    const maxAge = sessionEndsAt(token) + ENDED_NOTICE_S - now;
+    const value = await encode({ token: { ...token, tokens: await latestTokens(tokens) }, secret: env.authSecret, maxAge });
     out.cookies.set(cookie.name, value, { httpOnly: true, sameSite: 'lax', path: '/', secure: cookie.secure, maxAge });
     return out;
   };

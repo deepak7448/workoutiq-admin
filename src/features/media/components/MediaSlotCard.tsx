@@ -1,99 +1,84 @@
 'use client';
-/* One media slot of an exercise (Image or Video, prototype 7a): status, a labelled plate (the file itself isn't
-   shown: the server keeps it private until the CDN, API.md §19; never an invented image), the hint, the upload control (progress %, Cancel, "Still working", validation
-   error under it), Remove, and the slot's versions (each upload is kept; the current one is shown). */
+/* One media slot of an exercise (Image or Video, user mockup 2026-12-26): the head (icon tile, title, status), the
+   current file as a labelled plate (the file itself isn't shown: the server keeps it private until the CDN,
+   API.md §19; never an invented image), the drop area with the formats line (progress %, Cancel, "Still working",
+   validation error under it), Remove, and the slot's versions (each upload is kept; the current one is shown). */
 import { useRef, useState } from 'react';
 import { t } from '@/shared/copy';
-import { useAction } from '@/shared/hooks/useAction';
+import { useMediaUpload } from '@/shared/hooks/useMediaUpload';
 import { getApi } from '@/shared/lib/api';
-import { msgText } from '@/shared/lib/api/msg';
-import type { Lookups, UploadInput } from '@/shared/lib/api/types';
-import { validateMediaFile } from '@/shared/lib/domain/content';
-import { probeFile } from '@/shared/lib/files';
+import type { Lookups } from '@/shared/lib/api/types';
 import { fmtDate, fmtSize } from '@/shared/lib/format';
 import { staffName } from '@/shared/lib/people';
-import { useAnnounce } from '@/shared/store/announce';
 import { useToast } from '@/shared/store/toast';
 import type { MediaKind, MediaSlot } from '@/shared/types/admin';
 import { Button } from '@/shared/ui/Button';
+import { CardHead } from '@/shared/ui/Card';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { NoteBox, PlaceholderPlate } from '@/shared/ui/States';
 import { Tag } from '@/shared/ui/Tag';
-import { UploadField, type UploadPhase } from '@/shared/ui/UploadField';
+import { UploadField } from '@/shared/ui/UploadField';
 import { useCan } from '@/features/auth/components/Can';
-import { CardTitle } from '@/shared/ui/Card';
-import { slotHint, statusTag, versionsOf } from '../lib/media';
+import { slotFormats, statusTag, versionsOf } from '../lib/media';
 
 interface Props { exerciseId: string; exerciseName: string; kind: MediaKind; slot: MediaSlot; lookups: Lookups }
+
+const KIND = {
+  image: { title: 'media.slot_image', icon: 'image', art: 'image', upload: 'media.upload_image', drop: 'media.drop_title_image' },
+  video: { title: 'media.slot_video', icon: 'video', art: 'clapperboard', upload: 'media.upload_video', drop: 'media.drop_title_video' },
+} as const;
 
 export function MediaSlotCard({ exerciseId, exerciseName, kind, slot, lookups }: Props) {
   const canUpload = useCan('media', 'create');
   const canRemove = useCan('media', 'delete');
-  const [phase, setPhase] = useState<UploadPhase>('idle');
-  const [pct, setPct] = useState(0);
-  const [slow, setSlow] = useState(false);
-  const [error, setError] = useState('');
   const [confirm, setConfirm] = useState(false);
-  const [cancelled, setCancelled] = useState(false);
-  const cancelRef = useRef<AbortController | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  const act = useAction(`media-up-${kind}`);
+  const { phase, pct, slow, error, cancelled, upload, cancel } = useMediaUpload(exerciseId, lookups.uploadLimits, `media-up-${kind}`);
   const toast = useToast();
-  const say = useAnnounce();
   const lim = lookups.uploadLimits[kind];
-  const title = t(kind === 'image' ? 'media.slot_image' : 'media.slot_video');
-  const refocus = () => requestAnimationFrame(() => box.current?.querySelector<HTMLInputElement>('input[type="file"]')?.focus());
+  const k = KIND[kind];
+  const title = t(k.title);
 
-  const refuse = (text: string) => { setError(text); say(text, true); };
-  const upload = async (input: UploadInput) => {
-    // checked here first, so a file the server would refuse isn't sent at all (the server checks again)
-    const bad = validateMediaFile(kind, input.facts, lim);
-    if (bad) { setCancelled(false); refuse(msgText(bad)); return; }
-    const mine = new AbortController();
-    cancelRef.current = mine;
-    setError(''); setCancelled(false); setPct(0); setSlow(false); setPhase('uploading');
-    const r = await act.run((signal) => getApi().media.upload(exerciseId, kind, input, {
-      signal: AbortSignal.any([signal, mine.signal]),
-      onProgress: setPct, onSlow: () => setSlow(true), onChecking: () => setPhase('checking'),
-    }), { kind: 'upload', busy: t('media.status_uploading') });
-    if (cancelRef.current === mine) cancelRef.current = null;
-    setPhase('idle'); setSlow(false);
-    refocus();
-    if (r.ok) { toast.show(t(kind === 'image' ? 'media.toast_image_uploaded' : 'media.toast_video_uploaded'), 'success'); return; }
-    // Cancel: say what happened (one polite announcement from the live region below)
-    if (r.error.kind === 'cancelled') { setCancelled(true); return; }
-    if (r.error.kind === 'validation' && r.error.msg) refuse(msgText(r.error.msg));
+  const onFile = async (file: File) => {
+    await upload(file, kind);
+    // the control was replaced while uploading: focus goes back to the file picker
+    requestAnimationFrame(() => box.current?.querySelector<HTMLInputElement>('input[type="file"]')?.focus());
   };
 
-  const onFile = async (file: File) => upload({ file, facts: await probeFile(file, kind) });
-
   const busy = phase !== 'idle';
-  const tg = statusTag(busy ? 'uploading' : slot.status);
+  const shown = busy ? 'uploading' : slot.status;
+  const tg = statusTag(shown);
+  const currentFile = slot.status === 'ready' ? slot.current : null;
   const versions = versionsOf(slot);
   return (
     <section className="card" aria-labelledby={`slot-${kind}-h`} data-slot-kind={kind}>
-      <div className="card-head">
-        <CardTitle id={`slot-${kind}-h`}>{title}</CardTitle>
-        <Tag icon={tg.icon} tone={tg.tone}>{tg.text}</Tag>
-      </div>
-      {slot.status === 'ready' && slot.current
-        ? <PlaceholderPlate icon={kind === 'image' ? 'image' : 'movie'} title={t('media.ready_file', { name: slot.current.file_name })}><span className="cap">{t('media.ready_no_preview')}</span></PlaceholderPlate>
-        : <PlaceholderPlate icon={kind === 'image' ? 'image' : 'movie'} title={t('media.status_pending')} />}
+      {/* the detail page shows Media pending with a clock (mockup); the list keeps its own chip icons */}
+      <CardHead title={title} titleId={`slot-${kind}-h`} icon={k.icon} tone="accent"
+        actions={<Tag icon={shown === 'pending' ? 'schedule' : tg.icon} tone={tg.tone}>{tg.text}</Tag>} />
+      {currentFile && (
+        <PlaceholderPlate icon={k.icon} title={t('media.ready_file', { name: currentFile.file_name })}>
+          <span className="cap">{t('media.ready_no_preview')}</span>
+        </PlaceholderPlate>
+      )}
+      {!currentFile && !canUpload && <PlaceholderPlate icon={k.icon} title={t('media.status_pending')} />}
       <div ref={box} className="stack">
         {canUpload ? (
           <UploadField
-            chooseLabel={slot.status === 'ready' ? t('media.replace') : t(kind === 'image' ? 'media.upload_image' : 'media.upload_video')}
-            accept={lim.extensions.join(',')} hint={slotHint(kind, lim)} phase={phase} pct={pct} slow={slow}
+            chooseLabel={currentFile ? t('media.replace') : t(k.upload)}
+            empty={currentFile ? undefined : { icon: k.art, title: t(k.drop) }}
+            accept={lim.extensions.join(',')} hint={slotFormats(kind, lim)} phase={phase} pct={pct} slow={slow}
             progressText={(p) => t('media.upload_progress', { percent: p })} progressLabel={t('media.upload_progress_label')}
             checkingText={t('media.status_uploading')} cancelLabel={t('media.upload_cancel')}
-            onFile={(f) => void onFile(f)} onCancel={() => cancelRef.current?.abort()}
+            onFile={(f) => void onFile(f)} onCancel={cancel}
             error={error} />
-        ) : <p className="help">{slotHint(kind, lim)}</p>}
+        ) : <p className="help drop-hint">{slotFormats(kind, lim)}</p>}
         <div aria-live="polite">{cancelled && phase === 'idle' && <NoteBox icon="cancel">{t('media.upload_cancelled')}</NoteBox>}</div>
-        {canRemove && slot.status === 'ready' && !busy && (
+        {canRemove && currentFile && !busy && (
           <div><Button variant="danger" icon="delete" onClick={() => setConfirm(true)}>{t('media.remove')}</Button></div>
         )}
-        <h3 className="h3">{t('media.versions_title')}</h3>
+      </div>
+      <div className="media-versions stack">
+        <h3 className="h3">{t('media.versions_count', { n: versions.length })}</h3>
         {versions.length ? (
           <ul className="ver-list">
             {versions.map(({ file, current }) => (
@@ -104,7 +89,7 @@ export function MediaSlotCard({ exerciseId, exerciseName, kind, slot, lookups }:
               </li>
             ))}
           </ul>
-        ) : <p className="muted">{t('media.versions_none')}</p>}
+        ) : <NoteBox>{t('media.versions_none')}</NoteBox>}
       </div>
       <ConfirmDialog open={confirm} id={`media-rm-${kind}`} danger title={t('media.remove_title', { slot: title.toLowerCase(), name: exerciseName })}
         body={t('media.remove_body')} confirmLabel={t('media.remove_confirm')} onCancel={() => setConfirm(false)}

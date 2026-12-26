@@ -1,26 +1,37 @@
 'use client';
-/* Lightweight SVG area chart for the dashboard (no chart library), as the user's mockup (2026-12-24): a smooth line
-   with a soft fill under it, a dot per day, and a bubble with the value and date of the latest day (or the hovered
-   one). The plot is role="img" with a full text alternative (every point); the Chart | Table tabs show the same
-   data as a real table. A series of all zeros says so in one calm line over its flat baseline (`emptyText`). */
-import { useMemo, useState } from 'react';
+/* Lightweight SVG area chart for the dashboard (no chart library), as the user's mockup (2026-12-25): the head holds
+   the icon, title and lead with `summary` (total and trend) on its right; below it a smooth line with a soft fill, a
+   dot per day, and a value bubble only for the hovered day. The plot is role="img" with a full text alternative
+   (every point, so screen readers get the numbers). A series of all zeros says so in one calm
+   line over its flat baseline (`emptyText`). */
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { t } from '@/shared/copy';
 import { fmtDate, fmtNum } from '@/shared/lib/format';
 import type { SeriesPoint } from '@/shared/types/data';
 import { Card } from './Card';
-import { DataTable } from './DataTable';
 import type { IconName } from './Icon';
-import { TabPanel, Tabs } from './Tabs';
 
-// Wide and short so the dashboard fits one screen (user 2026-12-24); TOP leaves room for the value bubble.
-const W = 760, H = 184, LEFT = 44, RIGHT = 22, TOP = 34, BOTTOM = 28;
+// Drawn at the plot's real pixel width (one SVG unit = 1px), so text and dots keep their size on any screen; FALLBACK_W
+// until the width is measured. The hover bubble may rise above TOP (the SVG doesn't clip).
+const FALLBACK_W = 360, H = 168, LEFT = 36, RIGHT = 12, TOP = 10, BOTTOM = 24;
 const BASE = H - BOTTOM;
 const BUBBLE_W = 64, BUBBLE_H = 38;
+/** At most this many date labels under the plot, so 30 or 90 days don't crowd. */
+const MAX_DATE_LABELS = 7;
 
-const VIEWS = [
-  { value: 'chart', label: t('dashboard.chart_tab_chart') },
-  { value: 'table', label: t('dashboard.chart_tab_table') },
-];
+/** The element's width in px, kept up to date as the layout changes. */
+function useWidth(fallback: number) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(fallback);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([entry]) => setWidth(Math.max(200, Math.round(entry.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
 
 /** Five whole-number ticks from 0 (steps 1, 2, 5, 10, 20, 25, 50, 100 …). An all-zero series gets 0, 5, 10, so
     its flat line still sits on a real axis. */
@@ -47,33 +58,21 @@ function linePath(xy: [number, number][]): string {
 /** "11 Dec 2026" -> "11 Dec" */
 const dayLabel = (date: string) => fmtDate(date).split(' ').slice(0, 2).join(' ');
 
-export function AreaChart({ id, title, axisLabel, emptyText, points, srPrefix, icon, tone }: {
-  id: string; title: string; axisLabel: string; emptyText: string; points: SeriesPoint[]; srPrefix?: string; icon: IconName; tone: 'accent' | 'violet';
+export function AreaChart({ id, title, lead, summary, emptyText, points, srPrefix, icon, tone }: {
+  id: string; title: string; lead?: string; summary?: ReactNode; emptyText: string; points: SeriesPoint[]; srPrefix?: string; icon: IconName; tone: 'accent' | 'violet';
 }) {
-  const [view, setView] = useState('chart');
   return (
-    <Card className={`chart tone-${tone}`} title={title} titleId={`${id}-t`} icon={icon} tone={tone}
-      actions={<Tabs label={t('dashboard.chart_view_label', { title })} idPrefix={id} value={view} onChange={setView} tabs={VIEWS} />}>
-      <TabPanel idPrefix={id} value={view}>
-        {view === 'table' ? (
-          <DataTable
-            label={title}
-            rows={points}
-            rowKey={(p) => p.date}
-            pageSize={31}
-            columns={[
-              { id: 'date', header: t('dashboard.chart_axis_date'), cell: (p) => fmtDate(p.date), rowHeader: true },
-              { id: 'value', header: axisLabel, cell: (p) => fmtNum(p.value), num: true },
-            ]}
-          />
-        ) : <Plot id={id} title={title} emptyText={emptyText} points={points} srPrefix={srPrefix} />}
-      </TabPanel>
+    <Card className={`chart tone-${tone}`} title={title} titleId={`${id}-t`} icon={icon} tone={tone} lead={lead}
+      actions={summary && <div className="chart-sum">{summary}</div>}>
+      <AreaPlot title={title} emptyText={emptyText} points={points} srPrefix={srPrefix} />
     </Card>
   );
 }
 
-function Plot({ id, title, emptyText, points, srPrefix }: { id: string; title: string; emptyText: string; points: SeriesPoint[]; srPrefix?: string }) {
+/** The plot alone, for a chart inside another card (User details); wrap it in `.chart.tone-*` for its colours. */
+export function AreaPlot({ title, emptyText, points, srPrefix }: { title: string; emptyText: string; points: SeriesPoint[]; srPrefix?: string }) {
   const [hovered, setHovered] = useState<number | null>(null);
+  const [box, W] = useWidth(FALLBACK_W);
   // geometry depends on the points only, so hovering just moves the bubble
   const g = useMemo(() => {
     const max = Math.max(0, ...points.map((p) => p.value));
@@ -87,19 +86,14 @@ function Plot({ id, title, emptyText, points, srPrefix }: { id: string; title: s
     const line = linePath(xy);
     const area = xy.length ? `${line} L${xy[xy.length - 1][0]},${BASE} L${xy[0][0]},${BASE} Z` : '';
     const allZero = points.length > 0 && max === 0;
+    const labelEvery = Math.ceil(points.length / MAX_DATE_LABELS);
     const alt = [title, srPrefix, allZero && emptyText, points.map((p) => t('dashboard.chart_point_sr', { date: fmtDate(p.date), value: fmtNum(p.value) })).join(', ')].filter(Boolean).join('. ');
-    return { ticks, y, xy, line, area, slot, alt, allZero };
-  }, [points, title, emptyText, srPrefix]);
+    return { ticks, y, xy, line, area, slot, alt, allZero, labelEvery };
+  }, [points, title, emptyText, srPrefix, W]);
 
-  const active = hovered ?? points.length - 1;
   return (
-    <svg className="chart-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={g.alt} onPointerLeave={() => setHovered(null)}>
-      <defs>
-        <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" className="fill-top" />
-          <stop offset="1" className="fill-bottom" />
-        </linearGradient>
-      </defs>
+    <div className="chart-plot" ref={box}>
+    <svg className="chart-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={g.alt} onPointerLeave={() => setHovered(null)}>
       {g.ticks.map((v) => (
         <g key={v} aria-hidden="true">
           <line className="grid-line" x1={LEFT} x2={W - RIGHT} y1={g.y(v)} y2={g.y(v)} />
@@ -107,26 +101,27 @@ function Plot({ id, title, emptyText, points, srPrefix }: { id: string; title: s
         </g>
       ))}
       <g aria-hidden="true">
-        <path className="area" d={g.area} fill={`url(#${id}-fill)`} />
+        <path className="area" d={g.area} />
         <path className="line" d={g.line} pathLength={1} />
         {g.xy.map(([x, y], i) => (
           <g key={points[i].date}>
-            {i % 2 === 0 && <text className="axis-txt" x={x} y={H - 6} textAnchor="middle">{dayLabel(points[i].date)}</text>}
-            {i !== active && <circle className="dot" cx={x} cy={y} r={3} />}
+            {i % g.labelEvery === 0 && <text className="axis-txt" x={x} y={H - 6} textAnchor="middle">{dayLabel(points[i].date)}</text>}
+            {i !== hovered && <circle className="dot" cx={x} cy={y} r={3} />}
             <rect className="hit" x={x - g.slot / 2} y={TOP} width={g.slot} height={BASE - TOP} onPointerEnter={() => setHovered(i)} />
           </g>
         ))}
         {/* between the top and middle grid lines (0, 5, 10), so no line runs through the words */}
         {g.allZero && <text className="chart-empty" x={LEFT + (W - LEFT - RIGHT) / 2} y={TOP + (BASE - TOP) / 4 + 5} textAnchor="middle">{emptyText}</text>}
-        {points[active] && <Bubble at={g.xy[active]} point={points[active]} />}
+        {hovered != null && points[hovered] && <Bubble at={g.xy[hovered]} point={points[hovered]} width={W} />}
       </g>
     </svg>
+    </div>
   );
 }
 
 /** The highlighted point: a ringed dot and a "value / date" bubble above it, kept inside the plot. */
-function Bubble({ at: [x, y], point }: { at: [number, number]; point: SeriesPoint }) {
-  const bx = Math.min(Math.max(x - BUBBLE_W / 2, LEFT), W - BUBBLE_W);
+function Bubble({ at: [x, y], point, width }: { at: [number, number]; point: SeriesPoint; width: number }) {
+  const bx = Math.min(Math.max(x - BUBBLE_W / 2, LEFT), width - BUBBLE_W);
   const by = y - BUBBLE_H - 10;
   return (
     <g className="bubble">

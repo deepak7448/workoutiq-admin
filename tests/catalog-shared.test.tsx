@@ -12,7 +12,7 @@ import { EXERCISE_MUSCLES } from './fake-api/data';
 
 function Harness({ error, itemErrors }: { error?: string; itemErrors?: Record<number, string> }) {
   const [v, setV] = useState(['First', '']);
-  return <ListField id="f-steps" legend="Steps" value={v} onChange={setV} addLabel="Add step" removeLabel={(n) => `Remove step ${n}`} required error={error} itemErrors={itemErrors} />;
+  return <ListField id="f-steps" legend="Steps" placeholder="Describe one step" value={v} onChange={setV} addLabel="Add step" removeLabel={(n) => `Remove step ${n}`} required error={error} itemErrors={itemErrors} />;
 }
 
 describe('ListField', () => {

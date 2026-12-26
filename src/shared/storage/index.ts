@@ -74,4 +74,7 @@ export function removeKey(key: string, kind: 'local' | 'session' = 'local'): voi
 export const STORAGE_KEYS = {
   session: 'session.v1',
   navCollapsed: 'nav-collapsed.v1',
+  exercisesView: 'exercises-view.v1',
+  nutritionView: 'nutrition-view.v1',
+  dashboardDays: 'dashboard-days.v1',
 } as const;

@@ -12,11 +12,12 @@ import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
 import { DataTable, type Column } from '@/shared/ui/DataTable';
 import { Dialog } from '@/shared/ui/Dialog';
-import { SelectField, TextField } from '@/shared/ui/Field';
+import { TextField } from '@/shared/ui/Field';
 import { FilterChips } from '@/shared/ui/FilterChips';
 import { NoValue } from '@/shared/ui/NoValue';
-import { Pager } from '@/shared/ui/Pager';
+import { Pager, pageNumbers } from '@/shared/ui/Pager';
 import { SearchField } from '@/shared/ui/SearchField';
+import { SelectMenuField } from '@/shared/ui/SelectMenu';
 import { TablePanel } from '@/shared/ui/TablePanel';
 import { RelativeDate } from '@/shared/ui/RelativeDate';
 import { SaveBar } from '@/shared/ui/SaveBar';
@@ -34,12 +35,6 @@ describe('fields', () => {
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAccessibleDescription('Shown in the app Enter a name.');
     expect(screen.getByText('Enter a name.').closest('.field-err')).not.toBeNull();
-  });
-  it('select has an empty choice by default and none with placeholder=null', () => {
-    const { rerender } = wrap(<SelectField label="Level" options={[{ value: 'a', label: 'A' }]} />);
-    expect(screen.getAllByRole('option')).toHaveLength(2);
-    rerender(<Providers><div data-app-root><SelectField label="Level" placeholder={null} options={[{ value: 'a', label: 'A' }]} /></div></Providers>);
-    expect(screen.getAllByRole('option')).toHaveLength(1);
   });
 });
 
@@ -185,6 +180,43 @@ const COLS: Column<Row>[] = [
   { id: 'name', header: 'Name', cell: (r) => r.name, sortValue: (r) => r.name, rowHeader: true },
   { id: 'sets', header: 'Sets', cell: (r) => r.sets, sortValue: (r) => r.sets, num: true },
 ];
+
+describe('pager', () => {
+  it('page numbers: first, last, current ±1, "…" for gaps of two or more', () => {
+    expect(pageNumbers(1, 5)).toEqual([1, 2, 3, 4, 5]);
+    expect(pageNumbers(1, 12)).toEqual([1, 2, '…', 12]);
+    expect(pageNumbers(3, 12)).toEqual([1, 2, 3, 4, '…', 12]);
+    // a gap that would hide one page shows it
+    expect(pageNumbers(4, 12)).toEqual([1, 2, 3, 4, 5, '…', 12]);
+    expect(pageNumbers(6, 12)).toEqual([1, '…', 5, 6, 7, '…', 12]);
+    expect(pageNumbers(12, 12)).toEqual([1, '…', 11, 12]);
+  });
+  it('both modes use the same chevron buttons named Previous / Next; "Page X of Y" only without numbers', () => {
+    const base = { total: 60, start: 1, end: 25, page: 1, pageCount: 3, hasPrev: false, hasNext: true, prev: vi.fn(), next: vi.fn() };
+    const pageOf = t('pagination.page_of', { page: 1, pages: 3 });
+    const checkArrows = () => {
+      const prev = screen.getByRole('button', { name: t('pagination.prev') });
+      const next = screen.getByRole('button', { name: t('pagination.next') });
+      for (const b of [prev, next]) {
+        expect(b).toHaveClass('icon-btn');
+        expect(b.textContent).toBe('');
+      }
+      expect(prev).toHaveAttribute('aria-disabled', 'true');
+      expect(next).not.toHaveAttribute('aria-disabled');
+    };
+    const { rerender } = wrap(<Pager pager={base} />);
+    checkArrows(); // keyset: no numbers, so it says the page
+    expect(screen.getByText(pageOf)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t('pagination.page_n', { page: 1 }) })).toBeNull();
+    rerender(<Providers><div data-app-root><Pager pager={{ ...base, goTo: vi.fn(), pageSize: 25, setPageSize: vi.fn() }} /></div></Providers>);
+    checkArrows();
+    expect(screen.queryByText(pageOf)).toBeNull();
+    expect(screen.getByRole('button', { name: t('pagination.page_n', { page: 1 }) })).toHaveAttribute('aria-current', 'page');
+    // the short visible label "Rows:", the full accessible name
+    expect(screen.getByText(t('pagination.rows_short'))).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: t('pagination.rows_per_page') })).toBeInTheDocument();
+  });
+});
 
 describe('data table', () => {
   it('sorts with aria-sort and paginates', async () => {
@@ -332,7 +364,7 @@ describe('table panel', () => {
     wrap(
       <TablePanel toolbar={<>
         <SearchField label="Search exercises" value="" onChange={vi.fn()} />
-        <SelectField label="Category" placeholder="All" options={[{ value: 'chest', label: 'Chest' }]} value="" onChange={vi.fn()} />
+        <SelectMenuField filter label="Category" placeholder="All" options={[{ value: 'chest', label: 'Chest' }]} value="" onChange={vi.fn()} />
       </>}>
         <DataTable rows={[{ id: 'a' }]} columns={[{ id: 'id', header: 'ID', cell: (r: { id: string }) => r.id }]} rowKey={(r) => r.id} label="Things" />
         <Pager pager={pager} />
@@ -340,9 +372,9 @@ describe('table panel', () => {
     );
     const panel = screen.getByRole('table', { name: 'Things' }).closest('.tpanel')!;
     expect(panel.querySelector('.tpanel-bar')).toContainElement(screen.getByLabelText('Search exercises'));
-    expect(screen.getByLabelText('Category').closest('.sel-wrap')!.querySelector('.sel-btn')).toHaveAttribute('data-label', 'Category');
+    expect(screen.getByRole('combobox', { name: 'Category' })).toHaveTextContent('CategoryAll');
     expect(panel).toContainElement(screen.getByRole('navigation', { name: t('pagination.label') }));
-    expect(screen.getByRole('button', { name: t('pagination.prev') })).toHaveClass('btn-quiet');
+    expect(screen.getByRole('button', { name: t('pagination.prev') })).toHaveClass('icon-btn');
   });
   it('without a toolbar it is just the card', () => {
     const { container } = wrap(<TablePanel><p>Rows</p></TablePanel>);

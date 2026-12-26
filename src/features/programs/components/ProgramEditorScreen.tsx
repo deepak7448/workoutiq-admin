@@ -1,8 +1,7 @@
 'use client';
-/* /programs/new and /programs/[id]: loads the program (when editing), the exercise list (names, draft state and
-   defaults, indexed by id once) and the workout categories in one cancellable query, then shows the editor, or the
-   read-only view for a role without edit. A role without create sees the no-create note on /programs/new. */
-import { useMemo } from 'react';
+/* /programs/new and /programs/[id]: loads the program (when editing) and the workout categories in one cancellable
+   query, then shows the editor, or the read-only view for a role without edit. Exercises are added with a picker
+   that searches the server. A role without create sees the no-create note on /programs/new. */
 import { NoCreateNote, useCan } from '@/features/auth/components/Can';
 import { t } from '@/shared/copy';
 import { PageHeader } from '@/shared/layout/PageHeader';
@@ -11,12 +10,11 @@ import { human } from '@/shared/lib/format';
 import { NotFoundState, LoadState } from '@/shared/ui/States';
 import { StatusTag } from '@/shared/ui/Tag';
 import type { AdminProgram } from '@/shared/types/admin';
-import { toExerciseLite, type ExerciseLite } from '../lib/draft';
 import { AccessTag } from './AccessTag';
 import { ProgramForm } from './ProgramForm';
 import { ProgramReadOnly } from './ProgramReadOnly';
 
-interface EditorData { program: AdminProgram | null; exercises: ExerciseLite[]; categories: { value: string; label: string }[] }
+interface EditorData { program: AdminProgram | null; categories: { value: string; label: string }[] }
 
 const LEVEL_OPTIONS = ['beginner', 'intermediate', 'advanced'].map((v) => ({ value: v, label: human(v) }));
 const listCrumb = () => ({ label: t('programs.title'), href: '/programs' });
@@ -26,16 +24,9 @@ export function ProgramEditorScreen({ id }: { id: string | null }) {
   const canEdit = useCan('programs', id ? 'edit' : 'create');
   const blocked = !id && !canCreate;
   const q = useQuery<EditorData>(blocked ? null : `programs:editor:${id ?? '+new'}`, async (api, signal) => {
-    const [program, exercises, lookups] = await Promise.all([
-      id ? api.programs.get(id, { signal }) : Promise.resolve(null),
-      api.exercises.all({ signal }),
-      api.lookups({ signal }),
-    ]);
-    return { program, exercises: exercises.map(toExerciseLite), categories: lookups.workoutCategories.map((c) => ({ value: c.id, label: c.name })) };
+    const [program, lookups] = await Promise.all([id ? api.programs.get(id, { signal }) : Promise.resolve(null), api.lookups({ signal })]);
+    return { program, categories: lookups.workoutCategories.map((c) => ({ value: c.id, label: c.name })) };
   });
-  const exercises = q.data?.exercises;
-  const exById = useMemo(() => new Map((exercises ?? []).map((e) => [e.id, e])), [exercises]);
-  const exOptions = useMemo(() => (exercises ?? []).map((e) => ({ value: e.id, label: e.draft ? `${e.name} (${t('common.draft_tag')})` : e.name })), [exercises]);
 
   if (blocked) {
     return (
@@ -61,7 +52,7 @@ export function ProgramEditorScreen({ id }: { id: string | null }) {
   if (q.status === 'ok' && q.data && (!q.data.program || canEdit)) {
     return (
       <div className="screen">
-        <ProgramForm key={id ?? 'new'} header={header} program={q.data.program} exById={exById} exOptions={exOptions} categories={q.data.categories} levelOptions={LEVEL_OPTIONS} />
+        <ProgramForm key={id ?? 'new'} header={header} program={q.data.program} categories={q.data.categories} levelOptions={LEVEL_OPTIONS} />
       </div>
     );
   }
@@ -70,7 +61,7 @@ export function ProgramEditorScreen({ id }: { id: string | null }) {
       <PageHeader {...header} />
       <LoadState q={q} area="programs" shape="form">
         {(data) => data.program && (
-          <ProgramReadOnly program={data.program} exById={exById} categoryName={data.categories.find((c) => c.value === data.program?.category_id)?.label ?? ''} />
+          <ProgramReadOnly program={data.program} categoryName={data.categories.find((c) => c.value === data.program?.category_id)?.label ?? ''} />
         )}
       </LoadState>
     </div>

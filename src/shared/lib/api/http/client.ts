@@ -7,7 +7,7 @@
 import { hasCopy, type CopyKey, type CopyParams } from '@/shared/copy';
 import { notifyChange } from '../changes';
 import { ApiError, type ApiErrorKind, type Msg } from '../errors';
-import type { ListQuery, Page } from '../types';
+import type { ListQuery } from '../types';
 
 const API_BASE = '/api/v1';
 const TIMEOUT_MS = 30_000;
@@ -16,17 +16,21 @@ export interface RequestInit {
   query?: Record<string, string | number | null | undefined>;
   /** JSON body (sent as application/json). */
   json?: unknown;
-  /** Raw body (an image file), sent with its own type. */
+  /** Raw body (an image or CSV file), sent with its own type. */
   file?: Blob;
+  /** The answer's type when it isn't JSON (a CSV download). */
+  accept?: string;
   signal?: AbortSignal;
 }
 
+/** A field problem as the server sends it. */
+export interface ServerField { key: string; params?: CopyParams }
 /** The server's error envelope (API.md §2). */
-interface ServerError {
+export interface ServerError {
   code: string;
   message_key: string;
   params?: CopyParams;
-  fields?: Record<string, { key: string; params?: CopyParams }>;
+  fields?: Record<string, ServerField>;
   details?: Record<string, unknown>;
   request_id?: string;
 }
@@ -40,6 +44,8 @@ function urlFor(path: string, query?: RequestInit['query']): string {
 
 /** A copy key the admin has, else null (the screen then shows its own offline / server / conflict line). */
 const knownKey = (key: string | undefined): CopyKey | null => (key && hasCopy(key) ? (key as CopyKey) : null);
+/** An unknown field key becomes errors.field_invalid, so a field always says something. */
+export const fieldMsg = (f: ServerField): Msg => ({ key: knownKey(f.key) ?? 'errors.field_invalid', params: f.params });
 
 function kindOf(status: number, code: string): ApiErrorKind {
   if (status === 401 || code === 'account_suspended') return 'unauthenticated';
@@ -60,14 +66,14 @@ export function errorFrom(status: number, body: unknown): ApiError {
   const key = (kind === 'conflict' && knownKey(`conflict.${reason}`)) || knownKey(e.message_key);
   const message: Msg | undefined = key ? { key, params: e.params } : undefined;
   const fields = e.fields && Object.keys(e.fields).length
-    ? Object.fromEntries(Object.entries(e.fields).map(([path, f]) => [path, { key: knownKey(f.key) ?? 'errors.field_invalid', params: f.params } satisfies Msg]))
+    ? Object.fromEntries(Object.entries(e.fields).map(([path, f]) => [path, fieldMsg(f)]))
     : undefined;
   return new ApiError(kind, { message, fields, details: e.details, code: e.code, requestId: e.request_id });
 }
 
 /** fetch with the caller's signal plus a timeout. Network failure -> offline, timeout -> server, abort -> cancelled. */
 async function send(method: string, url: string, init: RequestInit): Promise<Response> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: init.accept ?? 'application/json' };
   let body: BodyInit | undefined;
   if (init.file) { body = init.file; headers['Content-Type'] = init.file.type || 'application/octet-stream'; }
   else if (init.json !== undefined) { body = JSON.stringify(init.json); headers['Content-Type'] = 'application/json'; }
@@ -96,6 +102,13 @@ export async function request<T>(method: string, path: string, init: RequestInit
   return body as T;
 }
 
+/** A file download (the exercises CSV): the answer's bytes, or an ApiError from its JSON error body. */
+export async function requestBlob(path: string, init: RequestInit): Promise<Blob> {
+  const res = await send('GET', urlFor(path, init.query), init);
+  if (!res.ok) throw errorFrom(res.status, await readJson(res));
+  return res.blob();
+}
+
 /** A write: on success the screens showing data re-read it (changes.ts). */
 export async function mutate<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, init: RequestInit = {}): Promise<T> {
   const out = await request<T>(method, path, init);
@@ -103,8 +116,6 @@ export async function mutate<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', pat
   return out;
 }
 
-/** The server's page size cap (API.md §19). */
-const MAX_LIMIT = 500;
 /** The server refuses a longer search (API.md §19 "Lists": q is 1-80 characters). */
 const MAX_Q = 80;
 /** One page of a server-paged list: filters, search, sort and cursor as query parameters ('' and null are left out). */
@@ -115,20 +126,9 @@ export function listQuery(o: ListQuery<unknown, string>): RequestInit['query'] {
     sort: o.sort,
     order: o.order,
     cursor: o.cursor,
+    page: o.page,
     limit: o.limit,
   };
-}
-
-/** A whole bounded catalogue list for pickers (exercises, foods …: a few hundred rows): every page, in order. */
-export async function allPages<T>(path: string, signal?: AbortSignal): Promise<T[]> {
-  const items: T[] = [];
-  let cursor: string | null = null;
-  do {
-    const page: Page<T> = await request<Page<T>>('GET', path, { query: { limit: MAX_LIMIT, cursor }, signal });
-    items.push(...page.items);
-    cursor = page.next_cursor;
-  } while (cursor);
-  return items;
 }
 
 /** PUT the bytes to a presigned storage URL with exactly the headers the API gave (no cookies: it's storage).

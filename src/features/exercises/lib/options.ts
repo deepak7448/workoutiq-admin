@@ -18,14 +18,12 @@ export const statusOptions = (): Option[] => [
 
 /** "Media pending" / "1 of 2 ready" / "Ready" from the two slots. */
 const readyCount = (m: AdminExercise['media'] | undefined) => (m ? (m.image.status === 'ready' ? 1 : 0) + (m.video.status === 'ready' ? 1 : 0) : 0);
-/** At least one of the image and video is ready. */
-export const hasMedia = (m: AdminExercise['media'] | undefined) => readyCount(m) > 0;
 export function mediaSummary(m: AdminExercise['media'] | undefined): string {
   const n = readyCount(m);
   return n === 0 ? t('media.status_pending') : n === 2 ? t('media.status_ready') : t('media.media_partial', { n });
 }
 
-export interface ExerciseFilters { q: string; category: string; equipment: string; difficulty: string; status: string }
-export const NO_FILTERS: ExerciseFilters = { q: '', category: '', equipment: '', difficulty: '', status: '' };
+export interface ExerciseFilters { q: string; category: string; equipment: string; difficulty: string; type: string; status: string }
+export const NO_FILTERS: ExerciseFilters = { q: '', category: '', equipment: '', difficulty: '', type: '', status: '' };
 export const hasFilters = (f: ExerciseFilters) => Object.values(f).some(Boolean);
 

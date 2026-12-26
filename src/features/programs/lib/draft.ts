@@ -6,18 +6,18 @@ import type { AdminExercise, AdminProgram } from '@/shared/types/admin';
 import type { Access, Difficulty, Id, ScheduleDay } from '@/shared/types/data';
 import { fieldId as fid } from '@/shared/lib/fieldPaths';
 
-/** What the editor needs to know about an exercise (names, draft state, defaults when added). */
-export interface ExerciseLite { id: Id; name: string; draft: boolean; sets: number; reps: string; rest: number }
+/** What a picked exercise gives a new routine row: its name and its recommended sets, reps and rest. */
+export interface ExerciseLite { id: Id; name: string; sets: number; reps: string; rest: number }
 export const toExerciseLite = (e: AdminExercise): ExerciseLite => ({
   id: e.id,
   name: e.name,
-  draft: e.status === 'draft',
   sets: clampInt(parseInt(e.recommended_sets, 10), 1, 10, 3),
   reps: (e.recommended_reps || '').replace(/ .*$/, ''),
   rest: clampInt(parseInt(e.recommended_rest, 10), 0, 600, 60),
 });
 
-export interface RowDraft { key: number; exercise_id: Id; sets: string; reps: string; rest_s: string; notes: string | null }
+/** `name`: the exercise's name (shown only; the program sends ids). */
+export interface RowDraft { key: number; exercise_id: Id; name: string; sets: string; reps: string; rest_s: string; notes: string | null }
 /** `id` is the server's for a saved routine; a routine added here has a local id (`r2`) that is never sent (isNew). */
 export interface RoutineDraft { id: Id; isNew: boolean; name: string; focus: string; exercises: RowDraft[] }
 export interface ProgramDraft {
@@ -34,6 +34,8 @@ export type EditorAction =
   | { type: 'routine'; ri: number; field: 'name' | 'focus'; value: string }
   | { type: 'add_routine' }
   | { type: 'remove_routine'; ri: number }
+  /** A copy of routine `ri` right after it, called `name` (a new routine: a local id, fresh row keys). */
+  | { type: 'duplicate_routine'; ri: number; name: string }
   | { type: 'add_exercise'; ri: number; ex: ExerciseLite }
   | { type: 'remove_exercise'; ri: number; ei: number }
   | { type: 'row'; ri: number; ei: number; field: RowField; value: string }
@@ -57,7 +59,7 @@ export function initEditor(p: AdminProgram | null): EditorState {
   let seq = 0;
   const routines = p.routines.map((r) => ({
     id: r.id, isNew: false, name: r.name, focus: r.focus,
-    exercises: r.exercises.map((e) => ({ key: ++seq, exercise_id: e.exercise_id, sets: String(e.sets), reps: e.reps, rest_s: String(e.rest_s), notes: e.notes })),
+    exercises: r.exercises.map((e) => ({ key: ++seq, exercise_id: e.exercise_id, name: e.name, sets: String(e.sets), reps: e.reps, rest_s: String(e.rest_s), notes: e.notes })),
   }));
   // a stored schedule always has the seven days in order; rebuild it so bad data can't drop a day
   const byDay = new Map(p.schedule.map((s) => [s.day, s.routine_id]));
@@ -69,6 +71,14 @@ export function initEditor(p: AdminProgram | null): EditorState {
       schedule: WEEKDAYS.map((day) => ({ day, routine_id: byDay.get(day) ?? null })), routines,
     },
   };
+}
+
+/** A local id for a routine added here (`r2`), not taken by any routine in the draft. */
+function newRoutineId(routines: RoutineDraft[]): Id {
+  const taken = new Set(routines.map((r) => r.id));
+  let n = routines.length + 1;
+  while (taken.has(`r${n}`)) n++;
+  return `r${n}`;
 }
 
 const patchRoutine = (d: ProgramDraft, ri: number, fn: (r: RoutineDraft) => RoutineDraft): ProgramDraft =>
@@ -83,11 +93,14 @@ export function editorReducer(s: EditorState, a: EditorAction): EditorState {
     case 'set': return next({ ...d, [a.field]: a.value });
     case 'day': return next({ ...d, schedule: d.schedule.map((x, i) => (i === a.index ? { ...x, routine_id: a.routineId } : x)) });
     case 'routine': return next(patchRoutine(d, a.ri, (r) => ({ ...r, [a.field]: a.value })));
-    case 'add_routine': {
-      const taken = new Set(d.routines.map((r) => r.id));
-      let n = d.routines.length + 1;
-      while (taken.has(`r${n}`)) n++;
-      return next({ ...d, routines: [...d.routines, { id: `r${n}`, isNew: true, name: '', focus: '', exercises: [] }] });
+    case 'add_routine':
+      return next({ ...d, routines: [...d.routines, { id: newRoutineId(d.routines), isNew: true, name: '', focus: '', exercises: [] }] });
+    case 'duplicate_routine': {
+      const source = d.routines[a.ri];
+      if (!source) return s;
+      let seq = s.seq;
+      const copy: RoutineDraft = { ...source, id: newRoutineId(d.routines), isNew: true, name: a.name, exercises: source.exercises.map((x) => ({ ...x, key: ++seq })) };
+      return next({ ...d, routines: d.routines.toSpliced(a.ri + 1, 0, copy) }, seq);
     }
     case 'remove_routine': {
       const gone = d.routines[a.ri];
@@ -99,7 +112,7 @@ export function editorReducer(s: EditorState, a: EditorAction): EditorState {
       });
     }
     case 'add_exercise': {
-      const row: RowDraft = { key: s.seq + 1, exercise_id: a.ex.id, sets: String(a.ex.sets), reps: a.ex.reps, rest_s: String(a.ex.rest), notes: null };
+      const row: RowDraft = { key: s.seq + 1, exercise_id: a.ex.id, name: a.ex.name, sets: String(a.ex.sets), reps: a.ex.reps, rest_s: String(a.ex.rest), notes: null };
       return next(patchRoutine(d, a.ri, (r) => ({ ...r, exercises: [...r.exercises, row] })), s.seq + 1);
     }
     case 'remove_exercise': return next(patchRoutine(d, a.ri, (r) => ({ ...r, exercises: r.exercises.filter((_, i) => i !== a.ei) })));
@@ -139,9 +152,11 @@ export function validateDraft(d: ProgramDraft): FieldErrors {
 }
 
 export { fid };
-export const addSelectId = (ri: number) => `prog-add-${ri}`;
+export const addPickerId = (ri: number) => `prog-add-${ri}`;
+/** The routine's "Add exercise" button, which shows the picker. */
+export const addButtonId = (ri: number) => `prog-add-btn-${ri}`;
 /** Where an error-summary link sends focus: the field, or the control that fixes the problem. */
 export function errorTarget(path: string): string {
   const m = /^routines\[(\d+)\]\.exercises$/.exec(path);
-  return m ? addSelectId(Number(m[1])) : fid(path);
+  return m ? addPickerId(Number(m[1])) : fid(path);
 }

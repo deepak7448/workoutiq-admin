@@ -2,6 +2,7 @@
    copy and stores who + the role (no tokens) for the single can() gate; sign-out ends the NextAuth session; media
    uploads (image: one PUT; video: start -> storage PUT -> complete -> poll); and paged lists' query parameters. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { tn } from '@/shared/copy';
 import { __setApiForTests, getApi } from '@/shared/lib/api';
 import { createHttpApi } from '@/shared/lib/api/http/api';
 import { msgText } from '@/shared/lib/api/msg';
@@ -94,8 +95,7 @@ describe('S8 / S1: an ended session in the browser', () => {
     expect(sessionEndNote()).toEqual({ key: 'sign_in.session_ended' });
   });
   it.each([
-    ['session_idle', { minutes: 30 }, 'You were signed out after 30 minutes without activity. Sign in again.'],
-    ['session_expired', { hours: 12 }, 'You were signed out because staff sign-ins last 12 hours. Sign in again.'],
+    ['session_expired', { hours: 12 }, 'Your sign-in time ended, so you were signed out. Sign in again.'],
   ])('%s: the sign-in page says why', async (code, params, text) => {
     await signedIn();
     fetchMock.mockResolvedValueOnce(json(401, { error: { code, message_key: `errors.${code}`, params } }));
@@ -110,6 +110,23 @@ describe('lists and writes', () => {
     fetchMock.mockResolvedValueOnce(json(200, { items: [], next_cursor: null, total: 0 }));
     await createHttpApi().users.list({ q: ' diya ', filters: { role: 'support', plan: '', last_active: 'over_30d' }, sort: 'name', order: 'asc', cursor: 'c1', limit: 25 });
     expect(calls()).toEqual(['GET /api/v1/admin/users?role=support&last_active=over_30d&q=diya&sort=name&order=asc&cursor=c1&limit=25']);
+  });
+  it('user page: activity, role and password reset paths; a 409 says why; a 429 becomes the wait in minutes', async () => {
+    const api = createHttpApi();
+    fetchMock.mockResolvedValueOnce(json(200, {}));
+    await api.users.activity('u 1', { days: 14 });
+    fetchMock.mockResolvedValueOnce(json(200, {}));
+    await api.users.setRole('u1', 'support');
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 202 }));
+    await api.users.sendPasswordReset('u1');
+    expect(calls()).toEqual(['GET /api/v1/admin/users/u%201/activity?days=14', 'PATCH /api/v1/admin/users/u1/role', 'POST /api/v1/admin/users/u1/password-reset']);
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1].body))).toEqual({ role: 'support' });
+    fetchMock.mockResolvedValueOnce(json(409, { error: { code: 'conflict', message_key: 'errors.conflict', details: { reason: 'no_password' } } }));
+    await expect(api.users.sendPasswordReset('u1')).rejects.toMatchObject({ kind: 'conflict', msg: { key: 'conflict.no_password' } });
+    fetchMock.mockResolvedValueOnce(json(429, { error: { code: 'rate_limited', message_key: 'errors.rate_limited', params: { retry_after_s: 125 } } }));
+    const refused = await api.users.sendPasswordReset('u1').catch((e: unknown) => e);
+    expect(refused).toMatchObject({ kind: 'validation', code: 'rate_limited' });
+    expect(msgText((refused as { msg: Parameters<typeof msgText>[0] }).msg)).toBe(tn('users.reset_rate_limited', 3));
   });
   it('food numbers typed as text are sent as numbers', async () => {
     fetchMock.mockResolvedValueOnce(json(200, {}));
@@ -163,7 +180,7 @@ describe('media uploads', () => {
     storage.put.mockResolvedValueOnce(undefined);
     await expect(createHttpApi().media.upload('squat', 'video', { file: video, facts })).rejects.toMatchObject({ msg: { key: 'media.error_video_too_long_short' } });
   });
-  it('a check that never ends stops polling after 10 minutes and fails (polls would keep the idle timer alive)', async () => {
+  it('a check that never ends stops polling after 10 minutes and fails', async () => {
     vi.useFakeTimers();
     fetchMock
       .mockResolvedValueOnce(json(201, { id: 'up3', status: 'awaiting_upload', upload_url: 'https://storage.example.test/put', upload_headers: {} }))

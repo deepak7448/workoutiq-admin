@@ -20,6 +20,7 @@ import { devSignInAs } from './fake-api/server';
 import { nav } from './helpers/next';
 import { rangeText } from './helpers/pages';
 import { renderScreen } from './helpers/people';
+import { choose } from './helpers/choose';
 
 const N = EXERCISES.length;
 const byName = [...EXERCISES].map((e) => e.name).sort(new Intl.Collator('en', { numeric: true, sensitivity: 'base' }).compare);
@@ -38,7 +39,7 @@ describe('server-paged table (Exercises)', () => {
     const user = userEvent.setup();
     showExercises();
     expect(await screen.findByText(rangeText(N))).toBeInTheDocument();
-    expect(screen.getByText(t('pagination.page_of', { page: 1, pages: Math.ceil(N / 25) }))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t('pagination.page_n', { page: 1 }) })).toHaveAttribute('aria-current', 'page');
     expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(26); // header + 25
     expect(prevBtn()).toHaveAttribute('aria-disabled', 'true');
     await user.click(nextBtn());
@@ -74,7 +75,7 @@ describe('server-paged table (Exercises)', () => {
     await screen.findByText(rangeText(N));
     await user.click(nextBtn());
     await screen.findByText(rangeText(N, 2));
-    await user.selectOptions(screen.getByLabelText(t('exercises.filter_difficulty')), 'beginner');
+    await choose(user, screen.getByRole('combobox', { name: t('exercises.filter_difficulty') }), 'Beginner');
     const n = EXERCISES.filter((e) => e.difficulty === 'beginner').length;
     expect(await screen.findByText(rangeText(n))).toBeInTheDocument();
     expect(prevBtn()).toHaveAttribute('aria-disabled', 'true');

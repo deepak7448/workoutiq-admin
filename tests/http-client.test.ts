@@ -1,7 +1,7 @@
 /* The one http client: the server's error envelope -> ApiError (kind, copy, bracketed field paths, details,
    request id), query strings, offline / cancelled, and following pages. fetch is mocked. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { allPages, errorFrom, request } from '@/shared/lib/api/http/client';
+import { errorFrom, request } from '@/shared/lib/api/http/client';
 
 const envelope = (e: Record<string, unknown>) => ({ error: { code: 'x', message_key: 'x', params: {}, fields: {}, details: {}, request_id: 'req-1', ...e } });
 const json = (status: number, body: unknown) => new Response(body == null ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -60,16 +60,5 @@ describe('request', () => {
     c.abort();
     vi.stubGlobal('fetch', vi.fn(async () => { throw new DOMException('aborted', 'AbortError'); }));
     await expect(request('GET', '/me', { signal: c.signal })).rejects.toMatchObject({ kind: 'cancelled' });
-  });
-});
-
-describe('allPages', () => {
-  it('follows next_cursor to the end', async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(json(200, { items: [1, 2], next_cursor: 'c2', total: 3 }))
-      .mockResolvedValueOnce(json(200, { items: [3], next_cursor: null, total: 3 }));
-    vi.stubGlobal('fetch', fetchMock);
-    expect(await allPages<number>('/admin/foods')).toEqual([1, 2, 3]);
-    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/api/v1/admin/foods?limit=500', '/api/v1/admin/foods?limit=500&cursor=c2']);
   });
 });

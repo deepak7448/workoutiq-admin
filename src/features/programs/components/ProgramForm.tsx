@@ -1,11 +1,13 @@
 'use client';
-/* The program editor (new and edit, prototype 8a): details, the weekly schedule, routines with their exercises, the
-   Save bar (the screen's one primary action) and, for a saved program, Publish / Move to draft / Delete in the page
-   header (ProgramStatusActions, each confirmed). Validation runs on submit
-   and then live, with an error summary, inline errors and one error toast. Leaving with unsaved edits asks first. */
+/* The program editor (new and edit, user mockup 2026-12-26): the Program details and Schedule cards side by side,
+   the Routines card (one accordion row per routine), and the Save bar at the end (the screen's one primary action).
+   For a saved program, Publish / Move to draft / Delete sit in the page header (ProgramStatusActions, each
+   confirmed). Validation runs on submit and then live, with an error summary, inline errors and one error toast.
+   Leaving with unsaved edits asks first. */
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { t, tk } from '@/shared/copy';
+import { flushSync } from 'react-dom';
+import { t } from '@/shared/copy';
 import { useAction } from '@/shared/hooks/useAction';
 import { useInvalidToast } from '@/shared/hooks/useInvalidToast';
 import type { Crumb } from '@/shared/layout/Breadcrumbs';
@@ -16,21 +18,25 @@ import { useGuardedNavigate, useUnsavedChanges } from '@/shared/store/navGuard';
 import { useToast } from '@/shared/store/toast';
 import { Button } from '@/shared/ui/Button';
 import { RadioGroup } from '@/shared/ui/Choice';
-import { FieldError, SelectField, TextAreaField, TextField, type Option } from '@/shared/ui/Field';
+import { Card, CardHead } from '@/shared/ui/Card';
+import { FieldError, TextAreaField, TextField, type Option } from '@/shared/ui/Field';
+import { SelectMenuField } from '@/shared/ui/SelectMenu';
 import { Icon } from '@/shared/ui/Icon';
 import { SaveBar } from '@/shared/ui/SaveBar';
 import { ErrorSummary } from '@/shared/ui/States';
+import { useLiveErrors } from '@/shared/hooks/useLiveErrors';
 import type { AdminProgram } from '@/shared/types/admin';
 import { FormIntro } from '@/shared/ui/FormIntro';
-import { editorReducer, errorTarget, fid, initEditor, toInput, validateDraft, type EditorAction, type ExerciseLite, type TopField } from '../lib/draft';
+import { editorReducer, errorTarget, fid, initEditor, toInput, validateDraft, type EditorAction, type TopField } from '../lib/draft';
 import { ProgramStatusActions } from './ProgramStatusActions';
 import { RoutineCard } from './RoutineCard';
+import { ScheduleCard } from './ScheduleCard';
 
 const EMPTY: Record<string, string> = {};
 
-interface Props { header: { title: string; crumbs: Crumb[]; tags: ReactNode }; program: AdminProgram | null; exById: Map<string, ExerciseLite>; exOptions: Option[]; categories: Option[]; levelOptions: Option[] }
+interface Props { header: { title: string; crumbs: Crumb[]; tags: ReactNode }; program: AdminProgram | null; categories: Option[]; levelOptions: Option[] }
 
-export function ProgramForm({ header, program, exById, exOptions, categories, levelOptions }: Props) {
+export function ProgramForm({ header, program, categories, levelOptions }: Props) {
   const isNew = program == null;
   const router = useRouter();
   const leave = useGuardedNavigate();
@@ -38,7 +44,6 @@ export function ProgramForm({ header, program, exById, exOptions, categories, le
   const invalidToast = useInvalidToast();
   const [state, rawDispatch] = useReducer(editorReducer, program, initEditor);
   const d = state.draft;
-  const [submitted, setSubmitted] = useState(false);
   const [serverErrors, setServerErrors] = useState<Record<string, string>>(EMPTY);
   const [pubErr, setPubErr] = useState('');
   const save = useAction('prog-save');
@@ -53,14 +58,15 @@ export function ProgramForm({ header, program, exById, exOptions, categories, le
   // any edit clears errors the server sent for the previous attempt (a no-op when there are none)
   const dispatch = useCallback((a: EditorAction) => { setServerErrors(EMPTY); rawDispatch(a); }, []);
 
-  // live re-validation after the first submit; a server error lasts until the next edit
-  const errors = useMemo(() => (submitted ? fieldTexts(validateDraft(d)) : EMPTY), [submitted, d]);
+  // live checks (useLiveErrors) with the Save check; a server error lasts until the next edit
+  const live = useLiveErrors(useMemo(() => fieldTexts(validateDraft(d)), [d]));
+  const errors = live.errors;
   const allErrors = useMemo(() => (serverErrors === EMPTY ? errors : { ...serverErrors, ...errors }), [errors, serverErrors]);
   /* Each routine card gets only its own errors (a stable empty object when it has none) so memo holds. */
   const routineErrors = useMemo(() => {
     const out: Record<string, string>[] = d.routines.map(() => EMPTY);
     for (const [path, text] of Object.entries(allErrors)) {
-      const m = /^routines\.(\d+)\./.exec(path);
+      const m = /^routines\[(\d+)\]/.exec(path);
       if (!m) continue;
       const i = Number(m[1]);
       if (out[i] === EMPTY) out[i] = {};
@@ -68,15 +74,18 @@ export function ProgramForm({ header, program, exById, exOptions, categories, le
     }
     return out;
   }, [allErrors, d.routines]);
-  const summary = useMemo(() => Object.entries(allErrors).map(([field, text]) => ({ field, target: errorTarget(field), text })), [allErrors]);
+  // the summary lists what a Save attempt found (and keeps up as fields are fixed)
+  const summary = useMemo(() => (live.attempted ? Object.entries(allErrors).map(([field, text]) => ({ field, target: errorTarget(field), text })) : []), [live.attempted, allErrors]);
   const routineOptions = useMemo(() => d.routines.map((r) => ({ value: r.id, label: r.name || r.id })), [d.routines]);
 
-  const set = (field: TopField) => (e: { target: { value: string } }) => dispatch({ type: 'set', field, value: e.target.value });
-  const focusRoutines = useCallback(() => { focusNext.current = fid('routines'); }, []);
+  const setField = (field: TopField, value: string) => dispatch({ type: 'set', field, value });
+  const set = (field: TopField) => (e: { target: { value: string } }) => setField(field, e.target.value);
+  const focusAfter = useCallback((id: string) => { focusNext.current = id; }, []);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    // render the errors now (a routine with errors opens) so the first invalid field is there to focus
+    flushSync(() => live.attempt());
     setPubErr('');
     const er = fieldTexts(validateDraft(d));
     const first = Object.keys(er)[0];
@@ -85,12 +94,12 @@ export function ProgramForm({ header, program, exById, exOptions, categories, le
     const r = await save.run((signal) => (isNew ? getApi().programs.create(input, { signal }) : getApi().programs.update(program.id, input, { signal })), { kind: 'save', label: t('common.save') });
     if (r.ok) {
       toast.show(t('programs.toast_saved'), 'success', { key: 'prog-saved' });
-      setSubmitted(false);
+      live.reset();
       rawDispatch({ type: 'reset', program: r.data });
       if (isNew) router.push(`/programs/${encodeURIComponent(r.data.id)}`);
     } else if (r.error.kind === 'validation' && r.error.fields) {
       const se = fieldTexts(r.error.fields);
-      setServerErrors(se);
+      flushSync(() => setServerErrors(se));
       const k = Object.keys(se)[0];
       invalidToast(se, k ? errorTarget(k) : undefined);
     } else if (r.error.msg) setPubErr(msgText(r.error.msg));
@@ -98,54 +107,49 @@ export function ProgramForm({ header, program, exById, exOptions, categories, le
 
   return (
     <>
-      <PageHeader {...header} actions={program && <ProgramStatusActions program={program} exById={exById} dirty={state.dirty} setPubErr={setPubErr} />} />
+      <PageHeader {...header} lead={isNew ? t('programs.new_lead') : t('programs.edit_lead')} actions={program && <ProgramStatusActions program={program} dirty={state.dirty} setPubErr={setPubErr} />} />
       <FormIntro>
         {pubErr && <p className="st-act" data-reason="server" role="alert" id="pub-err"><Icon name="error" /><span>{pubErr}</span></p>}
-        <p className="cap">{t('common.required_legend')}</p>
         {summary.length > 0 && <ErrorSummary errors={summary} />}
       </FormIntro>
 
-      <form noValidate onSubmit={submit} data-form="program">
-        <div className="form-grid">
-          <TextField id={fid('name')} label={t('programs.fields.name')} required value={d.name} onChange={set('name')} error={allErrors.name} maxLength={80} />
-          <SelectField id={fid('category_id')} label={t('programs.fields.category')} options={categories} value={d.category_id} onChange={set('category_id')} />
-          <SelectField id={fid('level')} label={t('programs.fields.level')} required options={levelOptions} value={d.level} onChange={set('level')} error={allErrors.level} />
-          <TextField id={fid('weeks')} label={t('programs.fields.weeks')} type="number" inputMode="numeric" min={1} max={52} value={d.weeks} onChange={set('weeks')} error={allErrors.weeks} />
-          <TextField id={fid('days_per_week')} label={t('programs.fields.days_per_week')} required type="number" inputMode="numeric" min={1} max={7} value={d.days_per_week} onChange={set('days_per_week')} error={allErrors.days_per_week} />
-          <RadioGroup id={fid('access')} legend={t('programs.fields.access')} required full={false} value={d.access} error={allErrors.access}
-            options={[{ value: 'free', label: t('programs.access_free') }, { value: 'premium', label: t('programs.access_premium') }]}
-            onChange={(v) => dispatch({ type: 'set', field: 'access', value: v })} />
-          <TextAreaField id={fid('description')} label={t('programs.fields.description')} value={d.description} onChange={set('description')} maxLength={600} />
-
-          <fieldset className="fs full" id={fid('schedule')} tabIndex={-1} aria-invalid={allErrors.schedule ? true : undefined} aria-describedby={allErrors.schedule ? `${fid('schedule')}-e` : undefined}>
-            <legend className="fs-title">{t('programs.fields.schedule')}</legend>
-            <div className="week-grid">
-              {d.schedule.map((s, i) => (
-                <SelectField key={s.day} id={fid(`schedule.${i}.routine_id`)} label={tk(`programs.fields.day_${s.day}`)} placeholder={t('programs.fields.rest_day')}
-                  options={routineOptions} value={s.routine_id ?? ''} onChange={(e) => dispatch({ type: 'day', index: i, routineId: e.target.value || null })} />
-              ))}
+      <form noValidate onSubmit={submit} onBlur={live.onBlur} data-form="program" className="prog-edit">
+        {/* the mockup shows no legend; the * on labels is still explained to screen readers (WCAG 3.3.2) */}
+        <p className="sr-only">{t('common.required_legend')}</p>
+        <div className="prog-top">
+          <Card className="prog-card" icon="description" title={t('programs.fields.details_title')} titleId="prog-details-t">
+            <div className="form-grid prog-details">
+              <TextField id={fid('name')} label={t('programs.fields.name')} placeholder={t('programs.placeholders.name')} required value={d.name} onChange={set('name')} error={allErrors.name} maxLength={80} />
+              <SelectMenuField id={fid('category_id')} label={t('programs.fields.category')} options={categories} value={d.category_id} onChange={(v) => setField('category_id', v)} />
+              <SelectMenuField id={fid('level')} label={t('programs.fields.level')} required options={levelOptions} value={d.level} onChange={(v) => setField('level', v)} error={allErrors.level} />
+              <TextField id={fid('days_per_week')} label={t('programs.fields.days_per_week')} placeholder={t('programs.placeholders.days_per_week')} required type="number" inputMode="numeric" min={1} max={7} value={d.days_per_week} onChange={set('days_per_week')} error={allErrors.days_per_week} />
+              <TextField id={fid('weeks')} label={t('programs.fields.weeks')} type="number" inputMode="numeric" min={1} max={52} placeholder={t('programs.fields.weeks_placeholder')} value={d.weeks} onChange={set('weeks')} error={allErrors.weeks} />
+              <RadioGroup id={fid('access')} legend={t('programs.fields.access')} required full={false} value={d.access} error={allErrors.access}
+                options={[{ value: 'free', label: t('programs.access_free') }, { value: 'premium', label: t('programs.access_premium') }]}
+                onChange={(v) => setField('access', v)} />
+              <TextAreaField id={fid('description')} label={t('programs.fields.description')} placeholder={t('programs.placeholders.description')} value={d.description} onChange={set('description')} maxLength={600} rows={2} />
             </div>
-            {allErrors.schedule && <FieldError id={`${fid('schedule')}-e`}>{allErrors.schedule}</FieldError>}
-          </fieldset>
-
-          <div className="fld full">
-            <h2 className="h3" id={fid('routines')} tabIndex={-1}>{t('programs.fields.routines')}</h2>
-            {allErrors.routines && <FieldError id={`${fid('routines')}-e`}>{allErrors.routines}</FieldError>}
-            {d.routines.map((r, ri) => (
-              <RoutineCard key={r.id} ri={ri} routine={r} canRemove={d.routines.length > 1} exById={exById} exOptions={exOptions}
-                errors={routineErrors[ri] ?? EMPTY} dispatch={dispatch} onRemoved={focusRoutines} />
-            ))}
-            <div className="sec-sm">
-              <Button icon="add" onClick={() => { dispatch({ type: 'add_routine' }); focusNext.current = fid(`routines[${d.routines.length}].name`); }}>{t('programs.fields.add_routine')}</Button>
-            </div>
-          </div>
+          </Card>
+          <ScheduleCard schedule={d.schedule} routineOptions={routineOptions} error={allErrors.schedule} dispatch={dispatch} />
         </div>
-        <SaveBar status={save.statusSlot} dirty={state.dirty}>
+
+        <section className="card prog-card" id={fid('routines')} tabIndex={-1} aria-labelledby="prog-routines-t">
+          <CardHead icon="layers" title={t('programs.fields.routines')} titleId="prog-routines-t"
+            actions={<Button className="prog-add" icon="add" onClick={() => { dispatch({ type: 'add_routine' }); focusAfter(fid(`routines[${d.routines.length}].name`)); }}>{t('programs.fields.add_routine')}</Button>} />
+          {allErrors.routines && <FieldError id={`${fid('routines')}-e`}>{allErrors.routines}</FieldError>}
+          <div className="routines">
+            {d.routines.map((r, ri) => (
+              <RoutineCard key={r.id} ri={ri} routine={r} canRemove={d.routines.length > 1}
+                errors={routineErrors[ri] ?? EMPTY} dispatch={dispatch} focusAfter={focusAfter} />
+            ))}
+          </div>
+        </section>
+
+        <SaveBar inline status={save.statusSlot} dirty={state.dirty}>
           <Button variant="quiet" onClick={() => leave('/programs')}>{t('common.cancel')}</Button>
-          <Button type="submit" variant="primary" icon="save" {...save.buttonProps}>{isNew ? t('common.save_draft') : t('common.save')}</Button>
+          <Button type="submit" variant="primary" icon="save" {...save.buttonProps}>{isNew ? t('common.save_draft') : t('common.save_changes')}</Button>
         </SaveBar>
       </form>
-
     </>
   );
 }

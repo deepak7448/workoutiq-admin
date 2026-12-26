@@ -1,5 +1,5 @@
 /* QA round (screens): ended session -> Sign in with the page kept in ?next and a notice (Q3, Q10), shared not-found
-   state (Q5), staff accounts in User details (Q4), Add with nothing picked (Q8), media upload Cancel says so
+   state (Q5), staff accounts in User details (Q4), a picker adds only a picked muscle (Q8), media upload Cancel says so
    (Q10). The 3D preview is stubbed. */
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -22,6 +22,7 @@ import { LoadState } from '@/shared/ui/States';
 import { getDb } from './fake-api/store';
 import { devSignInAs, readSession } from './fake-api/server';
 import { nav } from './helpers/next';
+import { pickOption } from './helpers/picker';
 import { chooseFile } from './helpers/upload';
 
 vi.mock('@/shared/anatomy/AnatomyPreview', () => ({ AnatomyPreview: () => <div data-testid="preview" /> }));
@@ -95,29 +96,32 @@ describe('Q4: User details for staff accounts', () => {
   it('support viewing the admin: no Suspend, and a note says only an admin can', async () => {
     show('/users/u_022', <UserDetailScreen id="u_022" />, 'support');
     expect(await screen.findByText(t('users.staff_admin_only_note'))).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t('users.suspend') })).toBeNull();
+    expect(screen.queryByRole('button', { name: t('users.suspend_account') })).toBeNull();
   });
   it('support viewing an app user still has Suspend; the admin viewing support has Suspend', async () => {
     const { unmount } = show('/users/u_002', <UserDetailScreen id="u_002" />, 'support');
-    expect(await screen.findByRole('button', { name: t('users.suspend') })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: t('users.suspend_account') })).toBeInTheDocument();
     unmount();
     show('/users/u_024', <UserDetailScreen id="u_024" />, 'admin');
-    expect(await screen.findByRole('button', { name: t('users.suspend') })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: t('users.suspend_account') })).toBeInTheDocument();
   });
 });
 
-describe('Q8: Add with nothing picked is an inline error, not a no-op', () => {
-  it('Muscle mapping: the pick list says to choose first and takes focus', async () => {
+describe('Q8: the muscle picker adds only a picked muscle, never typed text', () => {
+  it('Muscle mapping: Enter on text with no match adds nothing; a picked muscle becomes a chip', async () => {
     const u = userEvent.setup();
     show('/mapping/flat_bench_press', <MappingEditor exerciseId="flat_bench_press" />);
     const card = await screen.findByRole('region', { name: t('mapping.primary_label') }, { timeout: 3000 });
-    await u.click(within(card).getByRole('button', { name: new RegExp(t('mapping.add_muscle')) }));
-    expect(within(card).getByText(t('mapping.pick_first'))).toBeInTheDocument();
-    const sel = within(card).getByRole('combobox');
-    expect(sel).toHaveFocus();
-    expect(sel).toHaveAttribute('aria-invalid', 'true');
-    await u.selectOptions(sel, within(sel).getAllByRole('option')[1]);
-    expect(within(card).queryByText(t('mapping.pick_first'))).toBeNull();
+    const chips = within(card).getByRole('list');
+    const before = chips.textContent;
+    const box = within(card).getByRole('combobox');
+    await u.type(box, 'not a muscle');
+    expect(await within(card).findByText(t('common.picker_empty'))).toBeInTheDocument();
+    await u.keyboard('{Enter}');
+    expect(chips.textContent).toBe(before);
+    await pickOption(u, box, 'lateral', 'Deltoid (lateral)');
+    expect(chips).toHaveTextContent('Deltoid (lateral)');
+    expect(box).toHaveValue('');
   });
 });
 

@@ -10,9 +10,11 @@ import { human } from '@/shared/lib/format';
 import { AppLink, useGuardedNavigate } from '@/shared/store/navGuard';
 import { Button } from '@/shared/ui/Button';
 import { DataTable, type Column } from '@/shared/ui/DataTable';
-import { SelectField } from '@/shared/ui/Field';
 import { Pager } from '@/shared/ui/Pager';
 import { SearchField } from '@/shared/ui/SearchField';
+import type { ProgramsSummary } from '@/shared/lib/api/types';
+import { SelectMenuField } from '@/shared/ui/SelectMenu';
+import { SummaryTiles, type TileDef } from '@/shared/ui/SummaryTiles';
 import { TablePanel } from '@/shared/ui/TablePanel';
 import { EmptyState, LoadState, NoMatchState } from '@/shared/ui/States';
 import { StatusTag } from '@/shared/ui/Tag';
@@ -33,12 +35,19 @@ const ACCESS = [{ value: 'free', label: t('programs.access_free') }, { value: 'p
 const STATUS = [{ value: 'draft', label: t('common.draft_tag') }, { value: 'published', label: t('common.published_tag') }];
 const NO_FILTERS = { level: '', access: '', status: '' };
 
+const TILES: TileDef<ProgramsSummary>[] = [
+  { label: t('programs.tile_total'), icon: 'calendar_month', tone: 'accent', value: (s) => s.total },
+  { label: t('programs.tile_published'), icon: 'check_circle', tone: 'accent', value: (s) => s.published },
+  { label: t('programs.tile_draft'), icon: 'edit_note', tone: 'gold', value: (s) => s.draft },
+  { label: t('programs.tile_premium'), icon: 'crown', tone: 'violet', value: (s) => s.premium },
+];
+
 export function ProgramsScreen() {
   const [query, setQuery] = useState('');
   const [f, setF] = useState(NO_FILTERS);
-  const list = usePages('programs', (api, o) => api.programs.list(o), f, { search: query, initialSort: { sort: 'name', order: 'asc' } });
+  const list = usePages('programs', (api, o) => api.programs.list(o), f, { search: query, initialSort: { sort: 'name', order: 'asc' }, numbered: true });
   const go = useGuardedNavigate();
-  const set = (k: keyof typeof NO_FILTERS) => (e: { target: { value: string } }) => setF((c) => ({ ...c, [k]: e.target.value }));
+  const set = (k: keyof typeof NO_FILTERS) => (v: string) => setF((c) => ({ ...c, [k]: v }));
   const active = Boolean(query.trim() || f.level || f.access || f.status);
   const clear = () => { setQuery(''); setF(NO_FILTERS); };
   return (
@@ -48,11 +57,12 @@ export function ProgramsScreen() {
           <Button variant="primary" icon="add" onClick={() => go('/programs/new')}>{t('programs.add')}</Button>
         </Can>
       } />
+      <SummaryTiles name="programs" load={(api, signal) => api.programs.summary({ signal })} tiles={TILES} />
       <TablePanel toolbar={<>
         <SearchField label={t('programs.search_label')} placeholder={t('programs.search_placeholder')} value={query} onChange={setQuery} id="p-q" />
-        <SelectField label={t('programs.filter_level')} placeholder={t('common.all')} options={LEVELS} value={f.level} onChange={set('level')} />
-        <SelectField label={t('programs.filter_access')} placeholder={t('common.all')} options={ACCESS} value={f.access} onChange={set('access')} />
-        <SelectField label={t('programs.filter_status')} placeholder={t('common.all')} options={STATUS} value={f.status} onChange={set('status')} />
+        <SelectMenuField filter label={t('programs.filter_level')} placeholder={t('common.all')} options={LEVELS} value={f.level} onChange={set('level')} />
+        <SelectMenuField filter label={t('programs.filter_access')} placeholder={t('common.all')} options={ACCESS} value={f.access} onChange={set('access')} />
+        <SelectMenuField filter label={t('programs.filter_status')} placeholder={t('common.all')} options={STATUS} value={f.status} onChange={set('status')} />
         {active && <Button variant="ghost" onClick={clear}>{t('common.clear_filters')}</Button>}
       </>}>
         <LoadState q={list.query} area="programs">{(page) => (

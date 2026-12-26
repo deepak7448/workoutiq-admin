@@ -4,10 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { t } from '@/shared/copy';
 import { ReportDetailScreen } from '@/features/reports/components/ReportDetailScreen';
 import { ReportsScreen } from '@/features/reports/components/ReportsScreen';
-import { NEXT } from '@/features/reports/lib/reports';
+import { NEXT, statusLabel, typeLabel } from '@/features/reports/lib/reports';
 import { devSignInAs } from './fake-api/server';
 import { rangeText } from './helpers/pages';
 import { db, expectToast, renderScreen } from './helpers/people';
+import { choose } from './helpers/choose';
 
 describe('reports list', () => {
   it('newest first; type opens the report; About shows the item name, not its id', async () => {
@@ -25,7 +26,7 @@ describe('reports list', () => {
     devSignInAs('admin');
     renderScreen(<ReportsScreen />);
     await screen.findByRole('table', { name: t('reports.title') });
-    await user.selectOptions(screen.getByLabelText(t('reports.filter_type')), 'bug');
+    await choose(user, screen.getByRole('combobox', { name: t('reports.filter_type') }), typeLabel('bug'));
     expect(await screen.findByText(rangeText(3))).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: t('common.clear_filters') }));
     expect(await screen.findByText(rangeText(10))).toBeInTheDocument();
@@ -36,7 +37,7 @@ describe('reports list', () => {
     for (const r of db().reports) if (r.status === 'open') r.status = 'resolved';
     renderScreen(<ReportsScreen />);
     await screen.findByRole('table', { name: t('reports.title') });
-    await user.selectOptions(screen.getByLabelText(t('reports.filter_status')), 'open');
+    await choose(user, screen.getByRole('combobox', { name: t('reports.filter_status') }), statusLabel('open'));
     expect(await screen.findByText(t('reports.empty_open'))).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: t('reports.empty_open_action') }));
     expect(await screen.findByRole('table', { name: t('reports.title') })).toBeInTheDocument();

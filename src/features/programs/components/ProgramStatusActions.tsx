@@ -1,6 +1,6 @@
 'use client';
 /* Publish / Move to draft / Delete for a saved program (the exercise screen's pattern, prototype 3b / 8a):
-   - Publish: a saved draft whose exercises are all published; then a confirm.
+   - Publish: a saved draft, after a confirm; the server refuses one that uses a draft exercise (the line above the form).
    - Move to draft: published -> draft after a confirm; blocked by unsaved edits (a line) or a live / scheduled
      Home program slot in Featured content (a dialog with a way there).
    - Delete: a danger confirm; the same Featured block. The server archives it (it leaves every list and the app;
@@ -19,18 +19,16 @@ import type { AdminProgram } from '@/shared/types/admin';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { Dialog } from '@/shared/ui/Dialog';
-import type { ExerciseLite } from '../lib/draft';
 
 type Dlg = null | 'publish' | 'unpublish' | 'delete' | { blocked: 'unpublish' | 'delete'; text: string };
 
 interface Props {
   program: AdminProgram;
-  exById: Map<string, ExerciseLite>;
   dirty: boolean;
   setPubErr: (text: string) => void;
 }
 
-export function ProgramStatusActions({ program: p, exById, dirty, setPubErr }: Props) {
+export function ProgramStatusActions({ program: p, dirty, setPubErr }: Props) {
   const [dlg, setDlg] = useState<Dlg>(null);
   const canPublish = useCan('programs', 'publish');
   const canDelete = useCan('programs', 'delete');
@@ -42,8 +40,6 @@ export function ProgramStatusActions({ program: p, exById, dirty, setPubErr }: P
 
   const startPublish = () => {
     if (dirty) return setPubErr(t('common.publish_save_first'));
-    const draftEx = p.routines.flatMap((r) => r.exercises).map((e) => exById.get(e.exercise_id)).find((x) => x?.draft);
-    if (draftEx) return setPubErr(t('programs.validation.draft_exercise', { name: draftEx.name }));
     setPubErr('');
     setDlg('publish');
   };

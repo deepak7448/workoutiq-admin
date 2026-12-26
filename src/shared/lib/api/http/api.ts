@@ -2,23 +2,23 @@
    ../endpoints.ts. Sign-in and sign-out are NextAuth's (src/server/auth.ts); the session's role comes from the
    backend. Writes go through mutate(), so the screens showing data re-read it. */
 import { getSession, signIn as nextAuthSignIn, signOut as nextAuthSignOut } from 'next-auth/react';
-import type { CopyKey } from '@/shared/copy';
 import type { FoodInput } from '@/shared/lib/domain/content';
 import type { Session } from '@/shared/types/admin';
 import type { Id, StaffRole } from '@/shared/types/data';
 import { notifyChange } from '../changes';
 import { ENDPOINTS as E } from '../endpoints';
 import { ApiError } from '../errors';
+import { isRefusal, refusedKey } from '../refusals';
 import { onSessionEnd } from '../sessionEnd';
 import { readSession, subscribeSession, writeSession } from '../sessionStore';
 import { checkSignIn } from '../signIn';
-import type { AdminApi, ListQuery, Page, UploadOptions } from '../types';
-import { allPages, listQuery, mutate, putToStorage, request, type RequestInit } from './client';
+import type { AdminApi, BulkOutcome, ImportPreview, ListQuery, Page, UploadOptions } from '../types';
+import { errorFrom, fieldMsg, listQuery, mutate, putToStorage, request, requestBlob, type RequestInit, type ServerError, type ServerField } from './client';
 
 /** Video checks can take a minute or more (API.md §19); poll this often until ready / rejected. */
 const POLL_MS = 1000;
-/** Stop polling after this long: a lost check would otherwise poll for ever, and every poll counts as activity, so
-    the 30-minute idle sign-out would never come (sign-in review R3). The slot then shows the upload as failed. */
+/** Stop polling after this long: a lost check would otherwise poll for ever (sign-in review R3). The slot then shows
+    the upload as failed. */
 const CHECK_DEADLINE_MS = 10 * 60_000;
 
 const get = <T,>(path: string, init?: RequestInit) => request<T>('GET', path, init);
@@ -41,27 +41,22 @@ function signInError(code: string | undefined): ApiError {
   }
 }
 
+/* ---- users ---------------------------------------------------------------------------------------------------- */
+
+/** A 429 on a reset email says how long to wait; it comes back as validation (like sign-in's), so the dialog shows
+    the wait in minutes instead of the generic server error. */
+function resetRefused(e: unknown): unknown {
+  if (!(e instanceof ApiError) || e.code !== 'rate_limited') return e;
+  const seconds = Number(e.msg?.params?.retry_after_s) || 60;
+  return new ApiError('validation', { message: { key: 'users.reset_rate_limited', count: Math.ceil(seconds / 60) }, code: e.code });
+}
+
 /* ---- media uploads ---------------------------------------------------------------------------------------------- */
 
 interface Upload { id: Id; status: 'awaiting_upload' | 'pending' | 'ready' | 'rejected' | 'expired'; upload_url?: string | null; upload_headers?: Record<string, string> | null; reason?: string | null }
 
-/** Why the server refused a file (API.md §19 reasons) -> the admin's copy. */
-const REJECTED: Record<string, (kind: 'image' | 'video') => CopyKey> = {
-  file_type_not_allowed: (k) => `media.error_${k}_type_short`,
-  file_too_large: (k) => `media.error_${k}_too_big_short`,
-  payload_too_large: (k) => `media.error_${k}_too_big_short`,
-  // an upload's reason carries no numbers, so these say it without them
-  image_too_small: () => 'media.error_image_too_small_short',
-  video_too_long: () => 'media.error_video_too_long_short',
-  file_unreadable: () => 'errors.file_unreadable',
-  file_has_hidden_content: () => 'errors.file_has_hidden_content',
-  forbidden: () => 'errors.upload_forbidden',
-  not_found: () => 'errors.upload_not_found',
-  video_uploads_off: () => 'errors.video_uploads_off',
-};
 function rejected(kind: 'image' | 'video', reason: string | null | undefined): ApiError {
-  const key: CopyKey = (reason && REJECTED[reason]?.(kind)) || 'errors.upload_failed';
-  return new ApiError('validation', { message: { key }, code: reason ?? undefined });
+  return new ApiError('validation', { message: { key: refusedKey(kind, reason) }, code: reason ?? undefined });
 }
 
 const wait = (ms: number, signal?: AbortSignal) => new Promise<void>((resolve, reject) => {
@@ -99,6 +94,28 @@ async function uploadImage(exerciseId: Id, file: Blob, o: UploadOptions): Promis
   o.onChecking?.();
 }
 
+/* ---- exercises: bulk actions and CSV import ---------------------------------------------------------------------- */
+
+/** A blocked bulk id's error body has no HTTP status of its own: the status its code stands for. */
+const STATUS_OF: Record<string, number> = { conflict: 409, not_found: 404, forbidden: 403 };
+interface ServerBulkOutcome { id: Id; result: BulkOutcome['result']; error: ServerError | null }
+const bulkOutcome = (o: ServerBulkOutcome): BulkOutcome =>
+  ({ id: o.id, result: o.result, error: o.error && errorFrom(STATUS_OF[o.error.code] ?? 422, { error: o.error }) });
+
+type ServerImportPreview = Omit<ImportPreview, 'rows'> & { rows: (Omit<ImportPreview['rows'][number], 'fields'> & { fields: Record<string, ServerField> })[] };
+const importPreview = (p: ServerImportPreview): ImportPreview =>
+  ({ ...p, rows: p.rows.map((r) => ({ ...r, fields: Object.fromEntries(Object.entries(r.fields).map(([k, f]) => [k, fieldMsg(f)])) })) });
+
+/** A refused CSV file (its type, size, hidden content …) says why in the upload copy; other errors stay as they are. */
+async function previewImport(file: Blob, signal?: AbortSignal): Promise<ImportPreview> {
+  try {
+    return importPreview(await request<ServerImportPreview>('POST', E.exercises.importPreview, { file, signal }));
+  } catch (e) {
+    if (e instanceof ApiError && e.kind === 'validation' && isRefusal(e.code)) throw new ApiError('validation', { message: { key: refusedKey('csv', e.code) }, code: e.code });
+    throw e;
+  }
+}
+
 /** The form keeps numbers as typed text; the server wants numbers. */
 const foodBody = (d: FoodInput) => ({
   ...d,
@@ -117,6 +134,7 @@ export function createHttpApi(): AdminApi {
       async signIn(email, password) {
         const fields = checkSignIn(email, password);
         if (fields) throw new ApiError('validation', { fields });
+        // NextAuth credentials are strings
         const r = await nextAuthSignIn('credentials', { email: email.trim(), password, redirect: false });
         if (!r || r.error) throw signInError(r?.error ?? undefined);
         const user = (await getSession())?.user;
@@ -142,19 +160,32 @@ export function createHttpApi(): AdminApi {
     },
 
     lookups: (o) => get(E.lookups, { signal: o?.signal }),
-    dashboard: { get: (o) => get(E.dashboard, { signal: o?.signal }) },
+    dashboard: { get: (o) => get(E.dashboard, { query: { days: o?.days }, signal: o?.signal }) },
     audit: { list: list(E.audit) },
 
     users: {
       list: list(E.users.list),
+      summary: (o) => get(E.users.summary, { signal: o?.signal }),
       get: (id, o) => get(E.users.one(id), { signal: o?.signal }),
+      activity: (id, o) => get(E.users.activity(id), { query: { days: o?.days }, signal: o?.signal }),
       setStatus: (id, status, o) => mutate('PATCH', E.users.status(id), { json: { status }, signal: o?.signal }),
+      setRole: (id, role, o) => mutate('PATCH', E.users.role(id), { json: { role }, signal: o?.signal }),
+      sendPasswordReset: (id, o) => mutate<void>('POST', E.users.passwordReset(id), { signal: o?.signal })
+        .catch((e: unknown) => { throw resetRefused(e); }),
       delete: (id, typedEmail, o) => mutate('DELETE', E.users.one(id), { json: { typed_email: typedEmail.trim() }, signal: o?.signal }),
     },
 
     exercises: {
       list: list(E.exercises.list),
-      all: (o) => allPages(E.exercises.list, o?.signal),
+      summary: (o) => get(E.exercises.summary, { signal: o?.signal }),
+      bulk: async (action, ids, o) => {
+        const r = await mutate<{ results: ServerBulkOutcome[] }>('POST', E.exercises.bulk, { json: { action, ids }, signal: o?.signal });
+        return r.results.map(bulkOutcome);
+      },
+      exportCsv: (o = {}) => requestBlob(E.exercises.exportCsv, { query: listQuery(o), accept: 'text/csv', signal: o.signal }),
+      importTemplate: (o) => requestBlob(E.exercises.importTemplate, { accept: 'text/csv', signal: o?.signal }),
+      importPreview: (file, o) => previewImport(file, o?.signal),
+      importApply: (token, o) => mutate('POST', E.exercises.importApply(token), { signal: o?.signal }),
       get: (id, o) => get(E.exercises.one(id), { signal: o?.signal }),
       usage: (id, o) => get(E.exercises.usage(id), { signal: o?.signal }),
       create: (input, o) => mutate('POST', E.exercises.list, { json: input, signal: o?.signal }),
@@ -166,7 +197,6 @@ export function createHttpApi(): AdminApi {
 
     muscles: {
       list: list(E.muscles.list),
-      all: (o) => allPages(E.muscles.list, o?.signal),
       get: (id, o) => get(E.muscles.one(id), { signal: o?.signal }),
       update: (id, input, o) => mutate('PUT', E.muscles.one(id), { json: input, signal: o?.signal }),
       groups: (o) => get(E.muscleGroups.list, { signal: o?.signal }),
@@ -179,11 +209,11 @@ export function createHttpApi(): AdminApi {
     mapping: {
       get: (exerciseId, o) => get(E.mapping(exerciseId), { signal: o?.signal }),
       save: (exerciseId, input, o) => mutate('PUT', E.mapping(exerciseId), { json: input, signal: o?.signal }),
-      exercisesFor: (muscleId, o) => get(E.muscles.exercises(muscleId), { signal: o?.signal }),
     },
 
     media: {
       list: list(E.media.list),
+      summary: (o) => get(E.media.summary, { signal: o?.signal }),
       get: (exerciseId, o) => get(E.media.one(exerciseId), { signal: o?.signal }),
       async upload(exerciseId, kind, input, o = {}) {
         await (kind === 'video' ? uploadVideo : uploadImage)(exerciseId, input.file, o);
@@ -195,7 +225,7 @@ export function createHttpApi(): AdminApi {
 
     programs: {
       list: list(E.programs.list),
-      all: (o) => allPages(E.programs.list, o?.signal),
+      summary: (o) => get(E.programs.summary, { signal: o?.signal }),
       get: (id, o) => get(E.programs.one(id), { signal: o?.signal }),
       create: (input, o) => mutate('POST', E.programs.list, { json: input, signal: o?.signal }),
       update: (id, input, o) => mutate('PUT', E.programs.one(id), { json: input, signal: o?.signal }),
@@ -206,7 +236,7 @@ export function createHttpApi(): AdminApi {
 
     foods: {
       list: list(E.foods.list),
-      all: (o) => allPages(E.foods.list, o?.signal),
+      summary: (o) => get(E.foods.summary, { signal: o?.signal }),
       get: (id, o) => get(E.foods.one(id), { signal: o?.signal }),
       create: (input, o) => mutate('POST', E.foods.list, { json: foodBody(input), signal: o?.signal }),
       update: (id, input, o) => mutate('PUT', E.foods.one(id), { json: foodBody(input), signal: o?.signal }),
@@ -214,7 +244,7 @@ export function createHttpApi(): AdminApi {
     },
 
     featured: {
-      all: (o) => allPages(E.featured.list, o?.signal),
+      list: list(E.featured.list),
       create: (input, o) => mutate('POST', E.featured.list, { json: input, signal: o?.signal }),
       update: (id, input, o) => mutate('PUT', E.featured.one(id), { json: input, signal: o?.signal }),
       remove: (id, o) => mutate('DELETE', E.featured.one(id), { signal: o?.signal }),
@@ -223,12 +253,20 @@ export function createHttpApi(): AdminApi {
 
     reports: {
       list: list(E.reports.list),
+      summary: (o) => get(E.reports.summary, { signal: o?.signal }),
       get: (id, o) => get(E.reports.one(id), { signal: o?.signal }),
       setStatus: (id, status, note, o) => mutate('PATCH', E.reports.status(id), { json: { status, note }, signal: o?.signal }),
       saveNote: (id, note, o) => mutate('PUT', E.reports.note(id), { json: { note }, signal: o?.signal }),
     },
 
     subscriptions: { get: (o = {}) => get(E.subscriptions, { query: listQuery(o), signal: o.signal }) },
+
+    search: (q, o) => get(E.search, { query: { q }, signal: o?.signal }),
+    notifications: {
+      list: (o = {}) => get(E.notifications.list, { query: listQuery(o), signal: o.signal }),
+      // not mutate(): marking notifications seen changes no data on screen, so nothing needs re-reading
+      seen: (o) => request('POST', E.notifications.seen, { signal: o?.signal }),
+    },
 
     config: {
       get: (o) => get(E.config.get, { signal: o?.signal }),

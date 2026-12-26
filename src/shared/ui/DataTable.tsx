@@ -1,6 +1,8 @@
 'use client';
 /* Dense admin table (rounded container, hairline rows, sticky header). Sortable columns (a button in the header,
    aria-sort on the th), pagination for long lists, and in-place loading / empty / error states.
+   With `selection` each row starts with a checkbox (named after the row) and the header's selects every row shown
+   (mixed when some are).
    Two modes:
    - client (bounded local data: the manifest, groups): sorts by sortValue and pages here, memoised on the inputs;
    - server (`server`, a usePages list): rows are the page as given, a header click asks the server to sort, and the
@@ -10,7 +12,7 @@ import { t, tn, type CopyKey } from '@/shared/copy';
 import type { SortState } from '@/shared/hooks/usePages';
 import type { SortOrder } from '@/shared/lib/api/types';
 import { Icon } from './Icon';
-import { Pagination } from './Pagination';
+import { Pager } from './Pager';
 
 export interface Column<R> {
   id: string;
@@ -56,6 +58,44 @@ export interface DataTableProps<R> {
   onRowClick?: (row: R) => void;
   /** Server mode (see the top). */
   server?: { sort?: SortState; onSort: (s: SortState) => void; busy?: boolean };
+  selection?: Selection<R>;
+}
+
+export interface Selection<R> {
+  selected: ReadonlySet<string>;
+  onChange: (next: Set<string>) => void;
+  /** Each row checkbox's name ("Select Ab wheel rollout"). */
+  rowLabel: (row: R) => string;
+  /** The header checkbox's name ("Select all on this page"). */
+  allLabel: string;
+}
+
+/** The header checkbox: all, none or some (mixed) of the rows shown. */
+function SelectAll<R>({ rows, rowKey, selection }: { rows: R[]; rowKey: (r: R) => string; selection: Selection<R> }) {
+  const n = rows.filter((r) => selection.selected.has(rowKey(r))).length;
+  const all = n > 0 && n === rows.length;
+  return (
+    <label className="ck tbl-ck">
+      <input type="checkbox" checked={all} ref={(el) => { if (el) el.indeterminate = n > 0 && !all; }}
+        onChange={() => selection.onChange(new Set(all ? [] : rows.map(rowKey)))} />
+      <span className="sr-only">{selection.allLabel}</span>
+    </label>
+  );
+}
+
+function SelectRow<R>({ row, k, selection }: { row: R; k: string; selection: Selection<R> }) {
+  const on = selection.selected.has(k);
+  const toggle = () => {
+    const next = new Set(selection.selected);
+    if (on) next.delete(k); else next.add(k);
+    selection.onChange(next);
+  };
+  return (
+    <label className="ck tbl-ck">
+      <input type="checkbox" checked={on} onChange={toggle} />
+      <span className="sr-only">{selection.rowLabel(row)}</span>
+    </label>
+  );
 }
 
 const INTERACTIVE = 'a, button, input, select, textarea, label, summary, [role="button"], [tabindex]';
@@ -75,7 +115,7 @@ function sortRows<R>(rows: R[], col: Column<R> | undefined, dir: SortDir): R[] {
 
 const DIR: Record<SortOrder, SortDir> = { asc: 'ascending', desc: 'descending' };
 
-export function DataTable<R>({ rows, columns, rowKey, label, caption, pageSize = 25, initialSort, empty, loading, error, selectedKey, total, countKey = 'common.rows_count', hideCount, onRowClick, server }: DataTableProps<R>) {
+export function DataTable<R>({ rows, columns, rowKey, label, caption, pageSize = 25, initialSort, empty, loading, error, selectedKey, total, countKey = 'common.rows_count', hideCount, onRowClick, server, selection }: DataTableProps<R>) {
   const [localSort, setLocalSort] = useState(initialSort ?? null);
   const [page, setPage] = useState(1);
   const sorted = useMemo(() => (!server && localSort ? sortRows(rows, columns.find((c) => c.id === localSort.id), localSort.dir) : rows), [server, rows, columns, localSort]);
@@ -107,6 +147,7 @@ export function DataTable<R>({ rows, columns, rowKey, label, caption, pageSize =
           {caption && <caption>{caption}</caption>}
           <thead>
             <tr>
+              {selection && <th scope="col" className="th-ck"><SelectAll rows={shown} rowKey={rowKey} selection={selection} /></th>}
               {columns.map((c) => {
                 const active = sort?.id === c.id;
                 return (
@@ -125,12 +166,12 @@ export function DataTable<R>({ rows, columns, rowKey, label, caption, pageSize =
           <tbody>
             {loading
               ? Array.from({ length: 6 }, (_, i) => (
-                <tr key={i} aria-hidden="true">{columns.map((c) => <td key={c.id}><i className="sk sk-line" /></td>)}</tr>
+                <tr key={i} aria-hidden="true">{selection && <td />}{columns.map((c) => <td key={c.id}><i className="sk sk-line" /></td>)}</tr>
               ))
               : shown.map((r) => {
                 const k = rowKey(r);
                 return (
-                  <tr key={k} className={[selectedKey === k ? 'sel' : '', onRowClick ? 'row-click' : ''].filter(Boolean).join(' ') || undefined}
+                  <tr key={k} className={[selectedKey === k || selection?.selected.has(k) ? 'sel' : '', onRowClick ? 'row-click' : ''].filter(Boolean).join(' ') || undefined}
                     aria-selected={selectedKey != null ? selectedKey === k : undefined}
                     onClick={onRowClick ? (e) => {
                       // selecting text (to copy an email) is not a click on the row
@@ -138,6 +179,7 @@ export function DataTable<R>({ rows, columns, rowKey, label, caption, pageSize =
                       const hit = (e.target as Element).closest(INTERACTIVE);
                       if (!hit || !e.currentTarget.contains(hit)) onRowClick(r);
                     } : undefined}>
+                    {selection && <td className="td-ck"><SelectRow row={r} k={k} selection={selection} /></td>}
                     {columns.map((c) => {
                       const cls = [c.num ? 'num' : '', c.wrap ? 'wrap' : '', c.nowrap ? 'nowrap' : '', c.muted ? 'muted' : ''].filter(Boolean).join(' ') || undefined;
                       return c.rowHeader ? <th key={c.id} scope="row" className={cls}>{c.cell(r)}</th> : <td key={c.id} className={cls}>{c.cell(r)}</td>;
@@ -148,7 +190,10 @@ export function DataTable<R>({ rows, columns, rowKey, label, caption, pageSize =
           </tbody>
         </table>
       </div>
-      {!loading && pages > 1 && <Pagination page={cur} pages={pages} total={sorted.length} pageSize={pageSize} onPage={setPage} />}
+      {!loading && pages > 1 && <Pager pager={{
+        total: sorted.length, start: (cur - 1) * pageSize + 1, end: Math.min(sorted.length, cur * pageSize), page: cur, pageCount: pages,
+        hasPrev: cur > 1, hasNext: cur < pages, prev: () => setPage(Math.max(1, cur - 1)), next: () => setPage(Math.min(pages, cur + 1)), goTo: setPage,
+      }} />}
     </div>
   );
 }

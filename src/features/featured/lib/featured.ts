@@ -1,22 +1,26 @@
-/* Featured content rules for the schedule dialog (pure). They mirror the API's checkFeatured, so the dialog can show
-   every problem before a request: slot and item required, drafts can't be featured, real dates, end not before
-   start, no overlap with another entry of the same slot (dates inclusive). The API checks again. */
-import type { Msg } from '@/shared/lib/api/errors';
-import { featuredClash, featuredState, type FeaturedState, type FieldErrors } from '@/shared/lib/domain/content';
-import type { FeaturedItem, FeaturedSlotId, Id } from '@/shared/types/data';
+/* Featured content rules for the schedule dialog (pure). Before a request the dialog checks what it can: slot and
+   item required, drafts can't be featured, real dates, end not before start. Whether the dates are free in the slot
+   is the server's answer (409 with the clashing entry): only it sees every entry. */
+import type { AdminApi } from '@/shared/lib/api';
+import type { ApiError, Msg } from '@/shared/lib/api/errors';
+import type { FeaturedRow, ListQuery, Page } from '@/shared/lib/api/types';
+import type { FieldErrors } from '@/shared/lib/domain/content';
+import type { FeaturedSlotId, Id } from '@/shared/types/data';
 
 export type SourceId = 'programs' | 'exercises' | 'foods';
-export interface ItemLite { id: Id; name: string; draft: boolean }
 export interface SlotDef { id: FeaturedSlotId; source: SourceId }
-export interface ScheduleInput { slot: FeaturedSlotId | ''; item_id: Id; start: string; end: string }
+/** An item the picker offers. */
+export interface PickedItem { id: Id; name: string; draft: boolean }
+export interface ScheduleInput { slot: FeaturedSlotId | ''; item: PickedItem | null; start: string; end: string }
 
-/** Name lookup per slot, built once per load: Map per source (never a .find per row). */
-export type NameIndex = Record<SourceId, Map<Id, ItemLite>>;
-export const buildIndex = (sources: Record<SourceId, ItemLite[]>): NameIndex => ({
-  programs: new Map(sources.programs.map((x) => [x.id, x])),
-  exercises: new Map(sources.exercises.map((x) => [x.id, x])),
-  foods: new Map(sources.foods.map((x) => [x.id, x])),
-});
+const mapPage = <T, U>(page: Page<T>, fn: (row: T) => U): Page<U> => ({ ...page, items: page.items.map(fn) });
+
+/** The item picker's server search, per source. */
+export const SEARCH: Record<SourceId, (api: AdminApi, o: ListQuery) => Promise<Page<PickedItem>>> = {
+  programs: async (api, o) => mapPage(await api.programs.list(o), (p) => ({ id: p.id, name: p.name, draft: p.status === 'draft' })),
+  exercises: async (api, o) => mapPage(await api.exercises.list(o), (e) => ({ id: e.id, name: e.name, draft: e.status === 'draft' })),
+  foods: async (api, o) => mapPage(await api.foods.list(o), (f) => ({ id: f.id, name: f.display_name, draft: false })),
+};
 
 const ISO_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 /** A real calendar date in YYYY-MM-DD (date inputs give '' or this; anything else is treated as missing). */
@@ -27,39 +31,21 @@ export function isIsoDay(s: string): boolean {
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 }
 
-export function validateSchedule(d: ScheduleInput, slots: SlotDef[], index: NameIndex, all: FeaturedItem[], selfId?: Id): FieldErrors {
+export function validateSchedule(d: ScheduleInput, slots: SlotDef[]): FieldErrors {
   const er: FieldErrors = {};
-  const slot = slots.find((s) => s.id === d.slot);
-  if (!slot) er.slot = { key: 'featured.validation.slot_required' };
-  if (!d.item_id) er.item = { key: 'featured.validation.item_required' };
-  else if (slot) {
-    const it = index[slot.source].get(d.item_id);
-    if (!it) er.item = { key: 'featured.validation.item_required' };
-    else if (it.draft) er.item = { key: 'featured.validation.item_draft', params: { name: it.name } };
-  }
+  if (!slots.some((s) => s.id === d.slot)) er.slot = { key: 'featured.validation.slot_required' };
+  if (!d.item) er.item = { key: 'featured.validation.item_required' };
+  else if (d.item.draft) er.item = { key: 'featured.validation.item_draft', params: { name: d.item.name } };
   if (!isIsoDay(d.start)) er.start = { key: 'featured.validation.start_required' };
   if (!isIsoDay(d.end)) er.end = { key: 'featured.validation.end_required' };
   else if (!er.start && d.end < d.start) er.end = { key: 'featured.validation.end_before_start' };
-  if (!Object.keys(er).length && slot) {
-    const clash = featuredClash(all, slot.id, d.start, d.end, selfId);
-    if (clash) er.start = overlapMsg(clash, slots, index);
-  }
   return er;
 }
 
-function overlapMsg(clash: FeaturedItem, slots: SlotDef[], index: NameIndex): Msg {
-  return { key: 'featured.validation.overlap', params: { slot: clash.slot, name: itemName(clash, slots, index), start: clash.start, end: clash.end } };
-}
-
-export function itemName(f: Pick<FeaturedItem, 'slot' | 'item_id'>, slots: SlotDef[], index: NameIndex): string {
-  const src = slots.find((s) => s.id === f.slot)?.source;
-  return (src && index[src].get(f.item_id)?.name) || f.item_id;
-}
-
-export interface FeaturedRow extends FeaturedItem { name: string; state: FeaturedState }
-/** Rows in the prototype's order: by slot, then start date. */
-export function featuredRows(items: FeaturedItem[], slots: SlotDef[], index: NameIndex, today: string): FeaturedRow[] {
-  return items
-    .map((f) => ({ ...f, name: itemName(f, slots, index), state: featuredState(f, today) }))
-    .sort((a, b) => a.slot.localeCompare(b.slot) || a.start.localeCompare(b.start));
+/** The server's "those dates are taken" (409 `overlap`, the clashing entry in details.featured): its slot, name and
+    dates, said under Start date. null for any other error. */
+export function clashMessage(e: ApiError): Msg | null {
+  const clash = e.kind === 'conflict' && e.details?.reason === 'overlap' ? (e.details.featured as FeaturedRow | undefined) : undefined;
+  if (!clash) return null;
+  return { key: 'featured.validation.overlap', params: { slot: clash.slot, name: clash.item_name, start: clash.start, end: clash.end } };
 }

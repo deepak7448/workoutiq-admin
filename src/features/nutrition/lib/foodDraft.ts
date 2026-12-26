@@ -70,14 +70,13 @@ export const toFoodInput = (d: FoodDraft): FoodInput => ({
   }),
 });
 
-export const validateFoodDraft = (d: FoodDraft, others: Pick<Food, 'id' | 'display_name'>[], selfId: Id | null): FieldErrors =>
-  validateFood(toFoodInput(d), others, selfId);
+export const validateFoodDraft = (d: FoodDraft): FieldErrors => validateFood(toFoodInput(d));
 
 /** Warning only (not a block): energy more than 15 % away from 4/4/9 kcal per gram. */
 export const kcalWarning = (d: FoodDraft) => (d.kcal.trim() === '' ? null : kcalMismatch(d));
 
-/** The live or scheduled featured entry that blocks deleting this food. */
-export const featuredBlock = (all: FeaturedItem[], id: Id, today: string) => featuredUse(all, 'nutrition_food', id, today) ?? null;
+/** The live or scheduled featured entry that blocks deleting this food (from its entries, newest start first). */
+export const featuredBlock = (entries: FeaturedItem[], id: Id, today: string) => featuredUse(entries, 'nutrition_food', id, today) ?? null;
 
 export { fid };
 /** Error-summary target: the "macros" rule points at the protein field. */

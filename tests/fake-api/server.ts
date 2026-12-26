@@ -6,10 +6,11 @@ import type { AdminApi } from '@/shared/lib/api/types';
 import { mediaApi } from './api-media';
 import { contentApi } from './api-content';
 import { peopleApi } from './api-people';
+import { topBarApi } from './api-top-bar';
 
 export { devSignInAs } from './session';
 export { readSession } from '@/shared/lib/api/sessionStore';
 
 export function createFakeApi(): AdminApi {
-  return { ...peopleApi, ...contentApi, ...mediaApi };
+  return { ...peopleApi, ...contentApi, ...mediaApi, ...topBarApi };
 }

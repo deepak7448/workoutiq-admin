@@ -2,7 +2,8 @@
 /* The admin nav: one link per area the role can VIEW (roles.matrix), in spec §21 order. The current area is
    aria-current="page" (neutral selected style; the accent stays for each screen's one primary action).
    User reports carries the number of open reports (the server's total for status=open, one row read; re-read after
-   any change, e.g. a report resolved), read out as "3 open". No badge at 0 or when the count can't be read. */
+   any change, e.g. a report resolved), read out as "3 open". No badge at 0 or when the count can't be read.
+   At the foot, the admin's version (package.json, when the build says it). */
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { t, tk } from '@/shared/copy';
@@ -19,11 +20,13 @@ export const AREA_ICONS = {
   reports: 'flag', subscriptions: 'credit_card', config: 'settings',
 } as const satisfies Record<string, IconName>;
 
-export function SideNav({ role, onNavigate, footer }: { role: StaffRole; onNavigate?: () => void; footer?: React.ReactNode }) {
+export function SideNav({ role, onNavigate }: { role: StaffRole; onNavigate?: () => void }) {
   const path = usePathname();
   const current = areaForPath(path);
   const [tipOff, setTipOff] = useState(false);
   const openReports = useOpenReports(role);
+  // package.json's version, put in at build time by next.config.ts (env); without it there is no version card
+  const version = process.env.APP_VERSION;
   return (
     <nav className="anav" aria-label={t('nav.label')} data-tipoff={tipOff || undefined}
       onKeyDown={(e) => { if (e.key === 'Escape') setTipOff(true); }}
@@ -40,7 +43,11 @@ export function SideNav({ role, onNavigate, footer }: { role: StaffRole; onNavig
           </li>
         ))}
       </ul>
-      {footer && <div className="nav-foot">{footer}</div>}
+      {version && (
+        <div className="nav-foot">
+          <p className="nav-ver"><b>{t('common.app_name')}</b><span>{t('shell.version', { version })}</span></p>
+        </div>
+      )}
     </nav>
   );
 }

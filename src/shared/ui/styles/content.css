@@ -1,24 +1,112 @@
 /* Shared-component styles added by the content phase-2 group (tokens only, no hex).
    Used by features/programs, features/nutrition and features/featured. */
 
-/* form grids with 3 / 4 columns (routine header, macros per 100 g) and the 7-day schedule */
+/* form grids with 3 / 4 columns (macros per 100 g) */
 .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4) var(--s5); }
 .form-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4) var(--s5); }
-.week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s3); }
-@media (max-width: 1100px) { .week-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 760px) {
-  .form-grid-3, .form-grid-4 { grid-template-columns: minmax(0, 1fr); }
-  .week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+@media (max-width: 760px) { .form-grid-3, .form-grid-4 { grid-template-columns: minmax(0, 1fr); } }
 
-/* program editor: routine cards, compact number inputs in the exercise table, the add row */
+/* ---- program editor (user mockup 2026-12-26): Program details | Schedule side by side (stacked when narrow), then
+   the Routines card with one accordion row per routine. Flat colours only (no gradients). ---- */
+.prog-top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--s4); align-items: stretch; margin-bottom: var(--s4); }
+@media (max-width: 1280px) { .prog-top { grid-template-columns: minmax(0, 1fr); } }
+/* details: Name | Category, then Level | Days | Weeks | Access, then Description */
+.prog-details { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3) var(--s4); }
+.prog-details > :nth-child(-n+2) { grid-column: span 2; }
+.prog-details textarea.in { min-height: 0; }
+@media (max-width: 760px) {
+  .prog-details { grid-template-columns: minmax(0, 1fr); }
+  .prog-details > :nth-child(-n+2) { grid-column: auto; }
+}
+/* the week: seven day tiles, each a SelectMenu trigger (day over routine; accent soft fill + ring when it has one) */
+.day-tiles { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s2); }
+@media (max-width: 560px) { .day-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.sel-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; min-height: 72px;
+  padding: var(--s2) 2px; border-radius: var(--r-box); background: var(--card); box-shadow: inset 0 0 0 1px var(--line);
+  text-align: center; cursor: pointer;
+}
+.sel-tile:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.sel-tile.is-on { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent-edge); }
+.sel-tile:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sel-tile-h { font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: 600; color: var(--text); }
+.sel-tile-v {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: normal; word-break: normal; /* wrap between words only, never mid-word */
+  font-size: var(--fs-cap); line-height: var(--lh-cap); color: var(--text-2);
+}
+.sel-tile.is-on .sel-tile-v { color: var(--accent-text); font-weight: 600; }
+
+/* the read-only view's routine cards */
 .routine { margin-top: var(--s3); }
-.routine-sub { margin: var(--s3) 0 var(--s2); }
-.routine-add { margin: var(--s3) 0 0; }
-.routine-add .fld { min-width: 280px; }
-.in.in-sets { width: 72px; }
+
+/* compact, as the mockups: 36px fields, tighter cards and rows (the plan and food editors) */
+:is(.prog-edit, .food-edit) .card { padding: var(--s4) var(--s5); }
+:is(.prog-edit, .food-edit) .card > .card-head { padding-bottom: var(--s3); margin-bottom: var(--s3); }
+:is(.prog-edit, .food-edit) .in { min-height: 36px; }
+.prog-edit textarea.in { min-height: 0; padding-block: var(--s2); }
+:is(.prog-edit, .food-edit) .ck { min-height: 36px; }
+/* outlined buttons in the accent colour: Add routine, Add exercise */
+.btn.prog-add { background: var(--card); color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent-edge); }
+.btn.prog-add:hover:not([aria-disabled="true"]) { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-edge); }
+
+/* routines: accordion rows */
+.routines { display: flex; flex-direction: column; gap: var(--s3); }
+.routines > .field-err, .prog-card > .field-err { margin-bottom: var(--s3); }
+.routine-row { border-radius: var(--r-box); box-shadow: inset 0 0 0 1px var(--line); }
+/* no overflow: hidden on the row (it cut off the exercise picker's list); the head rounds its own corners */
+.routine-row > .routine-head { border-radius: var(--r-box) var(--r-box) 0 0; }
+.routine-row > .routine-head:last-child { border-radius: var(--r-box); }
+.routine-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); padding: var(--s1) var(--s3); background: var(--inset); }
+.routine-row:has(.routine-body) > .routine-head { background: var(--accent-soft); }
+.routine-title { margin: 0; font-size: var(--fs-body); }
+.routine-toggle {
+  display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--r-seg);
+  background: none; color: var(--text); cursor: pointer;
+}
+.routine-toggle:hover { background: var(--hover); }
+.routine-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.routine-toggle .ico { transition: transform var(--t-fast) var(--ease); }
+.routine-toggle[aria-expanded="true"] .ico { transform: rotate(180deg); }
+/* the name and focus are inputs that read as text: no box until hover or focus */
+.in-plain {
+  min-height: 32px; padding: 0 var(--s2); border: 0; border-radius: var(--r-seg); background: transparent; color: var(--text); font: inherit;
+  field-sizing: content; min-width: 8ch; max-width: 100%;
+  transition: box-shadow var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+}
+.in-plain::placeholder { color: var(--text-3); }
+.in-plain:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.in-plain:focus-visible { outline: none; background: var(--card); box-shadow: inset 0 0 0 1px var(--accent-edge), 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.in-plain[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--error); }
+.routine-name { flex: 1 1 160px; font-weight: 600; }
+.routine-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); font-size: var(--fs-sm); color: var(--text-2); }
+.routine-meta > :is(span, label) { display: inline-flex; align-items: center; gap: var(--s1); }
+.routine-meta > * + * { padding-left: var(--s3); border-left: 1px solid var(--line); }
+.routine-focus .in-plain { color: var(--text-2); min-width: 6ch; }
+.routine-acts { display: flex; gap: 2px; }
+.routine-err { padding: var(--s1) var(--s3) 0; }
+.routine-body { padding: var(--s3) var(--s4) var(--s4); display: flex; flex-direction: column; gap: var(--s3); }
+.routine-ex-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
+.routine-sub { margin: 0; font-size: var(--fs-body); font-weight: 600; }
+.routine-pick .fld { width: min(360px, 100%); }
+/* the button above names the action; the picker's label stays for screen readers only (user mockup) */
+.routine-pick .fld > label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+/* plain icon buttons (no box) in the routine head and the table; Remove keeps the danger colour */
+.prog-card :is(.routine-acts, .routine-tbl) .icon-btn,
+.prog-card :is(.routine-acts, .routine-tbl) .icon-btn.danger:not([aria-disabled="true"]) { background: none; box-shadow: none; }
+.prog-card :is(.routine-acts, .routine-tbl) .icon-btn:hover:not([aria-disabled="true"]),
+.prog-card :is(.routine-acts, .routine-tbl) .icon-btn.danger:hover:not([aria-disabled="true"]) { background: var(--hover); box-shadow: none; }
+/* the exercise table: ~36px rows, small bold headers on a light row, the mockup's column widths */
+.routine-tbl th, .routine-tbl td { padding-block: 2px; }
+.routine-tbl thead th { padding-block: var(--s2); font-weight: 600; color: var(--text); background: var(--inset); }
+.routine-tbl .in { min-height: 30px; padding: 0 var(--s2); }
+.routine-tbl th:nth-child(1) { width: 48px; }
+.routine-tbl th:nth-child(3) { width: 14%; }
+.routine-tbl th:nth-child(4) { width: 20%; }
+.routine-tbl th:nth-child(5) { width: 16%; }
+.routine-tbl th:last-child, .routine-tbl td:last-child { width: 80px; text-align: center; }
+.in.in-sets { width: 64px; }
 .in.in-reps { width: 120px; }
-.in.in-rest { width: 88px; }
+.in.in-rest { width: 80px; }
 
 /* read-only lists (week schedule, food servings) */
 .ro-week, .ro-list { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); }
@@ -32,3 +120,39 @@
 .portion-row > .fld:nth-child(2) { flex: 0 0 140px; }
 /* lines the 32px remove button up with the field beside it: below the label, centred on the control */
 .portion-rm { margin-top: calc(var(--fs-sm) * var(--lh-sm) + var(--s1) + (var(--field-h) - 32px) / 2); }
+
+/* ---- the food editor (user mockup 2026-12-26): cards on the left, the preview and summary in a sticky rail ---- */
+.food-edit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: var(--s4); align-items: start; }
+.food-main { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
+.food-rail { position: sticky; top: calc(var(--top-h) + var(--s4)); display: flex; flex-direction: column; gap: var(--s4); }
+.food-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--s4); align-items: stretch; }
+@media (max-width: 1100px) {
+  .food-edit { grid-template-columns: minmax(0, 1fr); }
+  .food-rail { position: static; }
+}
+@media (max-width: 760px) { .food-pair { grid-template-columns: minmax(0, 1fr); } }
+/* a card that holds one field: its title names it, so the field's own label is for screen readers only; the title
+   shows the field's * (decorative: the label says "required") */
+.food-solo > .card-head .card-title::after { content: " *" / ""; color: var(--text-2); font-weight: 500; }
+.food-solo .fld > label, .food-solo .fs > legend { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+/* the 32px remove button lines up with a 36px field; a plain icon, as the mockup */
+.food-edit .portion-rm { margin-top: calc(var(--fs-sm) * var(--lh-sm) + var(--s1) + 2px); background: none; box-shadow: none; }
+/* the energy-vs-macros warning: a banner in the warning tone (icon + text, never colour alone) */
+.warn-banner {
+  display: flex; align-items: flex-start; gap: var(--s2); margin-top: var(--s3); padding: var(--s2) var(--s3); border-radius: var(--r-box);
+  background: color-mix(in srgb, var(--warning) 12%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warning) 45%, var(--line));
+  color: var(--text); font-size: var(--fs-sm); line-height: var(--lh-sm);
+}
+.warn-banner .ico { flex-shrink: 0; margin-top: 2px; color: var(--warning-text); }
+/* the preview: the category's icon tile large, then name, state and the list's chips */
+.food-preview { display: flex; align-items: flex-start; gap: var(--s3); }
+.food-preview-ico .ico-tile { width: 56px; height: 56px; border-radius: var(--r-box); }
+.food-preview-ico .ico-tile .ico { width: 28px; height: 28px; }
+.food-preview-text { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
+.food-preview-name { font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.food-summary { display: flex; flex-direction: column; }
+.food-summary > div { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s2) 0; }
+.food-summary > div + div { border-top: 1px solid var(--line); }
+.food-summary dt { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 600; color: var(--text); }
+.food-summary dt .ico { color: var(--text-2); }
+.food-summary dd { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); text-align: right; }

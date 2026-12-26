@@ -1,10 +1,10 @@
 /* ---- 3D preview: always on the dark stage with the fixed stage tokens ---- */
-.pv { position: relative; height: 440px; border-radius: var(--r-box); background: radial-gradient(120% 100% at 50% 0%, var(--stage-2), var(--stage) 72%); overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+.pv { position: relative; height: 440px; border-radius: var(--r-box); background: var(--stage); overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
 .pv-stage { position: absolute; inset: 0; }
 .pv :focus-visible { outline-color: var(--stage-focus); }
 .s3-cover {
   position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s3);
-  padding: var(--s6); text-align: center; background: radial-gradient(120% 90% at 50% 20%, var(--stage-2), var(--stage) 70%);
+  padding: var(--s6); text-align: center; background: var(--stage);
   color: var(--stage-text-2); font-size: var(--fs-sm); line-height: var(--lh-sm);
 }
 .s3-cover .ico { width: 32px; height: 32px; color: var(--stage-text-2); }
@@ -15,7 +15,13 @@
 .pv-bar > * { pointer-events: auto; }
 .pv-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-pill); background: var(--stage); box-shadow: 0 0 0 1px var(--stage-text-2); }
 .pv-seg button { min-height: 28px; padding: 0 var(--s3); border-radius: var(--r-pill); color: var(--stage-text-2); font-size: var(--fs-cap); font-weight: 500; }
-.pv-seg button[aria-pressed="true"] { color: var(--stage-text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--stage-text); }
+/* the selected view is a solid accent pill on every 3D body (user 2026-12-26) */
+.pv-seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.pv:fullscreen { height: 100%; border-radius: 0; box-shadow: none; }
+/* the full screen button: a square on the stage's top right, in the stage's own colours */
+.pv-full { position: absolute; top: var(--s3); right: var(--s3); z-index: 3; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-seg); background: var(--stage); color: var(--stage-text); box-shadow: 0 0 0 1px var(--stage-text-2); }
+.pv-full .ico { width: 18px; height: 18px; }
+.pv-full:hover { box-shadow: 0 0 0 1px var(--stage-text); }
 .pv-cap { padding: var(--s1) var(--s3); border-radius: var(--r-pill); background: var(--stage); color: var(--stage-text); font-size: var(--fs-cap); box-shadow: 0 0 0 1px var(--stage-text-2); }
 .legend { display: flex; flex-wrap: wrap; gap: var(--s4); margin-top: var(--s2); color: var(--text-2); font-size: var(--fs-cap); }
 .legend span { display: inline-flex; align-items: center; gap: var(--s2); }
@@ -24,9 +30,13 @@
 .legend .sw-sec { background: var(--muscle-related); }
 .legend .sw-base { background: var(--muscle-base); }
 
+/* Light theme: accent fills get the --accent-edge ring (design system rule), like the checked checkbox */
+[data-theme="light"] :is(.btn-primary, .pager-btn[aria-current="page"]) { box-shadow: 0 0 0 1px var(--accent-edge); }
+
 /* Reduced motion for every component in these stylesheets; imported after them so it wins. */
 @media (prefers-reduced-motion: reduce) {
-  .toast, .drawer, .tile, .chart .area, .chart .line, .sel-menu, .spin { animation: none; }
+  .toast, .drawer, .tile, .chart .area, .chart .line, .chart .dot, .sel-menu, .spin { animation: none; }
+  .chart .area, .chart .line, .chart .dot, .chart .dot-ring, .chart .dot-on { transition: none; }
   .sk { animation: none; background: var(--card-2); }
   .tile, .btn, .in, .nv, .tab { transition: none; }
 }

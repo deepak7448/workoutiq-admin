@@ -6,8 +6,6 @@
 .toolbar .btn { min-height: var(--field-h); }
 .fld { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
 .fld-search { min-width: 260px; }
-/* a toolbar whose one picker holds long names (Muscle mapping's exercise): wide enough to read them, shrinks on narrow screens */
-.pick-bar .fld { flex: 0 1 30rem; }
 /* The one field look (user 2026-12-24, as the sign-in page): a 14px regular muted label over a 44px control
    (--field-h, also a comfortable target), muted help, the error under the field with its icon. */
 .fld > label, .fld > .lbl, .fs > legend, .lbl { font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: 400; color: var(--text-2); }
@@ -22,8 +20,9 @@
   transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
 }
 textarea.in { padding: var(--s2) var(--s3); min-height: 80px; resize: vertical; line-height: var(--lh-sm); }
-select.in { padding-right: var(--s2); }
 .in::placeholder { color: var(--text-3); }
+/* light --text-3 is 3.6:1 on white: placeholder text needs 4.5:1 */
+[data-theme="light"] .in::placeholder { color: var(--text-2); }
 .in:hover:not(:disabled):not([readonly]):not([aria-invalid="true"]) {
   border-color: color-mix(in srgb, var(--accent-edge) 70%, var(--line-strong));
   background: color-mix(in srgb, var(--card-2) 55%, var(--card));
@@ -42,52 +41,69 @@ input[type="search"].in::-webkit-search-cancel-button { -webkit-appearance: none
 .search { position: relative; display: flex; align-items: center; }
 .search .ico { position: absolute; left: var(--s3); width: 16px; height: 16px; color: var(--text-3); pointer-events: none; transition: color var(--t-fast) var(--ease); }
 .search:focus-within .ico { color: var(--accent-text); }
-.search input[type="search"].in { padding-left: calc(var(--s3) + 24px); }
+.search input.in { padding-left: calc(var(--s3) + 24px); }
+/* a SearchPicker's chevron at the end, as the select's (it turns while the list is open) */
+.search .sel-chev { left: auto; right: var(--s3); color: var(--text-2); transition: transform var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.search:has(.sel-chev) input.in { padding-right: calc(var(--s3) + 24px); }
 
-/* ---- custom dropdown ---- */
+/* ---- the search picker's list (SearchPicker, the top bar search) ---- */
 .sel-wrap { position: relative; width: 100%; }
 .toolbar .sel-wrap { min-width: 140px; }
-.sel-native { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.sel-btn {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
-  text-align: left; cursor: pointer; user-select: none;
-}
-.sel-btn[data-disabled="true"] { background: var(--bg-2); color: var(--text-2); cursor: not-allowed; }
-.sel-wrap:has(.sel-native:focus-visible) .sel-btn,
-.sel-wrap[data-open="true"] .sel-btn {
-  border-color: var(--accent-edge);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-.sel-val { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sel-chev { flex-shrink: 0; width: 16px; height: 16px; color: var(--text-2); transition: transform var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
 .sel-wrap[data-open="true"] .sel-chev { transform: rotate(180deg); color: var(--accent-text); }
 .sel-menu {
-  position: absolute; top: calc(100% + 6px); left: 0; min-width: max(100%, 180px); width: max-content; max-width: min(360px, 90vw);
-  max-height: 260px; overflow-y: auto; z-index: var(--z-sheet);
-  padding: 6px; border-radius: var(--r-box);
-  background: color-mix(in srgb, var(--card-2) 92%, transparent);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  box-shadow:
-    0 16px 40px -8px var(--scrim),
-    0 4px 12px -2px var(--scrim),
-    inset 0 1px 0 var(--hl),
-    0 0 0 1px color-mix(in srgb, var(--line-strong) 55%, var(--line));
+  position: absolute; top: calc(100% + 6px); left: 0; min-width: max(100%, 180px); width: max-content; max-width: min(320px, 90vw);
+  max-height: 280px; overflow-y: auto; z-index: var(--z-sheet);
+  padding: 4px; border-radius: var(--r-box);
+  /* Every popover is solid (user 2026-12-25): the opaque raised surface, no translucency or blur */
+  background: var(--raised);
+  box-shadow: var(--raised-shadow);
   animation: sel-in var(--t-fast) var(--ease);
 }
 @keyframes sel-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
-.sel-group + .sel-group { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
-.sel-grp-lbl { padding: 4px 10px; font-size: var(--fs-cap); font-weight: 600; color: var(--text-3); }
+.sel-grp-lbl { padding: 4px 10px; font-size: var(--fs-cap); font-weight: 600; color: var(--text-2); }
 .sel-opt {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
-  width: 100%; padding: 7px 10px; border-radius: 8px;
+  width: 100%; min-height: 34px; padding: 6px 10px; border-radius: 8px;
   font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: 500;
   color: var(--text); text-align: left;
   transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
 }
-.sel-opt:hover, .sel-opt:focus-visible { background: color-mix(in srgb, var(--text) 8%, transparent); outline: none; }
-.sel-opt.is-sel { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
-.sel-chk { font-size: var(--fs-cap); flex-shrink: 0; }
+.sel-opt:hover, .sel-opt:focus-visible, .sel-opt[data-active="true"] { background: color-mix(in srgb, var(--accent) 10%, transparent); outline: none; }
+/* light theme: menus are white like the cards and dialogs they open over (user 2026-12-25), not grey */
+/* inside a dialog the menu takes its place in the form (pushing the fields below down) instead of floating, so the
+   dialog's scroll area never cuts it off (user 2026-12-25) */
+.dlg .sel-menu { position: relative; top: auto; margin-top: 6px; width: 100%; max-width: none; max-height: 240px; }
+/* ---- SelectMenu: a select-only combobox (button + listbox), placed by useFloatingMenu like MenuButton's menu ---- */
+.selm { position: relative; width: 100%; min-width: 0; }
+.selm-btn { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); text-align: left; cursor: pointer; }
+.selm-btn:focus-visible, .selm[data-open] .selm-btn { outline: none; border-color: var(--accent-edge); box-shadow: 0 0 0 3px var(--accent-soft); }
+.selm-btn[aria-invalid="true"] { border-color: var(--error); }
+.selm-val { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a toolbar filter's name inside its button ("Status  All"); the outer label stays for screen readers only */
+.selm-lbl { flex-shrink: 0; font-weight: 600; color: var(--text); }
+.fld:has(> .selm .selm-lbl) > label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.selm-chev { flex-shrink: 0; color: var(--text-2); transition: transform var(--t-fast) var(--ease); }
+.selm[data-open] .selm-chev { transform: rotate(180deg); color: var(--accent-text); }
+.selm-list {
+  position: fixed; z-index: var(--z-sheet); max-width: min(320px, 90vw); max-height: 280px; overflow-y: auto; margin: 0; padding: 4px;
+  list-style: none; border-radius: var(--r-box); background: var(--raised);
+  box-shadow: var(--raised-shadow);
+}
+.selm-opt {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: 36px; padding: 0 var(--s3);
+  border-radius: 8px; color: var(--text); font-size: var(--fs-sm); font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.selm-opt[data-active] { background: color-mix(in srgb, var(--text) 6%, var(--card)); }
+.selm-opt[aria-selected="true"] { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.selm-opt[aria-selected="true"][data-active] { box-shadow: inset 0 0 0 1px var(--accent-edge); }
+.selm-chk { flex-shrink: 0; color: var(--accent-text); }
+/* an option's icon in its tone (food categories): in the button and in the list */
+.selm-ico { display: inline-flex; flex-shrink: 0; color: var(--tone); }
+.selm-opt-l { display: inline-flex; align-items: center; gap: var(--s2); }
+
+/* the search picker's line under its options (searching, no matches, "keep typing") */
+.sel-note { padding: 4px 10px; }
 .help { font-size: var(--fs-cap); line-height: var(--lh-cap); color: var(--text-2); }
 .field-err {
   display: flex; align-items: flex-start; gap: var(--s1); margin-top: var(--s1);
@@ -103,10 +119,33 @@ input[type="search"].in::-webkit-search-cancel-button { -webkit-appearance: none
 @media (max-width: 760px) { .form-grid { grid-template-columns: minmax(0, 1fr); } }
 .checks { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); }
 .checks.col { flex-direction: column; }
-.checks-scroll { max-height: 220px; overflow: auto; padding: var(--s2); border-radius: var(--r-box); background: var(--card); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 45%, var(--line)); }
 /* the whole row, label included, is the click target: as tall as a field (--field-h, 44px) */
 .ck { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--field-h); cursor: pointer; color: var(--text); }
-.ck input { width: 18px; height: 18px; accent-color: var(--text); }
+/* One custom checkbox everywhere (user 2026-12-25): the native input styled with appearance: none, so keyboard,
+   labels and screen readers work as before. 18px box, 1.5px ring; checked / mixed = the accent fill with an
+   on-accent Lucide check / minus, drawn as a mask so it takes the token colour. */
+.ck input:is([type="checkbox"], [type="radio"]) {
+  appearance: none; flex-shrink: 0; display: inline-grid; place-content: center; width: 18px; height: 18px; margin: 0;
+  border: 1.5px solid var(--line-strong); border-radius: 5px; background: transparent; cursor: pointer;
+  transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.ck input::before {
+  content: ""; width: 12px; height: 12px; background: var(--on-accent); transform: scale(0); transition: transform var(--t-fast) var(--ease);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.ck input:indeterminate::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+}
+.ck:hover input:not(:disabled) { border-color: var(--text-2); }
+.ck input:checked, .ck input:indeterminate { border-color: var(--accent); background: var(--accent); }
+/* a radio is round, its mark an on-accent dot */
+.ck input[type="radio"] { border-radius: 50%; }
+.ck input[type="radio"]::before { width: 8px; height: 8px; border-radius: 50%; mask: none; }
+.ck input:checked::before, .ck input:indeterminate::before { transform: scale(1); }
+[data-theme="light"] .ck input:checked, [data-theme="light"] .ck input:indeterminate { box-shadow: 0 0 0 1px var(--accent-edge); }
+.ck input:disabled { border-color: var(--line); background: var(--bg-2); cursor: not-allowed; }
+.ck input:disabled:checked { background: var(--line-strong); border-color: var(--line-strong); }
+.ck:has(input:disabled) { cursor: not-allowed; }
 .ck input:disabled + span { color: var(--text-2); }
 .pw { position: relative; display: flex; }
 .pw .in { padding-right: 42px; }
@@ -115,10 +154,17 @@ dl.ro-fld, dd.ro-val { margin: 0; }
 .ro-val { min-height: 24px; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .char-count { font-size: var(--fs-cap); color: var(--text-2); }
 
-/* switch: a button with role="switch" (on/off with an icon + word, never colour alone). The knob stays neutral in
-   both states (prototype + design system: a setting's state is not the screen's one accent action). Its name is the
-   setting label + the visible On/Off word (WCAG 2.5.3). */
-.switch { gap: var(--s2); }
+/* switch: a button with role="switch": a track whose knob slides right when on, plus the On / Off word (never colour
+   alone). On fills the track with the accent, as the App config mockup (user 2026-12-26). Its name is the setting
+   label + the visible On/Off word (WCAG 2.5.3). */
+.switch { display: inline-flex; align-items: center; gap: var(--s2); min-height: 36px; min-width: 76px; padding: 0 var(--s1); border-radius: var(--r-seg); font-size: var(--fs-sm); font-weight: 600; color: var(--text); cursor: pointer; }
+.switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.switch:disabled { cursor: not-allowed; opacity: .6; }
+.switch-track { position: relative; flex: none; width: 40px; height: 22px; border-radius: var(--r-pill); background: var(--text-3); transition: background var(--t-fast) var(--ease); }
+.switch-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--on-accent); transition: transform var(--t-fast) var(--ease); }
+.switch[aria-checked="true"] .switch-track { background: var(--accent); }
+.switch[aria-checked="true"] .switch-track::after { transform: translateX(18px); }
+@media (prefers-reduced-motion: reduce) { .switch-track, .switch-track::after { transition: none; } }
 
 /* segmented control: the selected segment is neutral (a view switch), not the accent */
 .seg { display: inline-flex; gap: 3px; padding: 3px; border-radius: var(--r-box); background: var(--bg-2); box-shadow: 0 0 0 1px var(--line); }
@@ -150,7 +196,7 @@ dl.ro-fld, dd.ro-val { margin: 0; }
   background: var(--card); color: var(--text-2); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 55%, var(--line)); font-weight: 500;
   transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
 }
-.fchip:hover { color: var(--text); background: var(--card-2); }
+.fchip:hover { color: var(--text); background: var(--hover); }
 .fchip[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 1.5px var(--accent-edge); font-weight: 600; }
 
 /* picked items (muscles, meshes) */
@@ -163,3 +209,49 @@ dl.ro-fld, dd.ro-val { margin: 0; }
 /* small read-only chips in dense table cells (mesh names), as the prototype's mesh table */
 .pchip.sm { min-height: 24px; padding: 0 var(--s2); font-size: var(--fs-cap); line-height: var(--lh-cap); }
 .pchip .icon-btn { width: 28px; height: 28px; }
+
+/* ---- DateField: a button (the date in words) and its calendar popup, placed by useFloatingMenu as SelectMenu's list.
+   The calendar is react-day-picker's standard layout with its own style.css (imported once in app/layout.tsx, before
+   this file); here we only theme its --rdp-* variables with our tokens (user 2026-12-26: "use standard method of
+   calendar ui"). The range variables are flattened too, so no gradient can ever show. ---- */
+.datef { position: relative; width: 100%; min-width: 0; }
+.datef-btn { display: flex; align-items: center; gap: var(--s2); text-align: left; cursor: pointer; }
+.datef-btn > .ico { flex-shrink: 0; color: var(--text-2); }
+.datef-btn:focus-visible, .datef[data-open] .datef-btn { outline: none; border-color: var(--accent-edge); box-shadow: 0 0 0 3px var(--accent-soft); }
+.datef-val { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.datef-pop {
+  position: fixed; z-index: var(--z-sheet); padding: var(--s3); border-radius: var(--r-box); background: var(--raised); color: var(--text);
+  font-size: var(--fs-sm); box-shadow: var(--raised-shadow);
+}
+.datef-pop .rdp-root {
+  --rdp-accent-color: var(--accent);
+  --rdp-accent-background-color: var(--accent-soft);
+  --rdp-today-color: var(--accent-text);
+  --rdp-day-height: 36px; --rdp-day-width: 36px;
+  --rdp-day_button-height: 34px; --rdp-day_button-width: 34px; --rdp-day_button-border-radius: 8px;
+  --rdp-nav-height: 36px; --rdp-nav_button-height: 32px; --rdp-nav_button-width: 32px;
+  --rdp-range_start-background: none; --rdp-range_end-background: none;
+  --rdp-range_start-color: var(--on-accent); --rdp-range_end-color: var(--on-accent);
+}
+/* the chosen day: a filled accent square (rdp's default is only a ring) */
+.datef-pop .rdp-selected { font-size: inherit; }
+.datef-pop .rdp-selected .rdp-day_button { background: var(--accent); color: var(--on-accent); }
+/* hover (user 2026-12-26): pickable days and the ‹ › buttons tint; the chosen day stays solid, a little darker.
+   Days of other months and days out of range take no hover and no pointer (other months are reached with ‹ ›). */
+.datef-pop :is(.rdp-day_button, .rdp-button_previous, .rdp-button_next) { transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.datef-pop .rdp-day_button:not(:disabled) { cursor: pointer; }
+.datef-pop .rdp-day:not(.rdp-outside):not(.rdp-selected) .rdp-day_button:not(:disabled):hover,
+.datef-pop :is(.rdp-button_previous, .rdp-button_next):not([aria-disabled="true"]):hover { background: var(--accent-soft); color: var(--accent-text); }
+.datef-pop :is(.rdp-button_previous, .rdp-button_next):not([aria-disabled="true"]):hover .rdp-chevron { fill: var(--accent-text); }
+.datef-pop .rdp-selected .rdp-day_button:hover { background: color-mix(in srgb, var(--accent) 85%, var(--text)); color: var(--on-accent); }
+.datef-pop :is(.rdp-outside, .rdp-disabled) .rdp-day_button { cursor: default; }
+.datef-pop .rdp-outside .rdp-day_button { pointer-events: none; }
+.datef-pop :is(.rdp-day_button, .rdp-button_previous, .rdp-button_next):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.datef-pop :is(.rdp-button_previous, .rdp-button_next) { border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .datef-pop :is(.rdp-day_button, .rdp-button_previous, .rdp-button_next), .datef-link { transition: none; }
+}
+.datef-foot { display: flex; justify-content: space-between; margin-top: var(--s2); padding-top: var(--s2); border-top: 1px solid var(--line); }
+.datef-link { min-height: 32px; padding: 0 var(--s2); border-radius: 8px; color: var(--accent-text); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; transition: background-color var(--t-fast) var(--ease); }
+.datef-link:hover:not(:disabled) { background: var(--accent-soft); }
+.datef-link:disabled { color: var(--text-3); cursor: not-allowed; }

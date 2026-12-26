@@ -24,7 +24,7 @@ export function MediaDetail({ id }: { id: string }) {
   const title = q.data?.row.name ?? t('media.title');
   return (
     <div className="screen">
-      <PageHeader title={title} crumbs={crumbs(title)} />
+      <PageHeader title={title} crumbs={crumbs(title)} lead={t('media.detail_lead')} />
       {!valid ? <NotFoundState area="media" back="/media" /> : (
         <LoadState q={q} area="media" shape="cards" back="/media">
           {({ row, lookups }) => (
