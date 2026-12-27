@@ -17,9 +17,9 @@ export { SESSION_MAX_AGE_S };
 
 const ACCESS_COOKIE = '__Host-wiq_at';
 const REFRESH_COOKIE = 'wiq_rt';
-/* The staff session ends at the backend's `expires_at` from the sign-in (12 h), kept in the
+/* The staff session ends at the backend's `expires_at` from the sign-in (7 days), kept in the
    token as expiresAt; a token from before that field ends SESSION_MAX_AGE_S after signing in. sessionEndReason is
-   the one check, used here, in the forwarder and in the page gate. The backend's limits for an admin sign-in (refresh token 12 h after sign-in,
+   the one check, used here, in the forwarder and in the page gate. The backend's limits for an admin sign-in (refresh token 7 days after sign-in,
    ADMIN_REFRESH_TOKEN_TTL_HOURS) are a backstop, not something these rely on. */
 /** Refresh this long before the access token runs out, so a call never starts with a dying token. */
 const REFRESH_EARLY_MS = 30_000;
@@ -83,7 +83,7 @@ function readCookies(lines: string[]): Record<string, { value: string; maxAge: n
 /** The admin login's answer: the staff member and when the sign-in ends (ISO 8601 UTC). */
 interface AdminLoginSession { user_id: string; email: string; name: string; role: StaffRole; expires_at?: string }
 
-/** "2027-01-25T10:00:00Z" -> epoch seconds; undefined when missing or not a date (the 12 hour rule then applies). */
+/** "2027-01-25T10:00:00Z" -> epoch seconds; undefined when missing or not a date (the 7 day rule then applies). */
 function epochSeconds(iso: string | undefined): number | undefined {
   const ms = Date.parse(iso ?? '');
   return Number.isNaN(ms) ? undefined : Math.floor(ms / 1000);
@@ -145,7 +145,7 @@ export const needsRefresh = (t: BackendTokens, now = Date.now()) => t.accessExpi
 
 /** POST /auth/logout: ends this sign-in on the backend. Best effort (the session cookie is cleared anyway). The
     backend finds the sign-in from the access token's `fam` claim and accepts an expired one, so this works after
-    the 12 hour limit too. */
+    the 7 day limit too. */
 export async function backendLogout(tokens: BackendTokens | undefined): Promise<void> {
   if (!tokens) return;
   await backendFetch(ENDPOINTS.auth.signOut, { method: 'POST', headers: { Authorization: `Bearer ${tokens.accessToken}` } }).catch(() => undefined);

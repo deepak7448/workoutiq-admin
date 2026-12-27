@@ -177,6 +177,8 @@ export const peopleApi: Pick<AdminApi, 'auth' | 'lookups' | 'dashboard' | 'audit
     },
     async signOut() { writeSession(null); },
     verify: (o) => read(null, o, ({ me }) => me),
+    // the fake backend has no sign-in cookie: a tab without a stored session stays signed out
+    async restore() {},
     session: () => readSession(),
     subscribe: (l) => subscribeSession(l),
   },

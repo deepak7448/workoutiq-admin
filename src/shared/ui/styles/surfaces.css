@@ -2,7 +2,7 @@
 
 /* ---- tags (status: icon + text, never colour alone) ---- */
 .tag {
-  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: 6px;
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: var(--r-sm);
   background: var(--card-2); color: var(--text-2); box-shadow: inset 0 0 0 1px var(--line);
   font-size: var(--fs-cap); line-height: var(--lh-cap); font-weight: 500; white-space: nowrap; vertical-align: middle;
 }
@@ -14,8 +14,8 @@
 .tag-bad { --tone: var(--error); --tone-ink: var(--error-text); }
 .tag-warn { --tone: var(--warning); --tone-ink: var(--warning-text); }
 :is(.tag-ok, .tag-bad, .tag-warn, .tag-tint) {
-  background: color-mix(in srgb, var(--tone) 12%, var(--card)); color: var(--tone-ink); font-weight: 600;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 30%, var(--card));
+  background: var(--tone-soft); color: var(--tone-ink); font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--tone-ring);
 }
 :is(.tag-ok, .tag-bad, .tag-warn) .ico { color: currentColor; }
 .tag-strong { color: var(--text); }
@@ -95,7 +95,7 @@
 .col-list dd { color: var(--text-2); }
 .alert-box {
   display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r-box);
-  background: color-mix(in srgb, var(--error) 10%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--error) 55%, var(--line));
+  background: var(--error-soft); box-shadow: inset 0 0 0 1px var(--error-ring);
   color: var(--text-2);
 }
 .alert-box > .ico { color: var(--error-text); }

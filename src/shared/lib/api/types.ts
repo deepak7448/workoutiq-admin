@@ -214,6 +214,9 @@ export interface AdminApi {
     /** Re-checks the stored session with the server (GET /auth/me): the account, its status and its role. Rejects
         unauthenticated when it no longer holds (the session then ends, see sessionEnd.ts). */
     verify(o?: RequestOptions): Promise<Session>;
+    /** A tab with no stored session (a new tab, a bookmark): stores the session from the sign-in cookie, if it is
+        still valid. The stored session stays empty otherwise. */
+    restore(): Promise<void>;
     /** The current session, or null. Synchronous: read from storage. */
     session(): Session | null;
     /** Called after sign-in / sign-out (and session expiry). Returns unsubscribe. */

@@ -10,7 +10,7 @@
    targets keep their own sizes (the name link is >= 24px, WCAG 2.5.8; controls in a row keep theirs). */
 .tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-dense); font-variant-numeric: tabular-nums; }
 .tbl th, .tbl td { padding: var(--s2) var(--s4); text-align: left; vertical-align: middle; border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent); }
-.tbl .avatar { width: 28px; height: 28px; font-size: 11px; }
+.tbl .avatar { width: 28px; height: 28px; font-size: var(--fs-cap); }
 .tbl th:first-child, .tbl td:first-child { padding-left: var(--s5); }
 .tbl th:last-child, .tbl td:last-child { padding-right: var(--s5); }
 .tbl thead th { position: sticky; top: 0; z-index: 1; background: var(--inset); border-bottom-color: var(--line); padding-block: 10px; font-size: var(--fs-cap); line-height: var(--lh-cap); font-weight: 500; color: var(--text-2); white-space: nowrap; }
@@ -74,7 +74,7 @@
 .pager-ctrl > * { padding-left: var(--s3); border-left: 1px solid var(--line); }
 .pager-pages, .pager-nums { display: flex; align-items: center; gap: var(--s1); }
 /* compact (user 2026-12-25: "too big"): 28px controls that still take taps on a 44px (--field-h) area */
-.pager-btn, .pager .icon-btn, .pager .selm-btn { position: relative; min-width: 28px; height: 28px; min-height: 28px; border-radius: 8px; }
+.pager-btn, .pager .icon-btn, .pager .selm-btn { position: relative; min-width: 28px; height: 28px; min-height: 28px; border-radius: var(--r-sm); }
 .pager-btn::before, .pager .icon-btn::before, .pager .selm-btn::after { content: ""; position: absolute; inset: calc((28px - var(--field-h)) / 2) -2px; }
 .pager-btn {
   display: inline-grid; place-items: center; padding: 0 var(--s2);

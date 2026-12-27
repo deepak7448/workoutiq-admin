@@ -123,6 +123,13 @@ const foodBody = (d: FoodInput) => ({
   portions: d.portions.map((x) => ({ ...x, grams: Number(x.grams) })),
 });
 
+/** The staff member in the NextAuth session cookie (read through /api/auth/session: who and the role, never the
+    backend tokens), or null when there is no valid session. */
+async function nextAuthSession(): Promise<Session | null> {
+  const user = (await getSession())?.user;
+  return user ? { userId: user.id, name: user.name, email: user.email, role: user.role } : null;
+}
+
 /** NextAuth sign-out: clears its cookie; its events.signOut ends the backend sign-in. Offline still signs out here. */
 const endNextAuthSession = () => nextAuthSignOut({ redirect: false }).catch(() => undefined);
 
@@ -137,9 +144,8 @@ export function createHttpApi(): AdminApi {
         // NextAuth credentials are strings
         const r = await nextAuthSignIn('credentials', { email: email.trim(), password, redirect: false });
         if (!r || r.error) throw signInError(r?.error ?? undefined);
-        const user = (await getSession())?.user;
-        if (!user) throw new ApiError('server');
-        const s: Session = { userId: user.id, name: user.name, email: user.email, role: user.role };
+        const s = await nextAuthSession();
+        if (!s) throw new ApiError('server');
         writeSession(s);
         return s;
       },
@@ -154,6 +160,10 @@ export function createHttpApi(): AdminApi {
         const cur = readSession();
         if (!cur || cur.userId !== s.userId || cur.role !== s.role || cur.name !== s.name || cur.email !== s.email) writeSession(s);
         return s;
+      },
+      async restore() {
+        const s = await nextAuthSession();
+        if (s) writeSession(s);
       },
       session: readSession,
       subscribe: subscribeSession,

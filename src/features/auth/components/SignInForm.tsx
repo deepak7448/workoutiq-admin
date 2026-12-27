@@ -3,7 +3,7 @@
    errors sit under each field; a wrong email/password, a non-staff or suspended account or too many tries shows one
    danger box above the form (titled per reason) and takes focus; offline / server failures are error toasts via
    useAction. Layout from the user's mockup (2026-12-26): a brand panel with a picture on the left (on top, compact,
-   on narrow screens), the form on the right. "Remember me" asks the server for a longer session. No "Forgot
+   on narrow screens), the form on the right. No "Forgot
    password?" link (user 2026-12-26: left out). After sign-in the user goes to ?next= when it is a same-origin admin path, else the dashboard. Sent here by the page gate for an expired session
    (?ended=), it says why and signs that session out (NextAuth and the backend). */
 import { useRouter, useSearchParams } from 'next/navigation';

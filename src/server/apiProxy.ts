@@ -4,7 +4,7 @@
      else is 404 (sign-in and sign-out are NextAuth's);
    - only this admin's own pages may call it (CSRF): a browser's Sec-Fetch-Site must say same-origin on every call,
      and a write must also carry this admin's Origin (OWASP "verify origin"; the session cookie is SameSite=Lax);
-   - the session must be in its 12 hour limit (auth.ts); an ended one is refused,
+   - the session must be in its 7 day limit (auth.ts); an ended one is refused,
      its cookie cleared and its backend sign-in ended;
    - the staff member's backend token comes from the NextAuth session cookie and goes as `Authorization: Bearer`;
    - a token about to expire is refreshed first (one refresh shared by concurrent calls), and a 401 refreshes once and
@@ -31,7 +31,7 @@ const RETURN_HEADERS = ['content-type', 'content-disposition', 'etag', 'retry-af
     to storage, never through here. */
 export const MAX_BODY_BYTES = 6 * 1024 * 1024;
 const FORWARD_TIMEOUT_MS = 30_000;
-/** The cookie outlives the 12 hour limit by this much, only so a call just after it is told why it was refused. */
+/** The cookie outlives the 7 day limit by this much, only so a call just after it is told why it was refused. */
 const ENDED_NOTICE_S = 30 * 60;
 /** One path segment after decoding: ids are UUIDs or slugs. No '/', '\', '%' or control characters, so an encoded
     separator can never turn into a path the backend (or a proxy in front of it) reads differently. */

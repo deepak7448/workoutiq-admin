@@ -24,7 +24,7 @@ const load = (): Promise<AdminApi> => {
 /* Every call is forwarded to the loaded implementation: api.users.list(o) -> (await load()).users.list(o).
    `lookups` is a function at the top level, so each namespace stub is callable too. */
 const SYNC_AUTH = { session: readSession, subscribe: subscribeSession } as const;
-/** The server ended the session by its 12 hour limit (src/server/auth.ts); the sign-in page shows its sentence. */
+/** The server ended the session by its 7 day limit (src/server/auth.ts); the sign-in page shows its sentence. */
 const TIME_LIMIT_CODE = 'session_expired';
 /** Every call's failure passes here: `unauthenticated` (except from Sign in / Sign out themselves) ends the session. */
 function watch(name: string, method: string, out: unknown): unknown {

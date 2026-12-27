@@ -15,7 +15,7 @@
 .req { color: var(--text-2); font-weight: 500; }
 .in {
   min-height: var(--field-h); width: 100%; padding: 0 var(--s3); border-radius: var(--r-box);
-  background: var(--card); border: 1px solid color-mix(in srgb, var(--line-strong) 55%, var(--line));
+  background: var(--card); border: 1px solid var(--hairline-strong);
   color: var(--text); font-size: var(--fs-sm);
   transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
 }
@@ -25,7 +25,7 @@ textarea.in { padding: var(--s2) var(--s3); min-height: 80px; resize: vertical; 
 [data-theme="light"] .in::placeholder { color: var(--text-2); }
 .in:hover:not(:disabled):not([readonly]):not([aria-invalid="true"]) {
   border-color: color-mix(in srgb, var(--accent-edge) 70%, var(--line-strong));
-  background: color-mix(in srgb, var(--card-2) 55%, var(--card));
+  background: var(--inset);
 }
 .in:focus-visible {
   outline: none;
@@ -64,7 +64,7 @@ input[type="search"].in::-webkit-search-cancel-button { -webkit-appearance: none
 .sel-grp-lbl { padding: 4px 10px; font-size: var(--fs-cap); font-weight: 600; color: var(--text-2); }
 .sel-opt {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
-  width: 100%; min-height: 34px; padding: 6px 10px; border-radius: 8px;
+  width: 100%; min-height: 34px; padding: 6px 10px; border-radius: var(--r-sm);
   font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: 500;
   color: var(--text); text-align: left;
   transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
@@ -92,7 +92,7 @@ input[type="search"].in::-webkit-search-cancel-button { -webkit-appearance: none
 }
 .selm-opt {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: 36px; padding: 0 var(--s3);
-  border-radius: 8px; color: var(--text); font-size: var(--fs-sm); font-weight: 500; cursor: pointer; white-space: nowrap;
+  border-radius: var(--r-sm); color: var(--text); font-size: var(--fs-sm); font-weight: 500; cursor: pointer; white-space: nowrap;
 }
 .selm-opt[data-active] { background: color-mix(in srgb, var(--text) 6%, var(--card)); }
 .selm-opt[aria-selected="true"] { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
@@ -126,7 +126,7 @@ input[type="search"].in::-webkit-search-cancel-button { -webkit-appearance: none
    on-accent Lucide check / minus, drawn as a mask so it takes the token colour. */
 .ck input:is([type="checkbox"], [type="radio"]) {
   appearance: none; flex-shrink: 0; display: inline-grid; place-content: center; width: 18px; height: 18px; margin: 0;
-  border: 1.5px solid var(--line-strong); border-radius: 5px; background: transparent; cursor: pointer;
+  border: 1.5px solid var(--line-strong); border-radius: 5px; /* an 18px box: --r-sm would read as a radio button */ background: transparent; cursor: pointer;
   transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
 }
 .ck input::before {
@@ -168,10 +168,10 @@ dl.ro-fld, dd.ro-val { margin: 0; }
 
 /* segmented control: the selected segment is neutral (a view switch), not the accent */
 .seg { display: inline-flex; gap: 3px; padding: 3px; border-radius: var(--r-box); background: var(--bg-2); box-shadow: 0 0 0 1px var(--line); }
-.seg button { min-height: 30px; padding: 0 var(--s3); border-radius: 9px; font-weight: 500; color: var(--text-2); transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.seg button { min-height: 30px; padding: 0 var(--s3); border-radius: var(--r-sm); font-weight: 500; color: var(--text-2); transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
 .seg button:hover { color: var(--text); }
 .seg button[aria-pressed="true"], .seg button[aria-selected="true"] {
-  background: var(--card-2); color: var(--text); font-weight: 600; box-shadow: inset 0 1px 0 var(--hl), 0 0 0 1px color-mix(in srgb, var(--line-strong) 45%, var(--line));
+  background: var(--card-2); color: var(--text); font-weight: 600; box-shadow: inset 0 1px 0 var(--hl), 0 0 0 1px var(--hairline-strong);
 }
 .seg button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
@@ -193,7 +193,7 @@ dl.ro-fld, dd.ro-val { margin: 0; }
 .fchips { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .fchip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 var(--s3); border-radius: var(--r-seg);
-  background: var(--card); color: var(--text-2); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 55%, var(--line)); font-weight: 500;
+  background: var(--card); color: var(--text-2); box-shadow: inset 0 0 0 1px var(--hairline-strong); font-weight: 500;
   transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
 }
 .fchip:hover { color: var(--text); background: var(--hover); }
@@ -203,7 +203,7 @@ dl.ro-fld, dd.ro-val { margin: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .pchip {
   display: inline-flex; align-items: center; gap: var(--s1); min-height: 30px; padding: 0 var(--s1) 0 var(--s3);
-  border-radius: 8px; background: var(--card-2); box-shadow: 0 0 0 1px color-mix(in srgb, var(--line-strong) 40%, var(--line)); color: var(--text); font-weight: 500;
+  border-radius: var(--r-sm); background: var(--card-2); box-shadow: 0 0 0 1px var(--hairline-strong); color: var(--text); font-weight: 500;
 }
 .pchip.ro { padding-right: var(--s3); }
 /* small read-only chips in dense table cells (mesh names), as the prototype's mesh table */
@@ -228,7 +228,7 @@ dl.ro-fld, dd.ro-val { margin: 0; }
   --rdp-accent-background-color: var(--accent-soft);
   --rdp-today-color: var(--accent-text);
   --rdp-day-height: 36px; --rdp-day-width: 36px;
-  --rdp-day_button-height: 34px; --rdp-day_button-width: 34px; --rdp-day_button-border-radius: 8px;
+  --rdp-day_button-height: 34px; --rdp-day_button-width: 34px; --rdp-day_button-border-radius: var(--r-sm);
   --rdp-nav-height: 36px; --rdp-nav_button-height: 32px; --rdp-nav_button-width: 32px;
   --rdp-range_start-background: none; --rdp-range_end-background: none;
   --rdp-range_start-color: var(--on-accent); --rdp-range_end-color: var(--on-accent);
@@ -247,11 +247,11 @@ dl.ro-fld, dd.ro-val { margin: 0; }
 .datef-pop :is(.rdp-outside, .rdp-disabled) .rdp-day_button { cursor: default; }
 .datef-pop .rdp-outside .rdp-day_button { pointer-events: none; }
 .datef-pop :is(.rdp-day_button, .rdp-button_previous, .rdp-button_next):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.datef-pop :is(.rdp-button_previous, .rdp-button_next) { border-radius: 8px; }
+.datef-pop :is(.rdp-button_previous, .rdp-button_next) { border-radius: var(--r-sm); }
 @media (prefers-reduced-motion: reduce) {
   .datef-pop :is(.rdp-day_button, .rdp-button_previous, .rdp-button_next), .datef-link { transition: none; }
 }
 .datef-foot { display: flex; justify-content: space-between; margin-top: var(--s2); padding-top: var(--s2); border-top: 1px solid var(--line); }
-.datef-link { min-height: 32px; padding: 0 var(--s2); border-radius: 8px; color: var(--accent-text); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; transition: background-color var(--t-fast) var(--ease); }
+.datef-link { min-height: 32px; padding: 0 var(--s2); border-radius: var(--r-sm); color: var(--accent-text); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; transition: background-color var(--t-fast) var(--ease); }
 .datef-link:hover:not(:disabled) { background: var(--accent-soft); }
 .datef-link:disabled { color: var(--text-3); cursor: not-allowed; }

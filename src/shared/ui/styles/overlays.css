@@ -17,7 +17,7 @@
 .dlg {
   width: min(560px, 100%); max-height: calc(100vh - 96px); overflow: auto; padding: var(--s6);
   border-radius: var(--r-box); background: var(--card);
-  box-shadow: 0 24px 60px -12px var(--scrim), inset 0 1px 0 var(--hl), 0 0 0 1px color-mix(in srgb, var(--line-strong) 45%, var(--line));
+  box-shadow: 0 24px 60px -12px var(--scrim), inset 0 1px 0 var(--hl), 0 0 0 1px var(--hairline-strong);
 }
 .dlg.wide { width: min(760px, 100%); }
 .dlg h2 { font-size: var(--fs-h2); line-height: var(--lh-h2); font-weight: 600; letter-spacing: -.015em; color: var(--text); }
@@ -92,7 +92,7 @@
   position: fixed; z-index: var(--z-sheet); min-width: 180px; max-width: min(320px, 90vw); padding: 4px; border-radius: var(--r-box);
   background: var(--raised); box-shadow: var(--raised-shadow);
 }
-.menu-item { display: flex; align-items: center; gap: var(--s2); width: 100%; min-height: 36px; padding: 0 var(--s3); border-radius: 8px; color: var(--text); font-size: var(--fs-sm); font-weight: 500; text-align: left; white-space: nowrap; }
+.menu-item { display: flex; align-items: center; gap: var(--s2); width: 100%; min-height: 36px; padding: 0 var(--s3); border-radius: var(--r-sm); color: var(--text); font-size: var(--fs-sm); font-weight: 500; text-align: left; white-space: nowrap; }
 .menu-item .ico { width: 16px; height: 16px; color: var(--text-2); }
 .menu-item:hover, .menu-item:focus-visible { background: var(--hover); }
 .menu-item.danger, .menu-item.danger .ico { color: var(--error-text); }

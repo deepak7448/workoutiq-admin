@@ -63,6 +63,15 @@ describe('auth through NextAuth', () => {
     expect(nextAuth.signOut).toHaveBeenCalledWith({ redirect: false });
     expect(readSession()).toBeNull();
   });
+  it('restore: a new tab takes who + the role from a valid NextAuth session; none stays signed out', async () => {
+    nextAuth.getSession.mockResolvedValueOnce(null);
+    await createHttpApi().auth.restore();
+    expect(readSession()).toBeNull();
+    nextAuth.getSession.mockResolvedValueOnce({ user: STAFF, expires: '' });
+    await createHttpApi().auth.restore();
+    expect(readSession()).toEqual({ userId: 'u9', name: 'Kabir', email: 'kabir@example.test', role: 'content_editor' });
+    expect(JSON.stringify(sessionStorage)).not.toMatch(/token/i);
+  });
   it('verify: an app user or a suspended account is not let in', async () => {
     fetchMock.mockResolvedValueOnce(json(200, { id: 'u1', email: 'x@example.test', role: 'user', status: 'active', profile: { full_name: null } }));
     await expect(createHttpApi().auth.verify!()).rejects.toMatchObject({ kind: 'unauthenticated' });

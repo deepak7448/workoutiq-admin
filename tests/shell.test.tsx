@@ -5,11 +5,11 @@ import { SignInForm } from '@/features/auth/components/SignInForm';
 import { t } from '@/shared/copy';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { Providers } from '@/shared/layout/Providers';
-import { getApi } from '@/shared/lib/api';
+import { __setApiForTests, getApi } from '@/shared/lib/api';
 import { useQuery } from '@/shared/lib/api/query';
 import { LoadState } from '@/shared/ui/States';
 import { setMode } from './fake-api/connection';
-import { devSignInAs } from './fake-api/server';
+import { createFakeApi, devSignInAs } from './fake-api/server';
 import { DEMO_AUTH } from './fake-api/data';
 import { nav } from './helpers/next';
 import { db } from './helpers/people';
@@ -24,6 +24,39 @@ describe('route guard', () => {
     shell('/users/u_002');
     await waitFor(() => expect(nav.replace).toHaveBeenCalledWith('/sign-in?next=%2Fusers%2Fu_002'));
     expect(screen.queryByText('Screen body')).toBeNull();
+  });
+  // a new tab or a bookmark: sessionStorage is empty, the NextAuth cookie decides
+  const withServerSession = (role: Parameters<typeof devSignInAs>[0]) => {
+    const api = createFakeApi();
+    api.auth.restore = vi.fn(async () => { devSignInAs(role); });
+    __setApiForTests(api);
+    return api.auth.restore;
+  };
+  it('new tab with a valid sign-in cookie: the shell restores the session and renders signed in, no redirect', async () => {
+    const restore = withServerSession('content_editor');
+    shell('/exercises');
+    expect(await screen.findByText('Screen body')).toBeInTheDocument();
+    expect(restore).toHaveBeenCalledTimes(1);
+    // the cookie's role drives the nav: an editor has no Users
+    expect(screen.getAllByRole('navigation', { name: t('nav.label') })[0]).not.toHaveTextContent(t('nav.users'));
+    expect(nav.replace).not.toHaveBeenCalled();
+  });
+  it('new tab without a valid sign-in cookie: loading screen during the check, then sign-in', async () => {
+    const restore = withServerSession(null);
+    shell('/users');
+    expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith('/sign-in?next=%2Fusers'));
+    expect(restore).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Screen body')).toBeNull();
+  });
+  it('a page that opened signed in does not restore when its session ends: straight to sign-in', async () => {
+    const restore = withServerSession('admin');
+    devSignInAs('admin');
+    shell('/dashboard');
+    expect(screen.getByText('Screen body')).toBeInTheDocument();
+    act(() => { devSignInAs(null); });
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith('/sign-in?next=%2Fdashboard'));
+    expect(restore).not.toHaveBeenCalled();
   });
   it('a role without view sees access denied in place, and the nav hides the area', () => {
     devSignInAs('content_editor');

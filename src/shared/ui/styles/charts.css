@@ -3,7 +3,7 @@
 /* only the plot itself scales with the card: icons inside the card (the head's tile) keep their .ico size */
 .chart .chart-plot { align-self: end; min-width: 0; }
 .chart .chart-svg { display: block; width: 100%; height: auto; overflow: visible; }
-.chart .axis-txt { fill: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart .axis-txt { fill: var(--text-2); font-size: var(--fs-cap); font-variant-numeric: tabular-nums; }
 .chart .grid-line { stroke: var(--line); stroke-width: 1; }
 /* a flat, faint wash of the tone under the line (no gradient, user 2026-12-26) */
 .chart .area { fill: var(--tone); fill-opacity: .14; }
@@ -18,8 +18,8 @@
 .chart .dot-ring { fill: var(--tone-soft); }
 .chart .dot-on { fill: var(--tone); stroke: var(--text); stroke-width: 1.5; }
 .chart .bubble rect { fill: var(--card-2); stroke: var(--line-strong); stroke-width: 1; }
-.chart .bubble-val { fill: var(--text); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.chart .bubble-date { fill: var(--text-2); font-size: 11px; }
+.chart .bubble-val { fill: var(--text); font-size: var(--fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
+.chart .bubble-date { fill: var(--text-2); font-size: var(--fs-cap); }
 .chart .chart-empty { fill: var(--text-2); font-size: var(--fs-sm); }
 @keyframes line-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes chart-fade { from { opacity: 0; } to { opacity: 1; } }

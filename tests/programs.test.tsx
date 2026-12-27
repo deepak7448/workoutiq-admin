@@ -17,7 +17,7 @@ import { choose } from './helpers/choose';
 import { pickOption } from './helpers/picker';
 import { rangeText } from './helpers/pages';
 
-const N_PROGRAMS = 13;
+const N_PROGRAMS = 14;
 const show = (path: string, ui: React.ReactNode, role: StaffRole = 'admin') => {
   devSignInAs(role);
   nav.path = path;

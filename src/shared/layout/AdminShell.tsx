@@ -1,7 +1,8 @@
 'use client';
 /* The signed-in app: skip link, side nav (or drawer), top bar, offline banner, content.
    Route guard (mirrors the server's RBAC; the API re-checks every call):
-   - no session -> /sign-in?next=<this path + query> (also when a call ends the session: lib/api/sessionEnd)
+   - no session -> /sign-in?next=<this path + query> (also when a call ends the session: lib/api/sessionEnd); a page
+     opened without one (new tab, bookmark) first restores it from the NextAuth cookie (auth.restore)
    - on load the stored session is re-checked with the server (auth.verify): a suspended account or a changed role
      ends the session, so the UI never runs on a role from storage
    - the role can't VIEW this area -> AccessDenied in place (the URL stays, the nav doesn't list the area)
@@ -33,8 +34,19 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const titleEl = useRef<Element | null>(null);
   const area = areaForPath(path);
 
+  // The stored session is per tab, the sign-in cookie is not: a page that opens without a stored session (a new tab,
+  // a bookmark) first fills it from the cookie, once (the ref keeps the one check across React's dev re-runs). A page
+  // that opened signed in skips that, so a session ended later (a 401, sign-out) goes straight to sign-in.
+  const restored = useRef<Promise<void> | null>(null);
   useEffect(() => {
-    if (hydrated && !me) router.replace(`/sign-in?next=${encodeURIComponent(path + window.location.search)}`);
+    if (!hydrated) return;
+    restored.current ??= me ? Promise.resolve() : getApi().auth.restore().catch(() => undefined);
+    if (me) return;
+    let live = true;
+    void restored.current.then(() => {
+      if (live && !getApi().auth.session()) router.replace(`/sign-in?next=${encodeURIComponent(path + window.location.search)}`);
+    });
+    return () => { live = false; };
   }, [hydrated, me, path, router]);
 
   // once per signed-in user: the server's view of the session (failures other than unauthenticated change nothing)

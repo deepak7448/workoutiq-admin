@@ -16,7 +16,7 @@
 }
 /* like the summary tiles (user 2026-12-25, "fix color"): plain rows, the event's colour only in its icon square */
 :root:not([data-theme="light"]) .feed li { background: var(--card-2); }
-.feed .ico-tile { width: 36px; height: 36px; border-radius: 10px; }
+.feed .ico-tile { width: 36px; height: 36px; border-radius: var(--r-box); }
 .feed .ico-tile .ico { width: 18px; height: 18px; }
 .feed-text { flex: 1; min-width: 0; }
 .feed-text b { font-weight: 600; color: var(--text); }
@@ -87,7 +87,7 @@
 .action-row-label { flex: 1; min-width: 0; }
 .action-row-chev { color: var(--text-2); }
 .action-row-danger { color: var(--error-text); background: color-mix(in srgb, var(--error) 6%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--error) 35%, var(--line)); }
-.action-row-danger:hover { background: color-mix(in srgb, var(--error) 10%, var(--card)); box-shadow: inset 0 0 0 1px var(--error); }
+.action-row-danger:hover { background: var(--error-soft); box-shadow: inset 0 0 0 1px var(--error); }
 .action-row-danger .action-row-chev { color: var(--error-text); }
 @media (prefers-reduced-motion: reduce) { .action-row { transition: none; } }
 /* ---- Subscriptions (user mockup 2026-12-26) ---- */

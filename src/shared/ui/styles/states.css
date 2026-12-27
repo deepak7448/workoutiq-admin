@@ -15,7 +15,7 @@
 .load-head { display: inline-flex; align-items: center; gap: var(--s2); color: var(--text-2); font-size: var(--fs-sm); font-weight: 500; }
 .spin {
   display: inline-block; flex-shrink: 0; width: 16px; height: 16px; border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--line-strong) 40%, transparent);
+  border: 2px solid color-mix(in srgb, var(--line-strong) 50%, transparent);
   border-top-color: var(--accent-edge);
   animation: spin 750ms linear infinite;
 }
@@ -155,8 +155,8 @@
 .err-page .row-x { justify-content: center; margin-top: var(--s3); }
 .err-badge {
   display: grid; place-items: center; width: 96px; height: 96px; margin-bottom: var(--s4); border-radius: 50%;
-  color: var(--error-text); background: color-mix(in srgb, var(--error) 14%, transparent);
-  box-shadow: 0 0 0 14px color-mix(in srgb, var(--error) 7%, transparent);
+  color: var(--error-text); background: color-mix(in srgb, var(--error) 12%, transparent);
+  box-shadow: 0 0 0 14px color-mix(in srgb, var(--error) 6%, transparent);
 }
 .err-badge svg.ico { width: 52px; height: 52px; }
 /* A failed load in the error-page look (LoadState): the box styles of .st-err give way to the page's centred column. */
@@ -166,11 +166,11 @@
 .tpanel > .st-err.err-page { margin: var(--s6) auto; }
 /* 404 badge: a rounded tile holding the "404 page + magnifier" picture (user's 404 design, 2026-12-25). */
 .nf-badge {
-  display: grid; place-items: center; width: 120px; height: 120px; margin-bottom: var(--s4); border-radius: 28px;
+  display: grid; place-items: center; width: 120px; height: 120px; margin-bottom: var(--s4); border-radius: var(--r-hero); /* the 120px plate needs a bigger corner than --r-box to read as a rounded tile, not a square */
   background: var(--card); box-shadow: inset 0 0 0 1px var(--line-strong), inset 0 1px 0 var(--hl);
 }
 .nf-art { width: 84px; height: 84px; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .nf-doc, .nf-fold { stroke: var(--text-2); }
 .nf-fold { fill: color-mix(in srgb, var(--text-2) 35%, transparent); }
 .nf-mark { stroke: var(--accent-text); stroke-width: 3; }
-.nf-num { fill: var(--text); font-size: 13px; font-weight: 700; }
+.nf-num { fill: var(--text); font-size: var(--fs-dense); font-weight: 700; }

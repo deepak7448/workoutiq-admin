@@ -1,6 +1,5 @@
 /* Route protection (Next 16 "proxy", formerly middleware): an admin page without a usable NextAuth session goes to
-   Sign in, which returns to the page afterwards (?next=, checked by safeNext). A session past its end (12 hours, or
-   the Remember me days) counts as none, as in the forwarder; Sign in then says why (?ended=) and ends it. The role
+   Sign in, which returns to the page afterwards (?next=, checked by safeNext). A session past its end (7 days) counts as none, as in the forwarder; Sign in then says why (?ended=) and ends it. The role
    is checked per area by the shell and, for every call, by the backend. */
 import { getToken } from 'next-auth/jwt';
 import { NextResponse, type NextRequest } from 'next/server';

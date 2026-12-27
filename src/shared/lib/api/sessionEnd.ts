@@ -8,7 +8,7 @@ const DEFAULT_NOTE: Msg = { key: 'sign_in.session_ended' };
 let note: Msg | null = null;
 const hooks = new Set<() => void>();
 
-/** Called by the API wrapper on `unauthenticated`, with the server's reason when it gave one (the 12 hour limit).
+/** Called by the API wrapper on `unauthenticated`, with the server's reason when it gave one (the 7 day limit).
     A no-op when nobody was signed in (nothing "ended"). */
 export function endSession(reason?: Msg) {
   if (!readSession()) return;

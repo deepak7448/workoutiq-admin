@@ -41,11 +41,11 @@ ul, ol { list-style: none; }
 a { color: inherit; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--line-strong) 45%, var(--line)) transparent; }
+* { scrollbar-width: thin; scrollbar-color: var(--hairline-strong) transparent; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--line-strong) 45%, var(--line));
+  background: var(--hairline-strong);
   border-radius: var(--r-pill);
   border: 2px solid transparent;
   background-clip: content-box;
@@ -53,8 +53,9 @@ a { color: inherit; }
 ::-webkit-scrollbar-thumb:hover { background: var(--line-strong); border: 2px solid transparent; background-clip: content-box; }
 ::-webkit-scrollbar-corner { background: transparent; }
 
-/* One corner radius for cards, inputs, tiles and rows: 10px (user 2026-12-24). Pills and round avatars stay round. */
-:root { --r-box: 10px; }
+/* One corner radius for cards, inputs, tiles and rows: 10px (user 2026-12-24). Pills and round avatars stay round.
+   --r-sm is for small controls that sit inside a box (menu rows, segment buttons, tags, pager, day cells). */
+:root { --r-box: 10px; --r-sm: 8px; }
 
 /* Surface hierarchy (colour pass 2026-12-26), built from tokens only: page (--bg) < section (--bg-2) < card
    (--card + hairline + a soft lift so it separates from the page, mostly visible in light) < raised (menus,
@@ -63,11 +64,15 @@ a { color: inherit; }
 :root {
   --surface-shadow: inset 0 1px 0 var(--hl), 0 0 0 1px var(--line), 0 1px 2px color-mix(in srgb, var(--scrim) 12%, transparent), 0 4px 14px -6px color-mix(in srgb, var(--scrim) 22%, transparent);
   --raised: var(--card-2);
-  --raised-shadow: 0 16px 40px -8px var(--scrim), inset 0 1px 0 var(--hl), 0 0 0 1px color-mix(in srgb, var(--line-strong) 45%, var(--line));
+  --raised-shadow: 0 16px 40px -8px var(--scrim), inset 0 1px 0 var(--hl), 0 0 0 1px var(--hairline-strong);
   --hover: color-mix(in srgb, var(--text) 6%, transparent);
   --selected: var(--accent-soft);
   /* a section inside a card (table heads, group rows, inner rows and tiles): one faint step off the card */
   --inset: color-mix(in srgb, var(--card-2) 50%, var(--card));
+  /* shared tints, so each border or fill doesn't pick its own percentage */
+  --hairline-strong: color-mix(in srgb, var(--line-strong) 50%, var(--line));
+  --error-soft: color-mix(in srgb, var(--error) 10%, var(--card));
+  --error-ring: color-mix(in srgb, var(--error) 50%, var(--line));
 }
 [data-theme="light"] { --raised: var(--card); }
 

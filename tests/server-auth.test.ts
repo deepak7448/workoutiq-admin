@@ -1,7 +1,7 @@
 // @vitest-environment node
 /* Server side, against a mocked backend (fetch): NextAuth sign-in through the backend's admin login,
    one shared refresh, sign-out ending the backend sign-in, the same-origin forwarder (allow-list, CSRF origin
-   check, Bearer token, refresh + new session cookie), the 12 h session limit (no idle limit), body and time limits,
+   check, Bearer token, refresh + new session cookie), the 7 day session limit (no idle limit), body and time limits,
    the code-only logger and the route guard (proxy.ts). */
 import NextAuth from 'next-auth';
 import { decode, encode, type JWT } from 'next-auth/jwt';
@@ -174,8 +174,8 @@ describe('the same-origin forwarder', () => {
 });
 
 describe('S1: staff session limit', () => {
-  it('the limit is 12 hours, and NextAuth\'s cookie lives as long', () => {
-    expect(SESSION_MAX_AGE_S).toBe(12 * 3600);
+  it('the limit is 7 days, and NextAuth\'s cookie lives as long', () => {
+    expect(SESSION_MAX_AGE_S).toBe(7 * 24 * 3600);
     expect(authOptions().session?.maxAge).toBe(SESSION_MAX_AGE_S);
   });
   it('sign-in stamps signedInAt', async () => {
@@ -193,18 +193,18 @@ describe('S1: staff session limit', () => {
     const page = await proxy(await req('/users', { jwt: { signedInAt: twoHoursAgo } }));
     expect(page.headers.get('x-middleware-next')).toBe('1');
   });
-  it('12 hours after sign-in: 401 session_expired with the hours, cookie cleared, backend sign-in ended; a token without signedInAt too', async () => {
+  it('7 days after sign-in: 401 session_expired with the hours, cookie cleared, backend sign-in ended; a token without signedInAt too', async () => {
     backend.mockImplementation(async () => new Response(null, { status: 204 }));
-    const old = await run('/admin/users', { jwt: { signedInAt: nowS() - 12 * 3600 } });
+    const old = await run('/admin/users', { jwt: { signedInAt: nowS() - SESSION_MAX_AGE_S } });
     expect(old.status).toBe(401);
-    expect(await old.json()).toMatchObject({ error: { code: 'session_expired', message_key: 'errors.session_expired', params: { hours: 12 } } });
+    expect(await old.json()).toMatchObject({ error: { code: 'session_expired', message_key: 'errors.session_expired', params: { hours: 168 } } });
     expect(await cookieSet(old)).toBe('');
     expect(old.headers.get('set-cookie')).toMatch(/Max-Age=0/i);
     const legacy = await run('/admin/users', { jwt: { signedInAt: undefined } });
     expect(legacy.status).toBe(401);
     expect(calls()).toEqual(['POST /auth/logout', 'POST /auth/logout']);
   });
-  it('a call writes the cookie only after a refresh; it never lives past the 12 h limit plus the notice', async () => {
+  it('a call writes the cookie only after a refresh; it never lives past the 7 day limit plus the notice', async () => {
     backend.mockResolvedValueOnce(json(200, { ok: true }));
     expect(await cookieSet(await run('/admin/users'))).toBeNull();
     const signedInAt = nowS() - 11 * 3600;
@@ -224,7 +224,7 @@ describe('S1: staff session limit', () => {
     const fresh: JWT = { user: STAFF, tokens: tokens(), signedInAt: nowS() - 600 };
     expect(await jwtCb({ token: fresh } as never)).toEqual(fresh);
     backend.mockResolvedValueOnce(new Response(null, { status: 204 }));
-    await expect(jwtCb({ token: { ...fresh, signedInAt: nowS() - 12 * 3600 } } as never)).rejects.toThrow('session_ended');
+    await expect(jwtCb({ token: { ...fresh, signedInAt: nowS() - SESSION_MAX_AGE_S } } as never)).rejects.toThrow('session_ended');
     expect(calls()).toEqual(['POST /auth/logout']);
   });
 });
@@ -246,8 +246,8 @@ describe('Remember me: the session ends at the backend\'s expires_at', () => {
     backend.mockResolvedValueOnce(login({ expires_at: 'soon' }));
     expect((await backendLogin(STAFF.email, 'pw')).expiresAt).toBeUndefined();
   });
-  it('the backend\'s expiresAt is the end: still signed in past 12 hours if it says so (forwarder, page gate, session read); ended once expiresAt passes', async () => {
-    const remembered = { signedInAt: nowS() - 20 * 3600, expiresAt: nowS() + 29 * DAY };
+  it('the backend\'s expiresAt is the end: still signed in past 7 days if it says so (forwarder, page gate, session read); ended once expiresAt passes', async () => {
+    const remembered = { signedInAt: nowS() - 8 * DAY, expiresAt: nowS() + 29 * DAY };
     backend.mockResolvedValueOnce(json(200, { ok: true }));
     expect((await run('/admin/users', { jwt: remembered })).status).toBe(200);
     expect((await proxy(await req('/users', { jwt: remembered }))).headers.get('x-middleware-next')).toBe('1');
@@ -259,15 +259,15 @@ describe('Remember me: the session ends at the backend\'s expires_at', () => {
     expect((await run('/admin/users', { jwt: ended })).status).toBe(401);
     expect((await proxy(await req('/users', { jwt: ended }))).headers.get('location')).toContain('ended=session_expired');
   });
-  it('expiresAt (12 h) ends it even when signedInAt alone would not', async () => {
+  it('expiresAt (7 days) ends it even when signedInAt alone would not', async () => {
     backend.mockImplementation(async () => new Response(null, { status: 204 }));
     const res = await run('/admin/users', { jwt: { signedInAt: nowS() - 60, expiresAt: nowS() - 1 } });
     expect(res.status).toBe(401);
   });
-  it('a token without expiresAt (signed in before it was kept) ends 12 hours after signing in', () => {
+  it('a token without expiresAt (signed in before it was kept) ends 7 days after signing in', () => {
     const now = nowS();
-    expect(sessionEndReason({ signedInAt: now - 11 * 3600 }, now)).toBeNull();
-    expect(sessionEndReason({ signedInAt: now - 12 * 3600 }, now)).toBe('session_expired');
+    expect(sessionEndReason({ signedInAt: now - SESSION_MAX_AGE_S + 3600 }, now)).toBeNull();
+    expect(sessionEndReason({ signedInAt: now - SESSION_MAX_AGE_S }, now)).toBe('session_expired');
     expect(sessionEndReason({}, now)).toBe('session_expired');
   });
   it('a refresh keeps the end: same expiresAt, cookie never lives past it plus the notice', async () => {
@@ -287,7 +287,7 @@ describe('Remember me: the session ends at the backend\'s expires_at', () => {
 describe('NextAuth clears the cookie of an ended session', () => {
   it('a session read with an expired cookie answers no session and a Set-Cookie with Max-Age=0 (NextAuth itself, not only our callback)', async () => {
     backend.mockResolvedValueOnce(new Response(null, { status: 204 }));
-    const expired = await sessionCookie(tokens(), { signedInAt: nowS() - 12 * 3600 });
+    const expired = await sessionCookie(tokens(), { signedInAt: nowS() - SESSION_MAX_AGE_S });
     const sent: { status?: number; body?: unknown; headers: Record<string, string | string[]> } = { headers: {} };
     // NextAuth's own request handling (the pages-API entry: the App Router one needs a live Next request scope)
     const res = {
@@ -460,7 +460,7 @@ describe('route guard (proxy.ts)', () => {
     expect(res.headers.get('x-middleware-next')).toBe('1');
   });
   it.each([
-    ['past 12 hours, however active', { signedInAt: nowS() - 12 * 3600 - 60 }, 'session_expired'],
+    ['past 7 days, however active', { signedInAt: nowS() - SESSION_MAX_AGE_S - 60 }, 'session_expired'],
     ['from before the limits (no signedInAt)', { signedInAt: undefined }, 'session_expired'],
   ])('an ended session (%s) goes to Sign in like none, saying why', async (_, jwt, ended) => {
     const res = await proxy(await req('/users', { jwt }));
