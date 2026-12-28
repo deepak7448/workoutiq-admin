@@ -104,9 +104,9 @@
   --rec-ready:#2F86A0;
   --rec-recovering:#1F7686;
   --rec-fatigued:#134B57;
-  --macro-protein:#3A6B80;
-  --macro-carbs:#7D6633;
-  --macro-fat:#8C5A76;
+  --macro-protein:#0F8A8C;
+  --macro-carbs:#C77A0A;
+  --macro-fat:#C2418A;
   --viz-violet:#6A4BD6;
   --viz-violet-soft:#6A4BD61F;
   /* anatomy tokens intentionally NOT overridden: --stage stays dark (navy) */
