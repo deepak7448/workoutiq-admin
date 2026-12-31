@@ -22,7 +22,8 @@ const CSP = [
   // Revisit with the FastAPI deployment (nonce via proxy once pages are served dynamically anyway).
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' https: data: blob:",
+  "media-src 'self' https: blob:",
   "font-src 'self'",
   "connect-src 'self'",
   "worker-src 'self' blob:",
