@@ -94,9 +94,13 @@
 
 /* colour pass (user 2026-12-25, "fix or improve color"): icon tiles use the shared tone recipe (controls.css), a faint flat wash of each KPI's colour (no gradient, user 2026-12-26),
    white inner tiles and rows (not grey), accent hover on Quick actions and an accent Review link. Tokens only. */
-.dash .tile[class*="tone-"] {
-  background: color-mix(in srgb, var(--tone) 6%, var(--card));
-  box-shadow: inset 0 1px 0 var(--hl), inset 0 0 0 1px color-mix(in srgb, var(--tone) 30%, var(--line));
+.tile[class*="tone-"] {
+  background: color-mix(in srgb, var(--tone) 4%, var(--card));
+  box-shadow: inset 0 1px 0 var(--hl), inset 0 0 0 1px color-mix(in srgb, var(--tone) 22%, var(--line));
+}
+.tile-link[class*="tone-"]:hover {
+  background: color-mix(in srgb, var(--tone) 8%, var(--card));
+  box-shadow: inset 0 1px 0 var(--hl), inset 0 0 0 1px color-mix(in srgb, var(--tone) 42%, var(--line));
 }
 .dash :is(.quick-tile, .attn-list li, .feed li, .mini-stats li) { background: var(--card); }
 .dash .quick-tile:hover { background: color-mix(in srgb, var(--accent) 6%, var(--card)); box-shadow: inset 0 0 0 1px var(--accent-edge); }
