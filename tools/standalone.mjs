@@ -6,6 +6,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+export const ICON_ROUTES = ['/favicon.ico', '/icon.svg', '/apple-icon.png', '/manifest.webmanifest'];
+
+if (process.env.VERCEL) {
+  process.stdout.write('standalone: skipped on Vercel\n');
+  process.exit(0);
+}
+
 const OUT = join(ROOT, '.next/standalone');
 if (!existsSync(join(OUT, 'server.js'))) {
   process.stderr.write('standalone: .next/standalone/server.js is missing. Run `npm run build` first.\n');
@@ -22,7 +29,6 @@ copy(join(ROOT, 'public'), join(OUT, 'public'));
 
 /* Brand icons (synced from ../fitzone-design/brand by tools/sync.mjs): fail the build if a metadata route, its <head>
    tag or a manifest icon went missing, so a rename upstream can't silently ship an app without icons. */
-export const ICON_ROUTES = ['/favicon.ico', '/icon.svg', '/apple-icon.png', '/manifest.webmanifest'];
 const routes = Object.values(JSON.parse(readFileSync(join(ROOT, '.next/app-path-routes-manifest.json'), 'utf8')));
 const head = readFileSync(join(ROOT, '.next/server/app/sign-in.html'), 'utf8');
 const missing = [
