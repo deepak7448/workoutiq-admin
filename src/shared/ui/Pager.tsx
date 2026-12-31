@@ -27,7 +27,7 @@ export function pageNumbers(current: number, total: number): (number | '…')[] 
   return out;
 }
 
-function PageNumbers({ page, pageCount, goTo }: { page: number; pageCount: number; goTo: (page: number) => void }) {
+function PageNumbers({ page, pageCount, loading, goTo }: { page: number; pageCount: number; loading?: boolean; goTo: (page: number) => void }) {
   const nums = useMemo(() => pageNumbers(page, pageCount), [page, pageCount]);
   return (
     <ul className="pager-nums">
@@ -36,7 +36,8 @@ function PageNumbers({ page, pageCount, goTo }: { page: number; pageCount: numbe
         : (
           <li key={n}>
             <button type="button" className="pager-btn" aria-label={t('pagination.page_n', { page: n })}
-              aria-current={n === page ? 'page' : undefined} onClick={() => { if (n !== page) goTo(n); }}>{n}</button>
+              aria-current={n === page ? 'page' : undefined} aria-disabled={loading || undefined}
+              onClick={() => { if (!loading && n !== page) goTo(n); }}>{n}</button>
           </li>
         )))}
     </ul>
@@ -63,13 +64,13 @@ export function Pager({ pager }: { pager: PagerState }) {
           <div className="fld">
             <label htmlFor={sizeId}>{t('pagination.rows_short')}</label>
             <SelectMenu id={sizeId} aria-label={t('pagination.rows_per_page')} placeholder={null} options={SIZE_OPTIONS}
-              value={String(pager.pageSize)} onChange={(v) => setPageSize(Number(v))} />
+              value={String(pager.pageSize)} onChange={(v) => { if (!pager.loading) setPageSize(Number(v)); }} />
           </div>
         )}
         <div className="pager-pages">
-          <IconButton icon="chevron_left" label={t('pagination.prev')} title={t('pagination.prev')} aria-disabled={!pager.hasPrev || undefined} onClick={pager.prev} />
-          {goTo && <PageNumbers page={pager.page} pageCount={pager.pageCount} goTo={goTo} />}
-          <IconButton icon="chevron_right" label={t('pagination.next')} title={t('pagination.next')} aria-disabled={!pager.hasNext || undefined} onClick={pager.next} />
+          <IconButton icon="chevron_left" label={t('pagination.prev')} title={t('pagination.prev')} aria-disabled={!pager.hasPrev || pager.loading || undefined} onClick={() => { if (!pager.loading) pager.prev(); }} />
+          {goTo && <PageNumbers page={pager.page} pageCount={pager.pageCount} loading={pager.loading} goTo={goTo} />}
+          <IconButton icon="chevron_right" label={t('pagination.next')} title={t('pagination.next')} aria-disabled={!pager.hasNext || pager.loading || undefined} onClick={() => { if (!pager.loading) pager.next(); }} />
         </div>
       </div>
     </nav>
