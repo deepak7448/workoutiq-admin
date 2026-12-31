@@ -36,7 +36,7 @@
 .nav-ver b { color: var(--text); font-size: var(--fs-sm); font-weight: 600; }
 .app[data-nav-hidden="true"] > .anav .nav-foot { display: none; }
 
-.atop { display: flex; align-items: center; gap: var(--s4); padding: 0 var(--s6); border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent); background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 5; }
+.atop { display: flex; align-items: center; gap: var(--s3); padding: 0 var(--s6); border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent); background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 5; }
 .atop .sp { flex: 1; }
 /* the current page (GCC top bar): its name, or the trail on a detail page */
 .atop-page { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 600; }
@@ -44,20 +44,21 @@
 .atop .crumbs ol { flex-wrap: nowrap; }
 .atop .crumbs [aria-current="page"] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .atop .crumbs li:last-child { min-width: 0; }
-/* account block (user 2026-12-24 "improve this"): initials avatar, name over role, a divider, then Sign out */
-.acct { display: flex; align-items: center; gap: var(--s3); padding: 4px var(--s4) 4px 4px; border-radius: var(--r-pill); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
-.acct .avatar { width: 34px; height: 34px; font-size: var(--fs-sm); }
-.acct-txt { display: flex; flex-direction: column; line-height: 1.15; }
-.acct-txt b { color: var(--text); font-size: var(--fs-sm); font-weight: 600; }
-.acct-role { color: var(--text-2); font-size: var(--fs-cap); }
+/* account block: uniform 36px height with top-bar controls */
+.acct { display: flex; align-items: center; gap: var(--s2); height: 36px; padding: 3px var(--s3) 3px 4px; border-radius: var(--r-pill); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.acct .avatar { width: 28px; height: 28px; font-size: var(--fs-cap); }
+.acct-txt { display: flex; flex-direction: column; line-height: 1.1; }
+.acct-txt b { color: var(--text); font-size: var(--fs-dense); font-weight: 600; }
+.acct-role { color: var(--text-2); font-size: 11px; }
 /* Search (opens the search dialog; ⌘K / Ctrl+K) and the notifications bell */
-.gsearch-btn { display: flex; align-items: center; gap: var(--s2); width: min(520px, 100%); min-width: 0; min-height: 36px; padding: 0 var(--s2) 0 var(--s3); border-radius: var(--r-box); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--text-2); font-size: var(--fs-sm); transition: box-shadow var(--t-fast) var(--ease); }
+.gsearch-btn { display: flex; align-items: center; gap: var(--s2); width: clamp(220px, 32vw, 440px); min-width: 0; height: 36px; min-height: 36px; padding: 0 var(--s2) 0 var(--s3); border-radius: var(--r-pill); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--text-2); font-size: var(--fs-sm); transition: box-shadow var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
 .gsearch-btn:hover { box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text); }
 .gsearch-ph { flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
-.gsearch-btn kbd { padding: 2px 6px; border-radius: var(--r-sm); background: var(--card-2); box-shadow: inset 0 0 0 1px var(--line); font: inherit; font-size: var(--fs-cap); color: var(--text-2); }
+.gsearch-btn kbd { padding: 2px 7px; border-radius: var(--r-pill); background: var(--card-2); box-shadow: inset 0 0 0 1px var(--line); font: inherit; font-size: var(--fs-cap); color: var(--text-2); }
 .notif { position: relative; }
-.notif .notif-btn { width: var(--field-h); height: var(--field-h); }
-.notif-count { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; pointer-events: none; }
+.atop :is(.nav-toggle, .notif-btn, .menu > .icon-btn) { width: 36px; height: 36px; min-height: 36px; border-radius: var(--r-pill); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow var(--t-fast) var(--ease); }
+.atop :is(.nav-toggle, .notif-btn, .menu > .icon-btn):hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.notif-count { position: absolute; top: 0; right: 0; min-width: 18px; height: 18px; padding: 0 5px; pointer-events: none; }
 .notif-panel { position: absolute; right: 0; top: calc(100% + var(--s2)); z-index: var(--z-sheet); width: min(380px, 90vw); max-height: 70vh; overflow-y: auto; padding: var(--s2); border-radius: var(--r-box); background: var(--raised); box-shadow: var(--raised-shadow); }
 .notif-title { padding: var(--s2) var(--s3); font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
 .notif-list { display: flex; flex-direction: column; gap: 2px; }
@@ -68,8 +69,8 @@
 .notif-text { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-sm); }
 .notif-text b { font-weight: 600; }
 .notif-empty { display: flex; align-items: center; gap: var(--s2); padding: var(--s3); color: var(--text-2); font-size: var(--fs-sm); }
-.atop-div { width: 1px; height: 28px; background: var(--line); }
-.atop .signout { flex-shrink: 0; }
+.atop-div { width: 1px; height: 20px; background: var(--line); }
+.atop .signout { flex-shrink: 0; height: 36px; min-height: 36px; border-radius: var(--r-pill); }
 .app[data-nav-hidden="true"] { grid-template-columns: var(--nav-w-collapsed) minmax(0, 1fr); }
 .app[data-nav-hidden="true"] > .anav { padding: var(--s3) var(--s1); align-items: center; overflow: visible; }
 .app[data-nav-hidden="true"] > .anav .brand { padding: 0; justify-content: center; width: 100%; }
