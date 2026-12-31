@@ -2,6 +2,7 @@
   "name": "workoutiq-admin",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "npm@11.17.0",
   "description": "workoutIQ admin web app (spec §21), on the workoutIQ FastAPI backend.",
   "scripts": {
     "dev": "next dev",
