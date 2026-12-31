@@ -16,6 +16,7 @@
     "size": "node tools/size-report.mjs"
   },
   "dependencies": {
+    "@vercel/speed-insights": "^2.1.1",
     "lucide-react": "^1.89.0",
     "next": "16.5.0",
     "next-auth": "4.24.15",
