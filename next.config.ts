@@ -10,7 +10,7 @@ import { readEnv } from './src/server/env';
    No third-party origins otherwise (fonts and icons are bundled, three.js comes from npm). */
 const dev = process.env.NODE_ENV === 'development';
 // fails the build / dev start with a clear message when a variable is missing or malformed
-const ENV = readEnv();
+readEnv();
 const CSP = [
   "default-src 'self'",
   // React's dev tooling needs eval; production never does.
@@ -25,7 +25,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  `connect-src 'self'${ENV.storageOrigin ? ` ${ENV.storageOrigin}` : ''}`,
+  "connect-src 'self'",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
