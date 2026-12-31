@@ -38,6 +38,8 @@ export interface PagerState {
   /** Rows per page, when the reader may choose it. */
   pageSize?: number;
   setPageSize?: (size: number) => void;
+  /** True while a new page or query is loading over the current rows. */
+  loading?: boolean;
 }
 
 type Load<P, F, S extends string> = (api: AdminApi, query: ListQuery<F, S>) => Promise<P>;
@@ -102,6 +104,7 @@ export function usePages<P extends Page<unknown>, F, S extends string = never>(
     goTo: numbered ? goTo : undefined,
     pageSize: limit,
     setPageSize: setLimit,
+    loading: waiting,
   };
 
   return {

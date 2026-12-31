@@ -1,5 +1,4 @@
 import type { NextConfig } from 'next';
-import { version } from './package.json';
 import { readEnv } from './src/server/env';
 
 /* workoutIQ admin. Staff sign in with NextAuth (src/server/auth.ts) and the browser calls /api/v1/… on this same
@@ -50,8 +49,6 @@ const nextConfig: NextConfig = {
   // node .next/standalone/server.js (`next start` does not work with this output mode).
   output: 'standalone',
   poweredByHeader: false,
-  // the side nav's version card (inlined at build time; not a secret)
-  env: { APP_VERSION: version },
   reactStrictMode: true,
   async headers() {
     return [{ source: '/:path*', headers: SECURITY_HEADERS }];

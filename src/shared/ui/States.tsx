@@ -98,8 +98,7 @@ export function LoadState<T>({ q, area, shape = 'list', back, inline = false, ch
     );
   }
   return (
-    <div className="st-load" role="status" aria-busy="true" tabIndex={-1}>
-      <p className="load-head"><i className="spin" aria-hidden="true" /><span>{loadingText(area)}…</span></p>
+    <div className="st-load" role="status" aria-busy="true" aria-label={loadingText(area)} tabIndex={-1}>
       <div className="st-load" aria-hidden="true"><Skeleton shape={shape} /></div>
       {q.slow && <><p className="st-slow">{t('common.slow_line')}</p><div><Button icon="refresh" onClick={q.retry}>{t('common.retry')}</Button></div></>}
     </div>

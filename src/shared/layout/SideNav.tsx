@@ -25,8 +25,6 @@ export function SideNav({ role, onNavigate }: { role: StaffRole; onNavigate?: ()
   const current = areaForPath(path);
   const [tipOff, setTipOff] = useState(false);
   const openReports = useOpenReports(role);
-  // package.json's version, put in at build time by next.config.ts (env); without it there is no version card
-  const version = process.env.APP_VERSION;
   return (
     <nav className="anav" aria-label={t('nav.label')} data-tipoff={tipOff || undefined}
       onKeyDown={(e) => { if (e.key === 'Escape') setTipOff(true); }}
@@ -43,11 +41,6 @@ export function SideNav({ role, onNavigate }: { role: StaffRole; onNavigate?: ()
           </li>
         ))}
       </ul>
-      {version && (
-        <div className="nav-foot">
-          <p className="nav-ver"><b>{t('common.app_name')}</b><span>{t('shell.version', { version })}</span></p>
-        </div>
-      )}
     </nav>
   );
 }

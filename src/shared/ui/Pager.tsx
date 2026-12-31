@@ -48,9 +48,9 @@ export function Pager({ pager }: { pager: PagerState }) {
   if (!pager.total) return null;
   const { goTo, setPageSize } = pager;
   return (
-    <nav className="pager" aria-label={t('pagination.label')}>
+    <nav className="pager" aria-label={t('pagination.label')} aria-busy={pager.loading || undefined}>
       <div className="pager-info">
-        <Icon name="layers" />
+        {pager.loading ? <i className="spin" aria-hidden="true" /> : <Icon name="layers" />}
         <span aria-live="polite">{t('pagination.range', { start: pager.start, end: pager.end, total: pager.total })}</span>
         {!goTo && <>
           <span className="pager-sep" aria-hidden="true">·</span>

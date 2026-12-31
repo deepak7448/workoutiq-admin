@@ -2,13 +2,12 @@
    bell (unread count, panel, "seen"), the side nav's version card, and the stat tiles over the other lists. */
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ReportsScreen } from '@/features/reports/components/ReportsScreen';
 import { t, tn } from '@/shared/copy';
 import { getApi } from '@/shared/lib/api';
 import { AdminShell } from '@/shared/layout/AdminShell';
 import { Providers } from '@/shared/layout/Providers';
-import { SideNav } from '@/shared/layout/SideNav';
 import { TopBar } from '@/shared/layout/TopBar';
 import type { StaffRole } from '@/shared/types/data';
 import { ADMIN_DEMO } from './fake-api/data';
@@ -107,19 +106,6 @@ describe('notifications', () => {
     const link = await screen.findByRole('link', { name: new RegExp(t('top_bar.notif_video_rejected', { name: db.exercises[0].name }).replace(/[()]/g, '.')) });
     expect(link).toHaveAttribute('href', `/media/${db.exercises[0].id}`);
     expect(link).toHaveTextContent(t('media.error_video_too_long_short'));
-  });
-});
-
-describe('side nav version card', () => {
-  afterEach(() => vi.unstubAllEnvs());
-  it('shows the build\'s version; none without one', () => {
-    vi.stubEnv('APP_VERSION', '0.1.0');
-    const { unmount } = render(<Providers><SideNav role="admin" /></Providers>);
-    expect(screen.getByText(t('shell.version', { version: '0.1.0' }))).toBeInTheDocument();
-    unmount();
-    vi.stubEnv('APP_VERSION', '');
-    render(<Providers><SideNav role="admin" /></Providers>);
-    expect(screen.queryByText(/Version/)).toBeNull();
   });
 });
 
