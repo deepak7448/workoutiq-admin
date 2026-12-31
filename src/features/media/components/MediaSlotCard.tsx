@@ -55,11 +55,18 @@ export function MediaSlotCard({ exerciseId, exerciseName, kind, slot, lookups }:
       {/* the detail page shows Media pending with a clock (mockup); the list keeps its own chip icons */}
       <CardHead title={title} titleId={`slot-${kind}-h`} icon={k.icon} tone="accent"
         actions={<Tag icon={shown === 'pending' ? 'schedule' : tg.icon} tone={tg.tone}>{tg.text}</Tag>} />
-      {currentFile && (
+      {currentFile && (slot.preview_url ? (
+        <div className="media-preview">
+          {kind === 'image'
+            ? <img className="media-preview-el" src={slot.preview_url} alt={t('media.ready_file', { name: currentFile.file_name })} />
+            : <video className="media-preview-el" src={slot.preview_url} controls preload="metadata" />}
+          <span className="cap">{currentFile.file_name}</span>
+        </div>
+      ) : (
         <PlaceholderPlate icon={k.icon} title={t('media.ready_file', { name: currentFile.file_name })}>
           <span className="cap">{t('media.ready_no_preview')}</span>
         </PlaceholderPlate>
-      )}
+      ))}
       {!currentFile && !canUpload && <PlaceholderPlate icon={k.icon} title={t('media.status_pending')} />}
       <div ref={box} className="stack">
         {canUpload ? (

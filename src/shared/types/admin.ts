@@ -38,6 +38,8 @@ export interface MediaSlot {
   current: MediaFileVersion | null;
   /** Earlier files, newest first. */
   history: MediaFileVersion[];
+  /** Presigned GET URL for the live file on the detail view, when ready. */
+  preview_url?: string | null;
 }
 export type ExerciseMedia = Record<MediaKind, MediaSlot>;
 
