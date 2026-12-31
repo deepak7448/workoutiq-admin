@@ -129,4 +129,14 @@
 .import-counts dt { font-size: var(--fs-cap); color: var(--text-2); }
 .import-counts dd { font-size: var(--fs-h2); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 .dlg .tbl-wrap { max-height: 45vh; }
+/* Pagination / server-sort busy overlay over the current rows or cards */
+.tbl[aria-busy="true"] tbody,
+.item-grid[aria-busy="true"] > li { opacity: 0.45; transition: opacity var(--t-fast) var(--ease); pointer-events: none; }
+.item-grid[aria-busy="true"] { position: relative; }
+.tbl-wrap:has(> .tbl[aria-busy="true"])::after,
+.item-grid[aria-busy="true"]::after {
+  content: ""; position: absolute; top: 50%; left: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px;
+  border-radius: 50%; border: 3px solid color-mix(in srgb, var(--line-strong) 50%, transparent); border-top-color: var(--accent-edge);
+  animation: spin 750ms linear infinite; pointer-events: none; z-index: 2;
+}
 

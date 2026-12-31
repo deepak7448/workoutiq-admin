@@ -35,7 +35,8 @@
 
 /* Reduced motion for every component in these stylesheets; imported after them so it wins. */
 @media (prefers-reduced-motion: reduce) {
-  .toast, .drawer, .tile, .chart .area, .chart .line, .chart .dot, .sel-menu, .spin { animation: none; }
+  .toast, .drawer, .tile, .chart .area, .chart .line, .chart .dot, .sel-menu, .spin,
+  .tbl-wrap:has(> .tbl[aria-busy="true"])::after, .item-grid[aria-busy="true"]::after { animation: none; }
   .chart .area, .chart .line, .chart .dot, .chart .dot-ring, .chart .dot-on { transition: none; }
   .sk { animation: none; background: var(--card-2); }
   .tile, .btn, .in, .nv, .tab { transition: none; }
